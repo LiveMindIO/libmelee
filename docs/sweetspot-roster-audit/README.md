@@ -1,5 +1,10 @@
 # Full-roster sweetspot audit
 
+Frame 1 is the public action origin. Inventory sign-off does not verify public
+timing: [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61) owns the
+remaining merge gate. See [the frame-origin contract](../hitbox-phases.md#frame-origins)
+for source signatures versus public frame keys.
+
 ## Independent accounting review: November 16
 
 The inventory/checker review at `fedfa6d7` found no actionable correctness,

@@ -36,10 +36,8 @@ schema_version,character,action,hitbox_id,bone_id,start_frame,end_frame,damage,a
 ```
 
 Character/action values are numeric libmelee enum IDs; hitbox/bone IDs retain
-their engine identities. Frames are inclusive catalog frame numbers, unchanged
-by this CSV migration. Console normalizes public `PlayerState.action_frame` to
-1-based indexing; do not apply a blanket `+1` to extracted phases. Any future
-correction must audit each source's raw indexing and normalize exactly once.
+their engine identities. Signature frames are inclusive **source catalog**
+keys, not necessarily the frames exposed by the public query.
 
 Every row must have version `1`, a valid exact signature, `sweet` or `sour`, and
 a nonempty label. Duplicate signatures (including identical duplicates) are
@@ -48,8 +46,8 @@ leaves the phase unlabeled, never guesses a replacement.
 
 Add labels only after reviewing the intended variant and its exact script
 signature and adding a regression test. The initial CSV migration preserved
-19 labels; source-backed additions bring coverage to 569 labeled phases across
-129 character/action pairs. Numerical data, geometry, frames and original labels
+19 labels; source-backed additions bring coverage to 620 labeled phases across
+144 character/action pairs. Source resources, geometry and original labels
 are unchanged. This is not complete roster sweetspot coverage. See
 [sweetspot-labels.md](sweetspot-labels.md) for added signatures and sources.
 
@@ -68,6 +66,36 @@ only; historical `segments` remain complete. Segment `action_id` identifies the
 owner even when queries match multiple sub-actions. Explicit unavailable
 selection raises `HitboxPhaseError`; unfiltered queries retain historical data
 and report unavailable phase extraction in `phase_data_error`.
+
+## Frame origins
+
+Public `PlayerState.action_frame` starts at **1**. Console uses a
+character/action-specific raw counter mapping for both leaders and Nana.
+This mapping is not an offset table for the catalog or historical CSV: the
+extractor's script timing, pose sampling and compatibility adjustments are
+separate from the raw post-frame counter.
+
+Phase queries and selected range prediction share the reviewed catalog-to-public
+projection. For Marth jab 2 (`18:45`), the source catalog and label keys are
+4–8; the public phase interval and the same five poses are keyed 5–9. Exact
+matching occurs before projection. Do not add another correction when consuming
+the projected frames. Peach jab 2 is also flagged zero-indexed in Console but
+already has a generator offset; Yoshi nair's 3–6/7–33 boundaries stay unchanged.
+
+Historical CSV keys, unselected `FrameData` behavior, structured CSV segments
+and raw CSV rows are unchanged; for Marth jab 2 their active rows are still
+4–8. Do not use these keys as proof of public timing. Selected range prediction
+still uses historical movement rows as an approximation; it does not certify
+raw-to-live movement or collision. Other phase keys retain their historical
+values unless a correction has been reviewed. Positive/catalog-local keys do
+not establish agreement with Console for every action.
+
+[Issue #61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61) tracks the
+remaining per-action audit and consistent public timing merge gate. Inventory
+closure and passing tests do not close that gate. For each correction retain
+script time, original pose key, CSV provenance and public boundaries, test the
+adjacent inactive frames and already-normalized controls, and translate exactly
+once. Do not infer a correction from CSV activity or `zeroindex` alone.
 
 ## Prediction limitations
 

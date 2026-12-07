@@ -7,7 +7,7 @@ does not mean a move has no sweetspot. IDs are scoped to character/action.
 
 import csv
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache, lru_cache
 from importlib.resources import files
 from typing import Literal, TextIO
@@ -156,6 +156,32 @@ def _action_hitboxes(character: Character, action: Action) -> tuple[ActionHitbox
     return tuple(groups)
 
 
+@cache
+def _public_action_hitboxes(character: Character, action: Action) -> tuple[ActionHitbox, ...]:
+    groups = _action_hitboxes(character, action)
+    if (character, action) != (Character.MARTH, Action.NEUTRAL_ATTACK_2):
+        return groups
+
+    # DESNOTE(jbarber, 2026-11-16): The pinned Marth jab 2 catalog stores the raw
+    # 4–8 window; Console exposes 5–9. Match labels in source coordinates first.
+    # Translate the frame keys, not the sampled poses. See docs/sweetspot-roster-audit/timing-conflicts.md.
+    return tuple(
+        replace(
+            group,
+            phases=tuple(
+                replace(
+                    phase,
+                    start_frame=phase.start_frame + 1,
+                    end_frame=phase.end_frame + 1,
+                    frames=tuple(replace(frame, frame=frame.frame + 1) for frame in phase.frames),
+                )
+                for phase in group.phases
+            ),
+        )
+        for group in groups
+    )
+
+
 def select_hitbox_phases(
     character: Character,
     action: Action,
@@ -166,13 +192,14 @@ def select_hitbox_phases(
 ) -> tuple[ActionHitbox, ...]:
     """Select exact physical hitbox phases without guessing CSV-slot mappings.
 
+    Apply reviewed catalog-to-public frame corrections before selection.
     An explicit selection with no matches raises, including uncurated spots.
     Unfiltered actions without fighter-owned hitboxes return an empty tuple.
     """
     if spot not in (None, "sweet", "sour"):
         raise HitboxPhaseError("spot must be sweet or sour")
     groups = []
-    for group in _action_hitboxes(character, action):
+    for group in _public_action_hitboxes(character, action):
         if hitbox_id is not None and group.hitbox_id != hitbox_id:
             continue
         phases = tuple(

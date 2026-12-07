@@ -292,7 +292,11 @@ uv pip install --python .venv/bin/python .
   or runtime deprecation errors in this patch-safe cleanup.
 - Reviewed hitbox labels live in `melee/hitbox_phase_labels.csv` (schema 1).
   Preserve exact signatures and current frame values; do not infer new labels
-  or blindly shift catalog frames. Full sweetspot/indexing audit remains separate.
+  or blindly shift catalog frames. Public action frames start at 1. Match
+  annotations in catalog coordinates, then translate reviewed public phase/frame
+  keys once without resampling geometry. See [the frame-origin contract](docs/hitbox-phases.md#frame-origins)
+  and [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61) before changing
+  timing, prediction, or catalog generation.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

@@ -925,4 +925,6 @@ role. Six original roles remain unresolved and unlabeled: two Fox inner-leg sour
 two Falco second-hit kick sweet, and two Falcon middle-punch sour proposals.
 Falco's opener and Peach's unreviewed ground-only meteor also remain unlabeled.
 No numerical, frame-indexing, Marth/Yoshi timing, runtime or collision-priority
-change follows; no complete-roster or live-connectivity claim is made.
+change follows from these annotations; no complete-roster or live-connectivity
+claim is made. Later public-frame corrections do not change these source
+signatures; see [Frame origins](hitbox-phases.md#frame-origins).

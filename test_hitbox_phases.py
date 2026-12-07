@@ -41,7 +41,7 @@ _ROSTER_SWEET_PHASES = {
     (17, 355): ((0, 5, 5),),
     (17, 356): ((0, 5, 5),),
     (18, 44): ((3, 4, 7),),
-    (18, 45): ((3, 4, 8),),
+    (18, 45): ((3, 5, 9),),
     (18, 53): ((3, 7, 10),),
     (18, 56): ((3, 6, 8), (3, 9, 12)),
     (18, 57): ((3, 7, 9),),
@@ -1399,6 +1399,51 @@ class HitboxPhaseTests(unittest.TestCase):
         sweet = query.get_framedata("captain_falcon", "FAIR", spot="sweet")
         self.assertEqual(sweet.segments, normal.segments)
         self.assertEqual(sweet.phase_hitboxes, get_sweetspots("captain_falcon", "FAIR"))
+
+    def test_marth_jab_two_public_frame_boundary(self):
+        character, action = melee.Character.MARTH, melee.Action.NEUTRAL_ATTACK_2
+        source = _action_hitboxes(character, action)
+        public = get_hitbox_phases(character.value, action.value)
+        self.assertEqual(len(public), 4)
+        self.assertEqual(query.get_framedata(character.value, action.value).phase_hitboxes, public)
+        for raw_group, group in zip(source, public, strict=True):
+            raw, = raw_group.phases
+            phase, = group.phases
+            self.assertEqual((raw.start_frame, raw.end_frame), (4, 8))
+            self.assertEqual((phase.start_frame, phase.end_frame), (5, 9))
+            self.assertEqual(tuple(frame.frame for frame in phase.frames), (5, 6, 7, 8, 9))
+            self.assertEqual(
+                dataclasses.replace(
+                    phase, start_frame=4, end_frame=8,
+                    frames=tuple(dataclasses.replace(frame, frame=frame.frame - 1) for frame in phase.frames),
+                ),
+                raw,
+            )
+
+        data = melee.FrameData()
+        attacker, defender = melee.PlayerState(), melee.PlayerState()
+        attacker.character, attacker.action = character, action
+        attacker.on_ground = attacker.facing = defender.on_ground = True
+        defender.character = melee.Character.FOX
+        stage = melee.Stage.FINAL_DESTINATION
+        phase = get_sweetspots(character.value, action.value)[0].phases[0]
+        for current, contact in ((3, 5), (4, 5), (8, 9), (9, 0)):
+            with self.subTest(current=current):
+                attacker.action_frame = current
+                sample = phase.frames[-1] if current >= 8 else phase.frames[0]
+                defender.position.x = sample.x
+                defender.position.y = sample.y - data.characterdata[defender.character]["size"]
+                self.assertEqual(data.in_range_sweetspot(attacker, defender, stage), contact)
+        self.assertEqual(data.first_hitbox_frame(character, action), 4)
+
+    def test_public_projection_does_not_shift_other_frame_origins(self):
+        # Peach jab 2 is also flagged zeroindex in Console, but its catalog
+        # already includes an extractor offset. Yoshi has no Console shift.
+        for character, action, starts in ((9, 45, {3}), (14, 65, {3, 7}), (11, 66, {19})):
+            with self.subTest(character=character, action=action):
+                groups = get_hitbox_phases(character, action)
+                self.assertEqual({p.start_frame for g in groups for p in g.phases}, starts)
+                self.assertEqual(groups, _action_hitboxes(melee.Character(character), melee.Action(action)))
 
     def test_multi_action_segments_retain_action_id(self):
         result = query.get_framedata("fox", "side-special")
