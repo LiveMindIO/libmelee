@@ -561,14 +561,14 @@ class HitboxPhaseTests(unittest.TestCase):
                     list(enumerate(clean_angles)),
                 )
                 self.assertTrue(
-                    all([(p.start_frame, p.end_frame) for p in g.phases] == [(12, 13), (14, 16)] for g in branch)
+                    all([(p.start_frame, p.end_frame) for p in g.phases] == [(13, 14), (15, 17)] for g in branch)
                 )
         # The down branches have successive hits, not one decaying hit.
         for action, expected in (
-            (354, [(15, 15), (17, 17), (19, 19), (21, 21)]),
-            (363, [(15, 15), (17, 17), (19, 19), (21, 21)]),
-            (357, [(12, 14), (18, 20), (24, 26), (30, 32), (36, 37)]),
-            (366, [(12, 14), (18, 20), (24, 26), (30, 32), (36, 37)]),
+            (354, [(16, 16), (18, 18), (20, 20), (22, 22)]),
+            (363, [(16, 16), (18, 18), (20, 20), (22, 22)]),
+            (357, [(13, 15), (19, 21), (25, 27), (31, 33), (37, 38)]),
+            (366, [(13, 15), (19, 21), (25, 27), (31, 33), (37, 38)]),
         ):
             with self.subTest(action=action):
                 self.assertTrue(
@@ -577,6 +577,48 @@ class HitboxPhaseTests(unittest.TestCase):
                         for g in get_hitbox_phases("roy", action)
                     )
                 )
+
+    def test_roy_dance_public_frames_keep_opener_origins_and_followup_poses(self):
+        expected_bounds = (
+            (6, 8), (12, 15), (14, 16), (13, 17), (11, 14),
+            (16, 22), (20, 25), (23, 26), (13, 38),
+        )
+        for start_action in (349, 358):
+            for branch, bounds in enumerate(expected_bounds):
+                action_id = start_action + branch
+                with self.subTest(action=action_id):
+                    source = _action_hitboxes(melee.Character.ROY, melee.Action(action_id))
+                    result = query.get_framedata("roy", action_id)
+                    summary, = result.resolved_actions
+                    self.assertEqual((summary.first_hitbox_frame, summary.last_hitbox_frame), bounds)
+                    shift = int(branch != 0)
+                    for public_group, source_group in zip(result.phase_hitboxes, source, strict=True):
+                        for public, raw in zip(public_group.phases, source_group.phases, strict=True):
+                            self.assertEqual(
+                                dataclasses.replace(
+                                    public,
+                                    start_frame=public.start_frame - shift,
+                                    end_frame=public.end_frame - shift,
+                                    frames=tuple(
+                                        dataclasses.replace(frame, frame=frame.frame - shift)
+                                        for frame in public.frames
+                                    ),
+                                ),
+                                raw,
+                            )
+                    self.assertEqual(
+                        {
+                            frame.frame
+                            for group in result.phase_hitboxes
+                            for phase in group.phases
+                            for frame in phase.frames
+                        },
+                        {
+                            frame
+                            for active in summary.hitbox_active_ranges
+                            for frame in range(active.start_frame, active.end_frame + 1)
+                        },
+                    )
 
     def test_dk_smashes_keep_distinct_spatial_roles_and_knockback(self):
         for action, expected in (
@@ -1405,7 +1447,23 @@ class HitboxPhaseTests(unittest.TestCase):
         source = _action_hitboxes(character, action)
         public = get_hitbox_phases(character.value, action.value)
         self.assertEqual(len(public), 4)
-        self.assertEqual(query.get_framedata(character.value, action.value).phase_hitboxes, public)
+        result = query.get_framedata(character.value, action.value)
+        self.assertEqual(result.phase_hitboxes, public)
+        summary, = result.resolved_actions
+        self.assertEqual((summary.first_hitbox_frame, summary.last_hitbox_frame), (5, 9))
+        self.assertEqual(
+            {
+                frame
+                for segment in result.segments
+                if segment.attack_state is melee.AttackState.ATTACKING
+                for frame in range(segment.start_frame, segment.end_frame + 1)
+            },
+            {5, 6, 7, 8, 9},
+        )
+        rows = query.get_raw_framedata_csv(
+            character.value, action.value, frame_start=3, frame_end=9, attack_state="attacking"
+        ).rows
+        self.assertEqual([row["frame"] for row in rows], ["4", "5", "6", "7", "8"])
         for raw_group, group in zip(source, public, strict=True):
             raw, = raw_group.phases
             phase, = group.phases
@@ -1434,7 +1492,9 @@ class HitboxPhaseTests(unittest.TestCase):
                 defender.position.x = sample.x
                 defender.position.y = sample.y - data.characterdata[defender.character]["size"]
                 self.assertEqual(data.in_range_sweetspot(attacker, defender, stage), contact)
-        self.assertEqual(data.first_hitbox_frame(character, action), 4)
+                self.assertEqual(data.in_range(attacker, defender, stage), contact)
+        self.assertEqual(data.first_hitbox_frame(character, action), 5)
+        self.assertEqual(data.last_hitbox_frame(character, action), 9)
 
     def test_public_projection_does_not_shift_other_frame_origins(self):
         # Peach jab 2 is also flagged zeroindex in Console, but its catalog
@@ -1444,6 +1504,14 @@ class HitboxPhaseTests(unittest.TestCase):
                 groups = get_hitbox_phases(character, action)
                 self.assertEqual({p.start_frame for g in groups for p in g.phases}, starts)
                 self.assertEqual(groups, _action_hitboxes(melee.Character(character), melee.Action(action)))
+
+    def test_historical_yoshi_shield_sentinel_is_not_a_public_frame(self):
+        raw = query.get_raw_framedata_csv("yoshi", 342)
+        self.assertEqual([row["frame"] for row in raw.rows], ["-1"])
+        parsed = query.get_framedata("yoshi", 342)
+        self.assertEqual(parsed.segments, ())
+        self.assertEqual(parsed.resolved_actions[0].hitbox_active_ranges, ())
+        self.assertEqual(parsed.resolved_actions[0].total_frames, -1)
 
     def test_multi_action_segments_retain_action_id(self):
         result = query.get_framedata("fox", "side-special")

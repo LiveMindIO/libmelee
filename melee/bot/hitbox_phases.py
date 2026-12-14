@@ -12,6 +12,7 @@ from functools import cache, lru_cache
 from importlib.resources import files
 from typing import Literal, TextIO
 
+from melee._frame_origins import PACKAGED_FRAME_OFFSETS
 from melee.enums import Action, Character
 
 Spot = Literal["sweet", "sour"]
@@ -159,21 +160,20 @@ def _action_hitboxes(character: Character, action: Action) -> tuple[ActionHitbox
 @cache
 def _public_action_hitboxes(character: Character, action: Action) -> tuple[ActionHitbox, ...]:
     groups = _action_hitboxes(character, action)
-    if (character, action) != (Character.MARTH, Action.NEUTRAL_ATTACK_2):
+    offset = PACKAGED_FRAME_OFFSETS.get((character, action), 0)
+    if not offset:
         return groups
 
-    # DESNOTE(jbarber, 2026-11-16): The pinned Marth jab 2 catalog stores the raw
-    # 4–8 window; Console exposes 5–9. Match labels in source coordinates first.
-    # Translate the frame keys, not the sampled poses. See docs/sweetspot-roster-audit/timing-conflicts.md.
+    # Labels have already matched in source coordinates. Re-key the sampled poses.
     return tuple(
         replace(
             group,
             phases=tuple(
                 replace(
                     phase,
-                    start_frame=phase.start_frame + 1,
-                    end_frame=phase.end_frame + 1,
-                    frames=tuple(replace(frame, frame=frame.frame + 1) for frame in phase.frames),
+                    start_frame=phase.start_frame + offset,
+                    end_frame=phase.end_frame + offset,
+                    frames=tuple(replace(frame, frame=frame.frame + offset) for frame in phase.frames),
                 )
                 for phase in group.phases
             ),

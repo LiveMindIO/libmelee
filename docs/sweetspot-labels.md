@@ -463,6 +463,9 @@ action 349 at 6–8 but is one frame later for the subsequent listed branches
 placeholder frame 0 for these branches and cannot adjudicate that conflict.
 No blanket offset is applied, and labels are deferred pending a script-timing
 audit rather than making an unqualified exact-window claim.
+The [frame-origin follow-up](sweetspot-roster-audit/branch-frame-origins.md)
+reconciles the sixteen chained branches with the public counter. The source
+windows above are unchanged; this correction does not adjudicate named roles.
 
 There is also a substantive ground/air distinction: grounded third-up action
 352 has clean ID 0/1/2 angles 280 and ID 3 angle 270, whereas aerial action

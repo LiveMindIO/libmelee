@@ -75,20 +75,20 @@ This mapping is not an offset table for the catalog or historical CSV: the
 extractor's script timing, pose sampling and compatibility adjustments are
 separate from the raw post-frame counter.
 
-Phase queries and selected range prediction share the reviewed catalog-to-public
-projection. For Marth jab 2 (`18:45`), the source catalog and label keys are
-4–8; the public phase interval and the same five poses are keyed 5–9. Exact
-matching occurs before projection. Do not add another correction when consuming
-the projected frames. Peach jab 2 is also flagged zero-indexed in Console but
-already has a generator offset; Yoshi nair's 3–6/7–33 boundaries stay unchanged.
+Phase queries, parsed `FrameData`, structured timing and range prediction
+use the reviewed projections. For Marth jab 2 (`18:45`), both packaged
+sources key their active records 4–8; public timing and the same pose samples
+use 5–9. The sixteen [Roy Double-Edge Dance follow-ups](sweetspot-roster-audit/branch-frame-origins.md)
+move one frame later; the two openers stay at 6–8. Labels match source keys
+before projection. Peach jab 2 already has a catalog offset; Yoshi nair's
+3–6/7–33 boundaries stay unchanged.
 
-Historical CSV keys, unselected `FrameData` behavior, structured CSV segments
-and raw CSV rows are unchanged; for Marth jab 2 their active rows are still
-4–8. Do not use these keys as proof of public timing. Selected range prediction
-still uses historical movement rows as an approximation; it does not certify
-raw-to-live movement or collision. Other phase keys retain their historical
-values unless a correction has been reviewed. Positive/catalog-local keys do
-not establish agreement with Console for every action.
+Raw CSV rows and raw frame range filters retain source keys. The raw
+`attack_state` filter classifies the returned row at its mapped frame.
+Parsed queries do not fill missing rows, resample poses or assert that
+historical movement or IASA flags are exact runtime evidence. Unreviewed
+actions retain their existing keys pending the audit; do not infer Console
+agreement from positive keys or apply a correction to a parsed result.
 
 [Issue #61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61) tracks the
 remaining per-action audit and consistent public timing merge gate. Inventory

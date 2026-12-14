@@ -44,6 +44,7 @@ from pathlib import Path
 from typing import Final, TextIO, TypedDict
 
 import melee
+from melee._frame_origins import PACKAGED_FRAME_OFFSETS
 from melee.bot.action_names import (
     action_name,
     action_state_ident,
@@ -904,7 +905,9 @@ def _action_segments(character: Character, action: Action) -> tuple[FrameSegment
     IASA, facing, projectile flags) is unchanged.
     """
     frame_data = _frame_data()
-    frames = sorted(frame_data.framedata[character][action])
+    # The historical Yoshi GuardOn_1 row is an all-inactive -1 sentinel,
+    # not a timed sample. Keep it in raw queries, not in public intervals.
+    frames = sorted(frame for frame in frame_data.framedata[character][action] if frame >= 1)
     if not frames:
         return ()
 
@@ -961,7 +964,7 @@ def _hitbox_active_ranges(
     pulses on, off, and on again yields two ranges.
     """
     frame_data = _frame_data()
-    frames = sorted(frame_data.framedata[character][action])
+    frames = sorted(frame for frame in frame_data.framedata[character][action] if frame >= 1)
     if not frames:
         return ()
     statuses: dict[int, list[tuple[int, bool]]] = {i: [] for i in (1, 2, 3, 4)}
@@ -1178,8 +1181,8 @@ def get_raw_framedata_csv(
         action_state: Optional fuzzy filter on action-state / enum / id.
         attack_state: Optional filter on ``AttackState`` name
             (``windup``/``attacking``/``cooldown``/``not_attacking``).
-        frame_start: First frame to include (inclusive); ``None`` = unbounded.
-        frame_end: Last frame to include (inclusive); ``None`` = unbounded.
+        frame_start: First raw CSV frame key (inclusive); ``None`` = unbounded.
+        frame_end: Last raw CSV frame key (inclusive); ``None`` = unbounded.
         max_rows: Hard cap on returned rows. Defaults to :data:`_MAX_CSV_ROWS`
             (200); must be in ``[1, _MAX_CSV_ROWS]``.
 
@@ -1221,7 +1224,8 @@ def get_raw_framedata_csv(
             if frame_end is not None and frame_number > frame_end:
                 continue
             action = Action(action_id)
-            if not _attack_state_matches(character, action, frame_number, attack_state):
+            public_frame = frame_number + PACKAGED_FRAME_OFFSETS.get((character, action), 0)
+            if not _attack_state_matches(character, action, public_frame, attack_state):
                 continue
             if len(rows) == max_rows:
                 truncated = True

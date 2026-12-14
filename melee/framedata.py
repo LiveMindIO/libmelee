@@ -12,6 +12,7 @@ from collections import defaultdict
 from importlib.resources import files
 from pathlib import Path
 from melee.enums import Action, Character, AttackState
+from melee._frame_origins import PACKAGED_FRAME_OFFSETS
 from melee import stages
 
 
@@ -71,7 +72,7 @@ class FrameData:
                 # Pull out the character, action, and frame
                 character = Character(int(frame["character"]))
                 action = Action(int(frame["action"]))
-                action_frame = int(frame["frame"])
+                action_frame = int(frame["frame"]) + PACKAGED_FRAME_OFFSETS.get((character, action), 0)
                 self.framedata[character][action][action_frame] = \
                     {"hitbox_1_status": frame["hitbox_1_status"] == "True", \
                     "hitbox_1_size": float(frame["hitbox_1_size"]), \

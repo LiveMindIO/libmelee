@@ -1076,6 +1076,28 @@ class PostFrameParsingTests(unittest.TestCase):
         self.assertIsNotNone(nana_state)
         self.assertTrue(nana_state.can_jump())
 
+    def test_packaged_action_frame_origins_start_at_one(self) -> None:
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
+        data = melee.FrameData()
+        for character, action, raw_start, raw_active, last_public in (
+            (melee.Character.MARTH, 45, 0, 4, 9),
+            (melee.Character.ROY, 349, 1, 6, 8),
+            (melee.Character.ROY, 352, 0, 12, 17),
+            (melee.Character.YOSHI, 65, 1, 3, 33),
+        ):
+            with self.subTest(character=character, action=action):
+                state = melee.GameState()
+                player = melee.PlayerState()
+                player.character = character
+                player.action = melee.Action(action)
+                state.players[1] = player
+                for raw, expected in ((raw_start, 1), (raw_active, 1 + raw_active - raw_start)):
+                    player.action_frame = raw
+                    console._Console__fixframeindexing(state)
+                    self.assertEqual(player.action_frame, expected)
+                self.assertEqual(data.first_hitbox_frame(character, player.action), player.action_frame)
+                self.assertEqual(data.last_hitbox_frame(character, player.action), last_public)
+
 
 class IceClimbersStateDerivationTests(unittest.TestCase):
     def pair(

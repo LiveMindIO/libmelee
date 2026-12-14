@@ -1,12 +1,12 @@
 # Marth jab 2 and Yoshi neutral-air timing
 
-**Implementation follow-up:** PR #50 now projects Marth jab 2's selected
-hitbox phase bounds and pose keys to 5–9 after source-coordinate label matching.
-This does not change the catalog, CSV, pose coordinates, or historical movement
-lookup. The November investigation below remains a source snapshot. The full
+**Implementation follow-up:** PR #50 now keys Marth jab 2's parsed CSV and hitbox
+phases to 5–9. Labels match source coordinates first; movement and pose samples
+retain their values and use the mapped frame keys. Raw resources are unchanged.
+The November investigation below remains a source snapshot. The full
 public-frame agreement gate is still open in
 [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61); the correction is
-not evidence that other retained keys, or historical CSV timing, are normalized.
+not evidence that every other action is normalized.
 
 Read-only investigation, 2026-11-16. Baseline libmelee
 `e90926abf144cadeb93ba5032e27fe272a6c1baa`; numerical catalog and labels unchanged.
