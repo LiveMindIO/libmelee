@@ -5,6 +5,8 @@ timing: [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61) owns the
 remaining merge gate. See [the frame-origin contract](../hitbox-phases.md#frame-origins)
 for source signatures versus public frame keys and
 [branch frame origins](branch-frame-origins.md) for the Roy/Link follow-up.
+The [public frame verification](public-frame-verification.md) records catalog
+regeneration, roster-wide projection checks and remaining replay gaps.
 
 ## Independent accounting review: November 16
 

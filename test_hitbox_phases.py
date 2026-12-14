@@ -21,7 +21,16 @@ from melee.bot.hitbox_phases import (
     get_hitbox_phases,
     get_sourspots,
     get_sweetspots,
+    select_hitbox_phases,
 )
+
+# Independent timing witnesses in docs/sweetspot-roster-audit/{timing-conflicts,
+# branch-frame-origins}.md. All other keys retain legacy coordinates, not a
+# verified identity mapping to the live counter.
+def _expected_public_shift(character_id: int, action_id: int) -> int:
+    if (character_id, action_id) == (18, 45):
+        return 1
+    return int(character_id == 26 and action_id in (*range(350, 358), *range(359, 367)))
 
 # Independently reviewed engine IDs and inclusive phase windows, not damage ranks.
 _ROSTER_SWEET_PHASES = {
@@ -1496,14 +1505,41 @@ class HitboxPhaseTests(unittest.TestCase):
         self.assertEqual(data.first_hitbox_frame(character, action), 5)
         self.assertEqual(data.last_hitbox_frame(character, action), 9)
 
-    def test_public_projection_does_not_shift_other_frame_origins(self):
-        # Peach jab 2 is also flagged zeroindex in Console, but its catalog
-        # already includes an extractor offset. Yoshi has no Console shift.
-        for character, action, starts in ((9, 45, {3}), (14, 65, {3, 7}), (11, 66, {19})):
+    def test_public_catalog_projection_changes_only_reviewed_frame_keys(self):
+        for key in _catalog()["actions"]:
+            character_id, action_id = map(int, key.split(":"))
+            character, action = melee.Character(character_id), melee.Action(action_id)
+            shift = _expected_public_shift(character_id, action_id)
             with self.subTest(character=character, action=action):
-                groups = get_hitbox_phases(character, action)
-                self.assertEqual({p.start_frame for g in groups for p in g.phases}, starts)
-                self.assertEqual(groups, _action_hitboxes(melee.Character(character), melee.Action(action)))
+                expected = []
+                for group in _action_hitboxes(character, action):
+                    expected_group = dataclasses.asdict(group)
+                    for phase in expected_group["phases"]:
+                        phase["start_frame"] += shift
+                        phase["end_frame"] += shift
+                        for pose in phase["frames"]:
+                            pose["frame"] += shift
+                    expected.append(expected_group)
+                self.assertEqual(
+                    [dataclasses.asdict(group) for group in select_hitbox_phases(character, action)],
+                    expected,
+                )
+
+    def test_packaged_csv_projection_preserves_all_observed_rows(self):
+        frame_data = melee.FrameData()
+        expected_keys = {}
+        with files("melee").joinpath("framedata.csv").open(newline="") as source:
+            for row in csv.DictReader(source):
+                character_id, action_id, source_frame = (int(row[key]) for key in ("character", "action", "frame"))
+                character, action = melee.Character(character_id), melee.Action(action_id)
+                frame = source_frame + _expected_public_shift(character_id, action_id)
+                expected_keys.setdefault((character, action), set()).add(frame)
+        actual_keys = {
+            (character, action): set(frames)
+            for character, actions in frame_data.framedata.items()
+            for action, frames in actions.items()
+        }
+        self.assertEqual(actual_keys, expected_keys)
 
     def test_historical_yoshi_shield_sentinel_is_not_a_public_frame(self):
         raw = query.get_raw_framedata_csv("yoshi", 342)
@@ -1512,6 +1548,19 @@ class HitboxPhaseTests(unittest.TestCase):
         self.assertEqual(parsed.segments, ())
         self.assertEqual(parsed.resolved_actions[0].hitbox_active_ranges, ())
         self.assertEqual(parsed.resolved_actions[0].total_frames, -1)
+
+    def test_grounded_spin_attack_preserves_relative_wait_and_persistent_hit(self):
+        groups = get_hitbox_phases("link", 356)
+        self.assertEqual(
+            {
+                group.hitbox_id: [
+                    (phase.start_frame, phase.end_frame, phase.combat.damage) for phase in group.phases
+                ]
+                for group in groups
+            },
+            {0: [(8, 13, 15), (14, 41, 5)], 1: [(8, 13, 15), (14, 41, 5)],
+             2: [(8, 13, 15), (14, 41, 5)], 3: [(8, 41, 15)]},
+        )
 
     def test_multi_action_segments_retain_action_id(self):
         result = query.get_framedata("fox", "side-special")
