@@ -7,6 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 import melee
+from frame_witness import CounterStream
 from melee.bot.framedata_query import get_framedata
 from melee.bot.hitbox_phases import get_hitbox_phases
 
@@ -34,13 +35,10 @@ class CollisionWitnessTests(unittest.TestCase):
         ]
         self.assertEqual([r["tick"] for r in rows], list(range(first_tick, first_tick + len(frames))))
         self.assertEqual([r["anim"] for r in rows], list(frames))
-        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
-        player = melee.PlayerState(character=melee.Character(fighter), action=melee.Action(action))
-        state = melee.GameState(players={1: player})
+        stream = CounterStream()
         for row in rows:
             self.assertEqual(row["script"], row["anim"])
-            player.action_frame = int(row["anim"])
-            console._Console__fixframeindexing(state)
+            player = stream.step(fighter, action, row["anim"], air=bool(row.get("air", run == "tether4")))
             self.assertEqual(player.action_frame, row["anim"] + shift)
         return rows
 
@@ -64,7 +62,7 @@ class CollisionWitnessTests(unittest.TestCase):
                     self.assertEqual([(h[0], h[2]) for h in row["hits"]], expected)
 
     def test_lag_reduction_changes_landing_rate_not_entry(self):
-        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
+        stream = CounterStream()
         for run, fighter, action, tick, lag, slots, active_keys in (
             ("landing3", 9, 71, 198, 25, 0, []), ("landing5", 9, 71, 198, 12, 0, []),
             ("landing3", 4, 74, 192, 20, 2, [1, 2]), ("landing5", 4, 74, 192, 10, 2, [1]),
@@ -75,15 +73,12 @@ class CollisionWitnessTests(unittest.TestCase):
                 rows = [r for r in self.entries if (r["run"], r["kind"], r["motion"]) == (run, fighter, action)]
                 rate = 30.1 / lag
                 self.assertEqual(len(rows), math.ceil(7 / rate))
-                player = melee.PlayerState(character=melee.Character(fighter), action=melee.Action(action))
-                state = melee.GameState(players={1: player})
                 for i, row in enumerate(rows):
                     self.assertEqual((row["tick"], row["event"]), (tick + i, "collision"))
                     self.assertAlmostEqual(row["speed"], rate, delta=1e-6)
                     self.assertAlmostEqual(row["anim"], i * rate, delta=1e-6)
                     self.assertEqual(row["script"], row["anim"])
-                    player.action_frame = int(row["anim"])
-                    console._Console__fixframeindexing(state)
+                    player = stream.step(fighter, action, row["anim"])
                     self.assertEqual(player.action_frame, int(i * rate) + 1)
                     if i < len(active_keys):
                         self.assertEqual(player.action_frame, active_keys[i])

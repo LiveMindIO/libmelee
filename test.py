@@ -19,9 +19,13 @@ from typing_extensions import get_overloads
 import melee
 from test_collision_witnesses import CollisionWitnessTests as CollisionWitnessTests
 from test_framedata_resolution import FramedataResolutionTests as FramedataResolutionTests
+from test_game_watch_clocks import GameWatchClockTests as GameWatchClockTests
 from test_grab_witnesses import GrabWitnessTests as GrabWitnessTests
+from test_hand_slap_witnesses import HandSlapWitnessTests as HandSlapWitnessTests
 from test_hitbox_phases import HitboxPhaseTests as HitboxPhaseTests
 from test_hitbox_phases import PhaseLabelCsvTests as PhaseLabelCsvTests
+from test_plumber_clocks import PlumberClockTests as PlumberClockTests
+from test_sword_special_clocks import SwordSpecialClockTests as SwordSpecialClockTests
 from melee.bot import (
     MIN_SHIELD,
     NANA_INPUT_DELAY_FRAMES,

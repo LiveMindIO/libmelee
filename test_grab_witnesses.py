@@ -1,15 +1,13 @@
 """Offline NTSC-U 1.02 grab scans, later collision passes and synthetic Console inputs."""
 
 import json
-import struct
 import unittest
 from pathlib import Path
 from typing import NamedTuple
 
 import melee
+from frame_witness import CounterStream
 from melee.bot.hitbox_phases import HitboxPhaseError, get_hitbox_phases
-from melee.slippstream import EventType
-from melee.slpfilestreamer import SLPFileStreamer
 
 
 class Catch(NamedTuple):
@@ -37,19 +35,6 @@ CASES = {
     "catch_14_0_2_5": Catch(14, 212, 22, 1, 9, 70, 34, 266),
     "catch_14_1_8_12": Catch(14, 214, 10, 1, 5, 5, 10, 247),
 }
-
-
-EVENT_SIZES = ((EventType.PRE_FRAME, 0x41), (EventType.POST_FRAME, 0x6D), (EventType.FRAME_BOOKEND, 5))
-
-
-def append_frame(contents: bytearray, frame: int, kind: int, motion: int, raw: int) -> None:
-    for event, size in EVENT_SIZES:
-        payload = bytearray(size)
-        struct.pack_into(">Bi", payload, 0, event.value, frame)
-        if event == EventType.POST_FRAME:
-            struct.pack_into(">BH", payload, 7, kind, motion)
-            struct.pack_into(">f", payload, 0x22, raw)
-        contents.extend(payload)
 
 
 class GrabWitnessTests(unittest.TestCase):
@@ -252,15 +237,7 @@ class GrabWitnessTests(unittest.TestCase):
                 )
 
     def test_console_projects_native_counters_once(self):
-        console = melee.Console(is_dolphin=False, path="synthetic.slp")
-        stream = console._slippstream
-        if not isinstance(stream, SLPFileStreamer):
-            self.fail("expected offline replay reader")
-        contents = bytearray([EventType.PAYLOADS.value, 1 + 3 * len(EVENT_SIZES)])
-        for event, size in EVENT_SIZES:
-            contents.extend(struct.pack(">BH", event.value, size - 1))
-        stream._contents = contents
-        frame = 0
+        stream = CounterStream()
         for row in self.rows:
             for span in row["passes"]:
                 kind, motion = span["kind"], span["motion"]
@@ -268,13 +245,7 @@ class GrabWitnessTests(unittest.TestCase):
                     counters = [f[0] for f in span["frames"]]
                     counters.extend(s["raw"] for s in row.get("scans", []) if s["motion"] == motion)
                     for raw in counters:
-                        frame += 1
-                        append_frame(contents, frame, kind, motion, raw)
-                        state = console.step()
-                        if state is None:
-                            self.fail(f"missing synthetic frame {frame}")
-                        player = state.players[1]
-                        self.assertEqual((player.character.value, player.action.value), (kind, motion))
+                        player = stream.step(kind, motion, raw)
                         self.assertEqual(player.action_frame, raw + 1)
 
     def recorded_slots(self, kind, motion):

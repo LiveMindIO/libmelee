@@ -14,6 +14,11 @@ The [counter runs](collision-witnesses.md#loop-landing-and-tether-runs)
 cover rapid-jab wraps, landing rates and article-driven tether disables.
 The [ground grab witnesses](grab-witnesses.md) separate accepted grab scans
 from later collision passes, pull clocks and pummel hitlag.
+The [Hand Slap witnesses](hand-slap-witnesses.md) cover two loops and
+floor placement. See [Mario and Dr. Mario](plumber-clocks.md),
+[Marth and Roy](sword-special-clocks.md) and [Game & Watch](game-watch-clocks.md)
+for 44 special-move clocks that retain their keys, including sparse prefixes
+and Chef's early rewind.
 The [rapid-jab timer replay](rapid-loop-timers.md) compares fresh entry
 with script resumption for all seven loops.
 The [normal attack audit](normal-frame-origins.md) covers 581 entry clocks,

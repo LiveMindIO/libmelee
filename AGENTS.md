@@ -286,6 +286,11 @@ uv pip install --python .venv/bin/python .
 
 ## Simple Controls
 
+- `python -m unittest test_hand_slap_witnesses` checks [both DK loops and
+  floor placement](docs/sweetspot-roster-audit/hand-slap-witnesses.md).
+  For identity clocks, run `python -m unittest test_game_watch_clocks
+  test_plumber_clocks test_sword_special_clocks`. Identical counters can
+  have different slot histories after a rewind or a ground/air transition.
 - `python -m unittest test_grab_witnesses` checks [grab scans and pull
   clocks](docs/sweetspot-roster-audit/grab-witnesses.md). Accepted contact
   can replace the grab before the later fighter collision pass. Synthetic

@@ -11,10 +11,14 @@ from importlib.resources import files
 from pathlib import Path
 from unittest.mock import patch
 
+import numpy as np
+
 import melee
+from frame_witness import CounterStream
 from melee.bot import framedata_query as query
 from melee.bot.hitbox_phases import (
     HitboxPhaseError,
+    Spot,
     _action_hitboxes,
     _catalog,
     _phase_labels,
@@ -25,10 +29,14 @@ from melee.bot.hitbox_phases import (
     select_hitbox_phases,
 )
 
+_SPOTS: tuple[Spot, Spot] = ("sweet", "sour")
+
 
 # See docs/sweetspot-roster-audit/normal-frame-origins.md. Retained keys
 # outside the reviewed set are not a verified mapping to live counters.
 def _expected_public_shift(character_id: int, action_id: int) -> int:
+    if (character_id, action_id) in ((3, 384), (17, 264)):
+        return 1
     if action_id == 45:
         return int(character_id in (0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13, 14, 15, 17, 18, 20, 22))
     if action_id == 46:
@@ -407,17 +415,17 @@ class HitboxPhaseTests(unittest.TestCase):
     def test_bcef_partial_and_temporal_selectors_use_only_accepted_phases(self):
         for (character, action), phases in _BCEF_PHASES.items():
             normal = query.get_framedata(character, action)
-            for spot, public in (("sweet", get_sweetspots), ("sour", get_sourspots)):
+            for spot in _SPOTS:
+                public = get_sweetspots if spot == "sweet" else get_sourspots
                 with self.subTest(character=character, action=action, spot=spot):
                     expected = [phase[0] for phase in phases if phase[-2] == spot]
                     if not expected:
-                        for select in (
-                            public,
-                            lambda c, a, selected_spot=spot: get_hitbox_phases(c, a, spot=selected_spot),
-                            lambda c, a, selected_spot=spot: query.get_framedata(c, a, spot=selected_spot),
-                        ):
-                            with self.assertRaises(HitboxPhaseError):
-                                select(character, action)
+                        with self.assertRaises(HitboxPhaseError):
+                            public(character, action)
+                        with self.assertRaises(HitboxPhaseError):
+                            get_hitbox_phases(character, action, spot=spot)
+                        with self.assertRaises(HitboxPhaseError):
+                            query.get_framedata(character, action, spot=spot)
                         continue
                     selected = public(character, action)
                     self.assertEqual([p.phase_id for g in selected for p in g.phases], expected)
@@ -433,12 +441,13 @@ class HitboxPhaseTests(unittest.TestCase):
                             )
 
     def test_complement_followup_keeps_fox_aerial_sweet_and_falcon_far_sour(self):
-        for character, action, phase_id, spot, expected in (
-            (1, 56, "1:15:1", "sweet", (1, 15, 5, 11, 9, 84, 0, 18, 140, False, True, "aerial-target foot")),
-            (2, 347, "2:47:1", "sour", (2, 47, 52, 56, 23, 361, 1, 30, 102, True, True, "far punch")),
-            (2, 348, "2:47:1", "sour", (2, 47, 52, 56, 23, 361, 1, 40, 102, True, True, "far punch")),
+        for character, action, phase_id, expected in (
+            (1, 56, "1:15:1", (1, 15, 5, 11, 9, 84, 0, 18, 140, False, True, "aerial-target foot")),
+            (2, 347, "2:47:1", (2, 47, 52, 56, 23, 361, 1, 30, 102, True, True, "far punch")),
+            (2, 348, "2:47:1", (2, 47, 52, 56, 23, 361, 1, 40, 102, True, True, "far punch")),
         ):
             with self.subTest(character=character, action=action):
+                spot: Spot = "sweet" if character == 1 else "sour"
                 selected = get_hitbox_phases(character, action, phase_id=phase_id, spot=spot)
                 self.assertEqual(len(selected), 1)
                 group = selected[0]
@@ -486,7 +495,8 @@ class HitboxPhaseTests(unittest.TestCase):
                 groups = get_hitbox_phases(character, action)
                 self.assertTrue(all(p.spot is not None for g in groups for p in g.phases))
                 identities = {(g.hitbox_id, p.start_frame, p.end_frame) for g in groups for p in g.phases}
-                for spot, wanted in (("sweet", set(expected)), ("sour", identities - set(expected))):
+                for spot in _SPOTS:
+                    wanted = set(expected) if spot == "sweet" else identities - set(expected)
                     selected = get_hitbox_phases(character, action, spot=spot)
                     self.assertEqual(
                         {(g.hitbox_id, p.start_frame, p.end_frame) for g in selected for p in g.phases}, wanted
@@ -1518,7 +1528,7 @@ class HitboxPhaseTests(unittest.TestCase):
             with self.subTest(current=current):
                 attacker.action_frame = current
                 sample = phase.frames[-1] if current >= 8 else phase.frames[0]
-                defender.position.x = sample.x
+                defender.position.x = np.float32(sample.x)
                 defender.position.y = sample.y - data.characterdata[defender.character]["size"]
                 self.assertEqual(data.in_range_sweetspot(attacker, defender, stage), contact)
                 self.assertEqual(data.in_range(attacker, defender, stage), contact)
@@ -1636,12 +1646,12 @@ class HitboxPhaseTests(unittest.TestCase):
                 with self.subTest(character=character, current=current):
                     attacker.action_frame = current
                     sample = phase.frames[0] if current < 4 else phase.frames[-1]
-                    defender.position.x = sample.x
+                    defender.position.x = np.float32(sample.x)
                     defender.position.y = sample.y - data.characterdata[defender.character]["size"]
                     self.assertEqual(data.in_range(attacker, defender, stage, phase_id=phase.phase_id), contact)
                     # Ganondorf's historical CSV captured the opposite facing.
                     if character is melee.Character.GANONDORF:
-                        defender.position.x = -sample.x
+                        defender.position.x = np.float32(-sample.x)
                     self.assertEqual(data.in_range(attacker, defender, stage), contact)
                     self.assertEqual(data.range_forward(character, action, current, hitbox_id=0) > 0, contact > 0)
 
@@ -1675,7 +1685,7 @@ class HitboxPhaseTests(unittest.TestCase):
                     action_frame=slots[0] - 1, on_ground=True, facing=True,
                 )
                 target = melee.PlayerState(character=melee.Character.FOX, on_ground=True)
-                target.position.x = float(raw.rows[-1]["hitbox_1_x"])
+                target.position.x = np.float32(raw.rows[-1]["hitbox_1_x"])
                 self.assertEqual(data.in_range(attacker, target, melee.Stage.FINAL_DESTINATION), slots[0])
 
     def test_rapid_jab_pulses_use_the_loop_counter_not_elapsed_time(self):
@@ -1757,7 +1767,7 @@ class HitboxPhaseTests(unittest.TestCase):
 
     def test_public_catalog_projection_changes_only_reviewed_frame_keys(self):
         catalog = json.loads(files("melee").joinpath("hitbox_catalog.json").read_text())
-        with files("melee").joinpath("hitbox_phase_labels.csv").open(newline="") as source:
+        with files("melee").joinpath("hitbox_phase_labels.csv").open("r", encoding="utf-8") as source:
             labels = {
                 tuple(map(int, row[1:10])): tuple(row[10:]) for row in list(csv.reader(source))[1:]
             }
@@ -1794,7 +1804,7 @@ class HitboxPhaseTests(unittest.TestCase):
         frame_data = melee.FrameData()
         expected = {}
         duplicates = changed = 0
-        with files("melee").joinpath("framedata.csv").open(newline="") as source:
+        with files("melee").joinpath("framedata.csv").open("r", encoding="utf-8") as source:
             for row in csv.DictReader(source):
                 character_id, action_id, source_frame = (int(row.pop(key)) for key in ("character", "action", "frame"))
                 character, action = melee.Character(character_id), melee.Action(action_id)
@@ -1826,6 +1836,7 @@ class HitboxPhaseTests(unittest.TestCase):
             (10, 66): [(19, 22)], (11, 66): [(19, 22)], (6, 356): [(8, 41)],
             (4, 65): [(10, 17), (18, 29), (30, 34)], (2, 68): [(6, 10), (11, 13)],
             (2, 350): [(4, 8)], (25, 350): [(4, 8)],
+            (3, 384): [(6, 7), (17, 18)], (17, 264): [(46, 46)],
         }
         for fighter in (18, 26):
             third_down = [(15, 18)] if fighter == 18 else [(n, n) for n in (16, 18, 20, 22)]
@@ -1836,7 +1847,7 @@ class HitboxPhaseTests(unittest.TestCase):
                 )):
                     cases[fighter, opener + branch] = windows
         data = melee.FrameData()
-        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
+        stream = CounterStream()
         for (fighter, action), windows in cases.items():
             with self.subTest(fighter=fighter, action=action):
                 result = query.get_framedata(fighter, action)
@@ -1854,22 +1865,18 @@ class HitboxPhaseTests(unittest.TestCase):
                                      [(0, 7 if fighter == 2 else 17)])
                 if (fighter, action) in ((14, 65), (4, 65), (2, 68), (2, 46)):
                     self.assertEqual({(p.start_frame, p.end_frame) for g in groups for p in g.phases}, set(windows))
-                player = melee.PlayerState(character=melee.Character(fighter), action=melee.Action(action))
-                leader = melee.PlayerState(character=melee.Character.POPO, nana=player) if fighter == 11 else player
-                state = melee.GameState(players={1: leader})
                 zero_start = (fighter, action) == (9, 45) or _expected_public_shift(fighter, action) == 1
                 check_through = max(expected) + 1
                 if (fighter, action) == (2, 46):
                     self.assertEqual(max(observed), 12)
                     check_through = 12
                 for frame in range(min(expected) - 1, check_through + 1):
-                    player.action_frame = frame - int(zero_start)
-                    console._Console__fixframeindexing(state)
+                    player = stream.step(fighter, action, frame - int(zero_start))
                     self.assertEqual(player.action_frame, frame)
                     self.assertEqual(observed[frame], frame in expected)
                 self.check_boundary_predictions(data, melee.Character(fighter), melee.Action(action), groups)
                 if (fighter, action) == (2, 46):
-                    self.assertNotIn(13, data.framedata[player.character][player.action])
+                    self.assertNotIn(13, data.framedata[melee.Character(fighter)][melee.Action(action)])
 
     def test_normal_windows_against_entry_and_script_clocks(self):
         path = Path(__file__).with_name("test_artifacts") / "normal_windows.csv"
@@ -1880,7 +1887,7 @@ class HitboxPhaseTests(unittest.TestCase):
         self.assertEqual(len(pairs), len(rows))
         self.assertNotIn((18, 256), pairs)
         self.assertNotIn((26, 69), pairs)
-        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
+        stream = CounterStream()
         data = melee.FrameData()
         for row in rows:
             fighter, action = int(row["fighter"]), int(row["action"])
@@ -1888,12 +1895,9 @@ class HitboxPhaseTests(unittest.TestCase):
                 windows = [tuple(map(int, interval.split("-"))) for interval in row["public_active"].split()]
                 expected = {frame for start, end in windows for frame in range(start, end + 1)}
                 first_raw = int(row["first_raw"])
-                player = melee.PlayerState(character=melee.Character(fighter), action=melee.Action(action))
-                leader = melee.PlayerState(character=melee.Character.POPO, nana=player) if fighter == 11 else player
-                state = melee.GameState(players={1: leader})
+                character, move = melee.Character(fighter), melee.Action(action)
                 for frame in range(1, max(expected) + 2):
-                    player.action_frame = first_raw + frame - 1
-                    console._Console__fixframeindexing(state)
+                    player = stream.step(fighter, action, first_raw + frame - 1)
                     self.assertEqual(player.action_frame, frame)
 
                 result = query.get_framedata(fighter, action)
@@ -1920,7 +1924,7 @@ class HitboxPhaseTests(unittest.TestCase):
                     },
                     {(frame, slot) for frame, slots in recorded.items() for slot in slots},
                 )
-                samples = data.framedata[player.character][player.action]
+                samples = data.framedata[character][move]
                 self.assertEqual(recorded.keys(), samples.keys())
                 for start, end in windows:
                     self.assertFalse(recorded[start - 1])
@@ -1928,7 +1932,7 @@ class HitboxPhaseTests(unittest.TestCase):
                         self.assertNotIn(end + 1, recorded)
                     else:
                         self.assertFalse(recorded[end + 1])
-                self.check_boundary_predictions(data, player.character, player.action, result.phase_hitboxes)
+                self.check_boundary_predictions(data, character, move, result.phase_hitboxes)
                 self.assertEqual(recorded.keys(), samples.keys())
 
     def check_boundary_predictions(self, data, character, action, groups):
@@ -1942,7 +1946,8 @@ class HitboxPhaseTests(unittest.TestCase):
             for phase in group.phases:
                 defender.on_ground = phase.combat.hits_grounded
                 for sample in (phase.frames[0], phase.frames[-1]):
-                    row = data.framedata[character][action][sample.frame]
+                    row = data.framedata[character][action].get(sample.frame)
+                    self.assertIsNotNone(row)
                     attacker.action_frame = sample.frame - 1
                     defender.position.x = row["locomotion_x"] + sample.x
                     defender.position.y = row["locomotion_y"] + sample.y - defender_size
@@ -1951,15 +1956,21 @@ class HitboxPhaseTests(unittest.TestCase):
                 attacker.action_frame = phase.end_frame
                 self.assertEqual(data.in_range(attacker, defender, stage, phase_id=phase.phase_id), 0)
 
+    def test_game_watch_fresh_special_boundary_predictions(self):
+        data = melee.FrameData()
+        for motion in range(353, 375):
+            with self.subTest(motion=motion):
+                self.check_boundary_predictions(
+                    data, melee.Character.GAMEANDWATCH, melee.Action(motion), get_hitbox_phases(24, motion)
+                )
+
     def test_landing_entry_keeps_sparse_samples_separate_from_static_slots(self):
-        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
+        stream = CounterStream()
         for fighter, action, second_key, csv_end, phase_end in (
             (4, 74, 3, 1, 2), (12, 72, 2, 1, 1), (12, 74, 2, 2, 1), (24, 351, 3, 1, 1),
         ):
             with self.subTest(fighter=fighter, action=action):
-                player = melee.PlayerState(character=melee.Character(fighter), action=melee.Action(action))
-                player.action_frame = 0
-                console._Console__fixframeindexing(melee.GameState(players={1: player}))
+                player = stream.step(fighter, action, 0)
                 self.assertEqual(player.action_frame, 1)
                 result = query.get_framedata(fighter, action)
                 recorded = {
@@ -1976,15 +1987,12 @@ class HitboxPhaseTests(unittest.TestCase):
 
     def test_rapid_jab_boundary_predictions_use_public_loop_keys(self):
         data = melee.FrameData()
-        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
+        stream = CounterStream()
         for fighter, period in ((1, 36), (2, 40), (4, 20), (7, 36), (22, 36)):
             with self.subTest(fighter=fighter):
                 char, action = melee.Character(fighter), melee.Action.LOOPING_ATTACK_MIDDLE
-                player = melee.PlayerState(character=char, action=action)
-                state = melee.GameState(players={1: player})
                 for counter in range(period + 1):
-                    player.action_frame = counter % period
-                    console._Console__fixframeindexing(state)
+                    player = stream.step(fighter, action.value, counter % period)
                     self.assertEqual(player.action_frame, counter % period + 1)
                 self.check_boundary_predictions(data, char, action, get_hitbox_phases(fighter, 48))
 
@@ -2041,7 +2049,7 @@ class HitboxPhaseTests(unittest.TestCase):
         defender.character = melee.Character.FOX
         defender.on_ground = True
         frame = get_sweetspots("captain_falcon", "FAIR")[0].phases[0].frames[0]
-        defender.position.x = frame.x
+        defender.position.x = np.float32(frame.x)
         defender.position.y = frame.y - data.characterdata[defender.character]["size"]
         self.assertEqual(data.in_range_sweetspot(attacker, defender, melee.Stage.FINAL_DESTINATION), 14)
         attacker.action_frame = 16
@@ -2049,7 +2057,7 @@ class HitboxPhaseTests(unittest.TestCase):
         self.assertGreater(data.in_range_sourspot(attacker, defender, melee.Stage.FINAL_DESTINATION), 16)
         attacker.action_frame = 13
         attacker.facing = False
-        defender.position.x = -frame.x
+        defender.position.x = np.float32(-frame.x)
         self.assertEqual(data.in_range(attacker, defender, melee.Stage.FINAL_DESTINATION, phase_id="0:7:1"), 14)
 
     def test_inactive_slot_cannot_hit(self):

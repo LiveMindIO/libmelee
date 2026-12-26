@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `60a40c72c239b398240de8df5a6dcf59d0dc91dd`. The checks below verify
+at `3e73812220299853708dea5ac23c02a81c75e1bd`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -14,30 +14,32 @@ specific paths, not roster-wide live timing.
   SHA-256 `ad1c7a27d10da8c0ad0b4fd3d558ba104dabca634e5353077d84a8fb998a6940`.
   This covers 790 catalog actions and the same nine explicit pose failures.
 - Compared all 3,916 public phases, 17,330 pose samples and 620 source-key
-  label signatures with the packaged JSON and CSV. **107** pairs change
+  label signatures with the packaged JSON and CSV. **109** pairs change
   coordinates: [24 jabs and 44 grabs](normal-frame-origins.md),
   [16 follow-ups each for Marth and Roy](branch-frame-origins.md),
-  [two grounded side-B activations](branch-frame-origins.md#grounded-side-b-activation)
-  and [five rapid jabs](../hitbox-phases.md#rapid-jab-loops).
-  These cover 474 phases and 1,310 poses. All four dance openers stay at 6–8.
+  [two grounded side-B activations](branch-frame-origins.md#grounded-side-b-activation),
+  [five rapid jabs](../hitbox-phases.md#rapid-jab-loops) and
+  [Hand Slap and Luigi's taunt](branch-frame-origins.md#hand-slap-and-luigis-taunt).
+  These cover 483 phases and 1,327 poses. All four dance openers stay at 6–8.
   Tests derive expected shifts independently of `actiondata.csv` and the runtime map.
 - Checked all 64,717 historical CSV rows across 1,592 pairs. Parsed rows use
   the last observation at a duplicate key (49 repeats, six changed values).
   Three [tether aerials](#tether-aerials) and six [grounded grabs](../hitbox-phases.md#grounded-tether-grabs)
-  shift only the CSV. All 116 shifted pairs (4,482 rows) lack parsed frame 1.
+  shift only the CSV. All 118 shifted pairs (4,577 rows) lack parsed frame 1.
   A range or contact query cannot
   restore the lost movement. The [recorder and IASA limits](branch-frame-origins.md#limits-of-the-first-row-and-iasa)
   apply even when active poses match.
-- Checked active boundaries and predictions for **625**
-  distinct pairs: 581 normals and grabs, 36 dance actions, two activations
-  plus grounded Spin Attack and five rapid jabs. Check only recorded samples
+- Checked active boundaries and predictions for **671**
+  distinct pairs: 581 normals and grabs, 36 dance actions, two activations,
+  grounded Spin Attack, five rapid jabs, Hand Slap, Luigi's taunt and
+  the 44 special actions below. Check only recorded samples
   in gaps and next to active windows. Kirby `4:48` has an inactive CSV
   sample at public 2 despite live and catalog activity.
   For normals, compare individual slot activity as well as the union of
   active keys. Matching slot occupancy does not prove a CSV geometry slot
-  and a catalog ID describe the same bone. Synthetic Console counters
-  exercise the conversion, including
-  nested Nana. Prediction places the defender at the selected first or last
+  and a catalog ID describe the same bone. [Synthetic packets](../../frame_witness.py)
+  pass raw counters through `Console.step()`, including nested Nana.
+  Prediction places the defender at the selected first or last
   pose one tick ahead. It checks the returned **key**. Movement over missing
   samples, native entry, live geometry, priority and contact need separate evidence.
 
@@ -63,6 +65,26 @@ From `d76739f` to `60a40c7`, only the six grounded tether grabs change in
 the paired and disc-free context tables. The all-row test against the
 previous wheel fails for exactly those six pairs. Another 58 Console supplements cover seven
 pulls, 24 waits and 27 pummels. Both replay sections remain unchanged.
+
+From `60a40c7` to `3e73812`, only `3:384` and `17:264` change in both
+reports. The `60a40c7` wheel fails exactly those two cases in each of the
+catalog, CSV and boundary tests. Console already adds one.
+[DK's two loops](hand-slap-witnesses.md)
+show activity at public 6–7 and 17–18 **within each loop**. Luigi's public
+46 is based on the native entry, script and recorder, not a live capture.
+
+### Special actions retaining their keys
+
+| Reviewed contexts | Count | Limit |
+| --- | ---: | --- |
+| [Mario and Dr. Mario 345–350](plumber-clocks.md) | 12 | Both tornado starts use 350. Motion 349 inherits the clock; CSV starts at 10. |
+| [Marth and Roy 343, 344, 347, 367, 368](sword-special-clocks.md) | 10 | Roy 343 lacks CSV keys 1–8. Keep the 5–10 window and the two recorded active rows. |
+| [Game & Watch 353–374](game-watch-clocks.md) | 22 | Fresh entries only. Chef can carry enabled slots through a rewind. Aerial Chef has no CSV rows after 27. |
+
+These three missing prefixes account for three more disagreements within
+the reviewed pairs, alongside Kirby's rapid jab. None supports a blanket
+shift. A catalog pose without a movement row cannot supply the missing
+sample for prediction.
 
 ## Grab and jab checks
 
@@ -207,10 +229,43 @@ offset again; see [the paired control](collision-witnesses.md#loop-landing-and-t
 
 ### Remaining inventory
 
-The 165 catalog pairs outside the 625-pair prediction checks
-include the four landing cases above, re-entry, looping and rate-dependent
-actions. Of these, 41 have different CSV and catalog activity sets.
-Equality on the other 124 is not identity-clock evidence.
+The 119 catalog pairs outside the 671-pair prediction checks include
+the four landing cases above, re-entry, looping and rate-dependent actions.
+Of these, 38 have different CSV and catalog activity sets (18 `True`, 18
+`False`, two missing). Equality on the other 81 (eight `True`, 67 `False`,
+six missing) is not identity-clock evidence. These 119 include 761 phases,
+4,007 poses and 5,320 CSV rows. Ten have no active CSV slots.
+
+Compare `contexts[key].csv_active` with `contexts[key].catalog_active`
+in the [audit](#reproduce), excluding the groups listed under
+[Verified](#verified). The table gives motion IDs by internal fighter ID,
+not enum aliases or a list of offsets to apply.
+
+| Fighter | Different source keys | Same source keys |
+| ---: | --- | --- |
+| 1 | — | 353, 354, 356, 360, 365 |
+| 2 | 349, 351 | 347, 348, 353, 354, 357, 359 |
+| 3 | 382 | 372, 373, 377, 378, 379, 380, 381 |
+| 4 | 74, 397 | 353, 354, 371, 372, 390 |
+| 5 | — | 347, 353, 359, 360, 362, 363 |
+| 6 | — | 357 |
+| 7 | 349, 352 | — |
+| 8 | 365 | — |
+| 9 | 360 | 361, 363, 369 |
+| 10 | 343 | 341, 342, 344, 345, 346 |
+| 11 | 343 | 341, 342, 344, 345, 346 |
+| 12 | 74, 361, 365 | 72, 353, 354, 356, 357 |
+| 13 | — | 353, 354 |
+| 14 | 357, 362, 368 | 346, 351, 366 |
+| 15 | 350, 358, 366, 368 | 363, 364, 365, 367, 371 |
+| 16 | 343, 347, 348 | 48, 342, 351, 352 |
+| 17 | 347, 348, 353, 354 | 355, 356, 357, 358 |
+| 19 | 353, 354 | 341, 342, 349, 352 |
+| 20 | — | 356, 357 |
+| 22 | 356 | 360, 365 |
+| 23 | 347, 352, 361, 365 | — |
+| 24 | 343 | 351 |
+| 25 | 349, 351 | 347, 348, 353, 354, 357, 359 |
 
 Across **all 790** catalog pairs:
 
@@ -224,8 +279,8 @@ These counts inventory evidence, not conversions. Equal activity keys are
 insufficient: both sources can share a raw origin. Different activity keys
 can reflect missing samples, conditional ownership or runtime behavior
 rather than a uniform offset. The 21 CSV pairs missing Console metadata
-**include** the 13 catalog pairs. Of the 134 `True` catalog entries, 105 are
-projected and 29 retain their keys. Among the latter, three have generator
+**include** the 13 catalog pairs. Of the 134 `True` catalog entries, 107 are
+projected and 27 retain their keys. Among the latter, three have generator
 adjustments. The other two projections lack metadata. Do not apply another
 offset based on this partition.
 
@@ -281,6 +336,7 @@ PYTHONPATH="$PWD" python scripts/audit-frame-origins.py \
   --disc-report disc-report.json --replay test_artifacts/test_game_1.slp \
   --replay test_artifacts/test_game_2.slp > origins.json
 python -m unittest test_hitbox_phases test_collision_witnesses test_grab_witnesses
+python -m unittest test_hand_slap_witnesses test_game_watch_clocks test_plumber_clocks test_sword_special_clocks
 python -m unittest test.PostFrameParsingTests.test_grab_clocks_keep_pull_time_and_restart_wait_and_pummel \
   test.SLPFile.test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction
 ```
@@ -299,8 +355,9 @@ Reference SHA-256, using the commands and replay order above:
 
 - `disc-report.json`: `16dcdf471d2cb802f92f26fc83506016a8ada8bc8515443e042ba7d57dd404b8`
 - `test_artifacts/grab_passes.jsonl`: `3baee71f108f4c9dbb5218580c9da8f2f8659b02c3f7e12269e8c516237b2962`
-- `origins.json`: `6e491128deb6a3392f1761a18fd4e237afa9f2fb4d779f80739b57dd6090466a`
-- `origins.json` without `--disc-report`: `169ef74d7321011b749530a49974546545c65cc5cd6b33ac08cdbc76a6c2f789`
+- `test_artifacts/hand_slap_passes.jsonl`: `52f0e73b10226836dec81d2c3493d92c9158b0d4dee04024ffad8056877e1725`
+- `origins.json`: `15d1686c503ca3d6804dd72c5165984bd2d8bacde57a686851cdffc97d122e5b`
+- `origins.json` without `--disc-report`: `aab03b643ca7c21c9b7015c5db4f9122c2c048ae66a4e65e5d71c071e92029be`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.
