@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import Final, TextIO, TypedDict
 
 import melee
-from melee._frame_origins import PACKAGED_FRAME_OFFSETS
+from melee._frame_origins import CSV_FRAME_OFFSETS
 from melee.bot.action_names import (
     action_name,
     action_state_ident,
@@ -1224,7 +1224,7 @@ def get_raw_framedata_csv(
             if frame_end is not None and frame_number > frame_end:
                 continue
             action = Action(action_id)
-            public_frame = frame_number + PACKAGED_FRAME_OFFSETS.get((character, action), 0)
+            public_frame = frame_number + CSV_FRAME_OFFSETS.get((character, action), 0)
             if not _attack_state_matches(character, action, public_frame, attack_state):
                 continue
             if len(rows) == max_rows:
