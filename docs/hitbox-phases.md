@@ -113,9 +113,21 @@ physical-hitbox selectors. `in_range_sweetspot` and `in_range_sourspot` are
 convenience wrappers. Unselected calls retain historical CSV behavior (with
 inactive-slot false positives fixed). Selected calls use posed geometry and
 combat ground/air flags, with the existing movement approximation and stationary
-single-sphere defender. Missing CSV movement frames are still skipped. A contact
+single-sphere defender. Legacy `in_range` skips missing CSV samples; its zero
+can mean a miss **or** unavailable evidence. A contact
 prediction does **not** establish that a sour hitbox wins over an overlapping
 sweet hitbox, that the defender is vulnerable, or that the aerial survives landing.
+
+`FrameData.predict_contact(attacker, defender, stage, *, hitbox_id=None,
+phase_id=None, spot=None)` checks frames strictly after `attacker.action_frame`.
+`ContactPrediction.outcome` is `estimated_contact` (public `frame`),
+`estimated_miss` (including `target_ineligible` and `window_elapsed`), or
+`unknown` (`missing_movement` or `missing_geometry`, with `missing_frame`
+when known). A missing movement sample before a future pose invalidates the
+projection, even if a later sample exists. Pichu `23:347` from 3 lacks movement
+at 4; Popo `10:343` from 11 lacks it at 12. Unselected CSV slots lack target
+flags and projectile geometry. Explicit unmatched selectors still raise
+`HitboxPhaseError`. Reads never extend the shared recording.
 
 Both Challenger and Evolve receive local read-only `get_framedata`,
 `get_hitbox_phases`, and `get_raw_framedata_csv` tools. Raw CSV tools cannot
