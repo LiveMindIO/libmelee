@@ -97,6 +97,25 @@ script time, original pose key, CSV provenance and public boundaries, test the
 adjacent inactive frames and already-normalized controls, and translate exactly
 once. Do not infer a correction from CSV activity or `zeroindex` alone.
 
+## Timing evidence
+
+`FrameData.timing_evidence(character, action)` and `ActionSummary.timing`
+report positive parsed `sample_count`, `first_sample_frame`, `last_sample_frame`,
+`has_internal_gaps`, `sentinel_frames` and the applied `packaged_frame_offset`.
+`duration_frames` is unknown. `frame_count()` and `total_frames` retain the last
+key, not the number of samples. Marth jab 2 has 27 samples at 2–28, with the
+first recorded flag at 22. No frame 1 is implied. The Yoshi `14:342` sentinel
+remains in raw results without creating a timed interval.
+
+`iasa()` and `iasa_frame` retain their numeric behavior and the legacy `IASA`
+tag includes estimates. Check `timing.iasa_source`: `recorded_flag` carries
+`recorded_iasa_frame`; `last_sample_fallback` uses the last key without a flag;
+`no_recorded_attack` means no attack in the CSV; `unavailable` means no timed
+samples. Fox and Pichu up tilt both return 23, but only Fox has the flag.
+Neither a fallback nor a historical flag certifies a live punish window.
+`melee.bot.framedata_query.get_timing_evidence(Character, Action)` also accepts
+identities without rows; structured and raw queries retain their missing-row errors.
+
 ## Prediction limitations
 
 The geometry is an unblended unit-rate fighter-root pose at scale 1, facing

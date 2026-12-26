@@ -28,6 +28,21 @@ class ContactPrediction:
     missing_frame: int | None = None
 
 
+@dataclass(frozen=True)
+class TimingEvidence:
+    """Parsed sample keys and the source of the legacy IASA value, not engine duration."""
+
+    sample_count: int = 0
+    first_sample_frame: int | None = None
+    last_sample_frame: int | None = None
+    has_internal_gaps: bool = False
+    sentinel_frames: tuple[int, ...] = ()
+    iasa_source: Literal["recorded_flag", "last_sample_fallback", "no_recorded_attack", "unavailable"] = "unavailable"
+    recorded_iasa_frame: int | None = None
+    duration_frames: int | None = None
+    packaged_frame_offset: int = 0
+
+
 def _open_package_csv(name: str):
     # DESNOTE(jbarber, 2026-06-28): setuptools editable installs map Python modules to
     # vendor/libmelee/melee while a stale wheel can leave site-packages/melee/*.py
@@ -743,10 +758,36 @@ class FrameData:
             hashitbox = hashitbox_new
         return count
 
-    def iasa(self, character, action):
-        """Returns the first frame of an attack that the character is interruptible (actionable)
+    def timing_evidence(self, character: Character, action: Action) -> TimingEvidence:
+        """Describe recorded timing without filling gaps or inferring animation duration."""
+        rows = self._action_frames(character, action)
+        timed = [key for key, row in rows.items() if key >= 1 and row]
+        first, last = min(timed, default=None), max(timed, default=None)
+        iasa = self.iasa(character, action)
+        if not timed:
+            source = "unavailable"
+        elif iasa < 1:
+            source = "no_recorded_attack"
+        elif rows[iasa]["iasa"]:
+            source = "recorded_flag"
+        else:
+            source = "last_sample_fallback"
+        return TimingEvidence(
+            sample_count=len(timed),
+            first_sample_frame=first,
+            last_sample_frame=last,
+            has_internal_gaps=first is not None and last is not None and last - first + 1 != len(timed),
+            sentinel_frames=tuple(sorted(key for key, row in rows.items() if key < 1 and row)),
+            iasa_source=source,
+            recorded_iasa_frame=iasa if source == "recorded_flag" else None,
+            packaged_frame_offset=PACKAGED_FRAME_OFFSETS.get((character, action), 0),
+        )
 
-        returns -1 if not an attack
+    def iasa(self, character, action):
+        """Return the first recorded IASA flag or fall back to the last attack sample.
+
+        Returns -1 if not a recorded attack. See timing_evidence before
+        interpreting a positive value as a recorded flag.
 
         Args:
             character (enums.Character): The character we're interested in
@@ -754,17 +795,11 @@ class FrameData:
         """
         if not self.is_attack(character, action):
             return -1
-        iasaframes = []
-        allframes = []
-        for action_frame, frame in self._action_frames(character, action).items():
-            if frame:
-                #Does this frame have a hitbox?
-                allframes.append(action_frame)
-                if frame["iasa"]:
-                    iasaframes.append(action_frame)
-        if not iasaframes:
-            return max(allframes)
-        return min(iasaframes)
+        rows = self._action_frames(character, action)
+        flagged = [key for key, row in rows.items() if row and row["iasa"]]
+        if flagged:
+            return min(flagged)
+        return max(key for key, row in rows.items() if row)
 
     def last_hitbox_frame(self, character, action):
         """Returns the last frame that a hitbox appears for a given action
@@ -790,7 +825,7 @@ class FrameData:
         return max(hitboxes)
 
     def frame_count(self, character, action):
-        """Returns the count of total frames in the given action.
+        """Return the last recorded key or -1, not a sample count or known duration.
 
         Args:
             character (enums.Character): The character we're interested in

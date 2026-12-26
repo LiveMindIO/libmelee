@@ -2,6 +2,7 @@ import unittest
 from copy import copy
 
 from melee import Action, Character, FrameData, PlayerState, Stage
+from melee.bot.framedata_query import FramedataQueryError, get_framedata, get_raw_framedata_csv, get_timing_evidence
 from melee.bot.hitbox_phases import HitboxPhaseError, get_hitbox_phases
 from melee.framedata import ContactPrediction
 from melee.gamestate import UnknownAnimation
@@ -108,3 +109,52 @@ class SparseFrameDataTests(unittest.TestCase):
             self.assertEqual(data.in_range(*args, **selection), 5)
             self.assertEqual(self.data.predict_contact(*args, **selection), ContactPrediction("estimated_contact", 5))
         self.assertNotIn(4, rows)
+
+    def test_same_last_key_distinguishes_a_real_flag_from_fallback(self):
+        for char, source, recorded in ((Character.FOX, "recorded_flag", 23),
+                                       (Character.PICHU, "last_sample_fallback", None)):
+            action = Action.UPTILT
+            summary, = get_framedata(char.value, action.value).resolved_actions
+            self.assertEqual(self.data.iasa(char, action), 23)
+            self.assertEqual((summary.iasa_frame, summary.total_frames), (23, 23))
+            self.assertEqual(summary.timing, self.data.timing_evidence(char, action))
+            self.assertEqual(summary.timing.iasa_source, source)
+            self.assertEqual(summary.timing.recorded_iasa_frame, recorded)
+            self.assertIsNone(summary.timing.duration_frames)
+
+    def test_shifted_and_unshifted_sample_keys_and_flags(self):
+        for char_id, action_id, count, offset, flag in ((18, 45, 27, 1, 22), (14, 65, 47, 0, 45)):
+            raw = get_raw_framedata_csv(char_id, action_id)
+            self.assertEqual([int(row["frame"]) for row in raw.rows], list(range(1, count + 1)))
+            result = get_framedata(char_id, action_id)
+            summary, = result.resolved_actions
+            timing = summary.timing
+            self.assertEqual(timing.packaged_frame_offset, offset)
+            self.assertEqual(timing.sample_count, count)
+            self.assertEqual(timing.first_sample_frame, 1 + offset)
+            self.assertEqual(timing.last_sample_frame, count + offset)
+            self.assertEqual(result.segments[0].start_frame, 1 + offset)
+            self.assertEqual(timing.recorded_iasa_frame, flag)
+            self.assertEqual(summary.iasa_frame, flag)
+            self.assertFalse(timing.has_internal_gaps)
+
+    def test_gapped_nonattack_and_untimed_actions(self):
+        result = get_framedata(13, 355)
+        summary, = result.resolved_actions
+        self.assertEqual((summary.total_frames, summary.iasa_frame), (53, -1))
+        self.assertEqual(summary.timing.iasa_source, "no_recorded_attack")
+        self.assertTrue(summary.timing.has_internal_gaps)
+        self.assertEqual(summary.timing.sample_count, 19)
+        self.assertEqual(sum(s.frame_count for s in result.segments), 19)
+        for c, a, sentinels in ((14, 342, (-1,)), (9, 217, ())):
+            timing = get_timing_evidence(Character(c), Action(a))
+            self.assertEqual(timing.iasa_source, "unavailable")
+            self.assertEqual(timing.sample_count, 0)
+            self.assertEqual(timing.sentinel_frames, sentinels)
+            self.assertIsNone(timing.first_sample_frame)
+            self.assertIsNone(timing.last_sample_frame)
+            self.assertIsNone(timing.recorded_iasa_frame)
+        self.assertEqual(get_framedata(14, 342).segments, ())
+        self.assertEqual(get_raw_framedata_csv(14, 342).rows[0]["frame"], "-1")
+        with self.assertRaises(FramedataQueryError):
+            get_framedata(9, 217)
