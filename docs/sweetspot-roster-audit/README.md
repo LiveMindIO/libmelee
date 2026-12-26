@@ -4,7 +4,8 @@ Frame 1 is the public action origin. Inventory sign-off does not verify public
 timing: [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61) owns the
 remaining merge gate. See [the frame-origin contract](../hitbox-phases.md#frame-origins)
 for source signatures versus public frame keys and
-[branch frame origins](branch-frame-origins.md) for the Roy/Link follow-up.
+[branch frame origins](branch-frame-origins.md) for dance follow-ups, grabs,
+jabs and Link's Spin Attack.
 
 ## Independent accounting review: November 16
 

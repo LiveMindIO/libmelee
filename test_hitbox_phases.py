@@ -162,10 +162,10 @@ _BCEF_PHASES = {
         ("1:15:1", 11, 14, 10, 70, 0, 22, 120, True, True, None, None),
     ),
     (2, 46): (
-        ("0:13:1", 5, 8, 8, 361, 0, 20, 100, True, True, "sweet", "clean Gentleman"),
-        ("0:13:2", 9, 11, 6, 361, 0, 0, 100, True, True, "sour", "late Gentleman"),
-        ("1:4:1", 5, 8, 8, 361, 0, 20, 100, True, True, "sweet", "clean Gentleman"),
-        ("1:4:2", 9, 11, 6, 361, 0, 0, 100, True, True, "sour", "late Gentleman"),
+        ("0:13:1", 6, 9, 8, 361, 0, 20, 100, True, True, "sweet", "clean Gentleman"),
+        ("0:13:2", 10, 12, 6, 361, 0, 0, 100, True, True, "sour", "late Gentleman"),
+        ("1:4:1", 6, 9, 8, 361, 0, 20, 100, True, True, "sweet", "clean Gentleman"),
+        ("1:4:2", 10, 12, 6, 361, 0, 0, 100, True, True, "sour", "late Gentleman"),
     ),
     (2, 347): (
         ("0:45:1", 52, 56, 27, 361, 1, 30, 102, True, True, "sweet", "close Falcon Punch"),
@@ -578,20 +578,32 @@ class HitboxPhaseTests(unittest.TestCase):
                     )
                 )
 
-    def test_roy_dance_public_frames_keep_opener_origins_and_followup_poses(self):
+    def test_dance_public_frames_keep_opener_origins_and_followup_poses(self):
+        for character, third_down in ((melee.Character.MARTH, (15, 18)), (melee.Character.ROY, (16, 22))):
+            self.check_dance_branches(character, third_down)
+
+    def check_dance_branches(self, character, third_down):
         expected_bounds = (
             (6, 8), (12, 15), (14, 16), (13, 17), (11, 14),
-            (16, 22), (20, 25), (23, 26), (13, 38),
+            third_down, (20, 25), (23, 26), (13, 38),
         )
         for start_action in (349, 358):
             for branch, bounds in enumerate(expected_bounds):
                 action_id = start_action + branch
-                with self.subTest(action=action_id):
-                    source = _action_hitboxes(melee.Character.ROY, melee.Action(action_id))
-                    result = query.get_framedata("roy", action_id)
+                with self.subTest(character=character, action=action_id):
+                    source = _action_hitboxes(character, melee.Action(action_id))
+                    result = query.get_framedata(character.value, action_id)
                     summary, = result.resolved_actions
                     self.assertEqual((summary.first_hitbox_frame, summary.last_hitbox_frame), bounds)
                     shift = int(branch != 0)
+                    self.assertEqual(result.segments[0].start_frame, 1 + shift)
+                    self.assertEqual(
+                        [row["frame"] for row in query.get_raw_framedata_csv(
+                            character.value, action_id, frame_start=bounds[0] - shift - 1,
+                            frame_end=bounds[0] - shift, attack_state="attacking",
+                        ).rows],
+                        [str(bounds[0] - shift)],
+                    )
                     for public_group, source_group in zip(result.phase_hitboxes, source, strict=True):
                         for public, raw in zip(public_group.phases, source_group.phases, strict=True):
                             self.assertEqual(
@@ -1495,6 +1507,45 @@ class HitboxPhaseTests(unittest.TestCase):
                 self.assertEqual(data.in_range(attacker, defender, stage), contact)
         self.assertEqual(data.first_hitbox_frame(character, action), 5)
         self.assertEqual(data.last_hitbox_frame(character, action), 9)
+
+    def test_reviewed_grabs_and_jabs_keep_raw_keys_and_public_activity(self):
+        for fighter, action, first, last in (
+            (18, 212, 7, 8), (18, 214, 10, 11), (3, 212, 8, 9), (3, 214, 10, 11),
+            (1, 45, 3, 4), (22, 45, 3, 4), (2, 45, 5, 7), (2, 46, 6, 12),
+        ):
+            with self.subTest(fighter=fighter, action=action):
+                raw = query.get_raw_framedata_csv(fighter, action, attack_state="attacking")
+                self.assertEqual([int(row["frame"]) for row in raw.rows], list(range(first - 1, last)))
+                result = query.get_framedata(fighter, action)
+                summary, = result.resolved_actions
+                self.assertEqual((summary.first_hitbox_frame, summary.last_hitbox_frame), (first, last))
+                self.assertEqual(
+                    {pose.frame for g in result.phase_hitboxes for phase in g.phases for pose in phase.frames},
+                    set(range(first, last + 1)),
+                )
+                if (fighter, action) == (2, 46):
+                    self.assertEqual(result.segments[-1].end_frame, last)
+
+    def test_predictions_do_not_fill_missing_first_sample(self):
+        from melee._frame_origins import PACKAGED_FRAME_OFFSETS
+
+        data = melee.FrameData()
+        attacker, defender = melee.PlayerState(), melee.PlayerState()
+        attacker.action_frame = 0
+        attacker.on_ground = defender.on_ground = True
+        defender.character = melee.Character.FOX
+        for character, action in PACKAGED_FRAME_OFFSETS:
+            with self.subTest(character=character, action=action):
+                attacker.character, attacker.action = character, action
+                frames = data.framedata[character][action]
+                before = set(frames)
+                self.assertNotIn(1, before)
+                for _ in range(2):
+                    data.range_forward(character, action, 0)
+                    data.range_backward(character, action, 0)
+                    data.in_range(attacker, defender, melee.Stage.FINAL_DESTINATION)
+                    self.assertEqual(set(frames), before)
+                    self.assertTrue(all("projectile" in row for row in frames.values()))
 
     def test_public_projection_does_not_shift_other_frame_origins(self):
         # Peach jab 2 is also flagged zeroindex in Console, but its catalog

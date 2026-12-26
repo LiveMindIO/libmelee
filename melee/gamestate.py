@@ -316,7 +316,11 @@ class PlayerState:
     action: enums.Action | UnknownAnimation = field(default_factory=UnknownAnimation)
     """(enum.Action): The current action (or animation) the character is in"""
     action_frame: int = 0
-    """(int): What frame of the Action is the character in? Indexed from 1."""
+    """One-based animation frame for known origins, not elapsed game time.
+
+    Counters may freeze, skip or wrap. Unmapped, fractional and sentinel
+    counters may still give nonpositive values; do not clamp them.
+    """
     neutral_b_charge: Optional[int] = None
     """Character-specific stored neutral-B charge, or None without current Gecko telemetry."""
     nana_mode: Optional[enums.NanaMode] = None

@@ -45,10 +45,12 @@ class CharacterStageWinRate:
 
 @dataclass(frozen=True)
 class StageSelectionHistory:
-    """Opponent's full durable history, plus current character picks and strikes.
+    """Recent opponent matchups, lifetime rates, current picks and strikes.
 
-    Rates include all opponents and revisions. DNF is never a loss. Historical
-    bans are unavailable for rounds recorded before stage-striking support.
+    Crowd Control supplies matchups from the opponent's latest 20 completed
+    rounds, oldest first. Win rates span all opponents and revisions and may
+    lag recent results during refresh. DNF is never a loss. Rounds recorded
+    before stage striking have no ban history.
     """
 
     opponent_bot_id: str

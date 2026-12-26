@@ -303,6 +303,14 @@ uv pip install --python .venv/bin/python .
   keys once without resampling geometry. See [the frame-origin contract](docs/hitbox-phases.md#frame-origins)
   and [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61) before changing
   timing, prediction, or catalog generation.
+- Console supplements `actiondata.csv` only for replay- and callback-backed
+  zero-based starts. Keep `POST_FRAME_ZERO_STARTS` separate from packaged
+  offsets. Keep the same origin across carried transitions (DK 224/227).
+  Never infer a new start from a wrapped or truncated counter. Read sparse
+  frame rows without inserting empty entries into shared `FrameData`.
+  [Grabs and follow-up jabs](docs/sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
+  use the existing Console mapping. Falcon `2:46` ends at public 12 in the
+  CSV; never generate a row from the script clear at public 13.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending
