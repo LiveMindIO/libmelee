@@ -1145,6 +1145,8 @@ class PostFrameParsingTests(unittest.TestCase):
             (melee.Character.MARTH, 214, 0, 9, 11),
             (melee.Character.DK, 212, 0, 7, 9),
             (melee.Character.DK, 214, 0, 9, 11),
+            (melee.Character.DK, 384, 0, 5, 18),
+            (melee.Character.LUIGI, 264, 0, 45, 46),
             (melee.Character.FOX, 44, 1, 2, 3),
             (melee.Character.FOX, 45, 0, 2, 4),
             (melee.Character.FALCO, 45, 0, 2, 4),

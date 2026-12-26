@@ -76,8 +76,8 @@ extractor's script timing, pose sampling and compatibility adjustments are
 separate from the raw post-frame counter.
 
 Phase queries, parsed `FrameData`, structured timing and range prediction
-add one to the packaged keys for **107 reviewed CSV/catalog pairs** (474 phases,
-1,310 poses). Nine more pairs shift CSV keys only: three [tether aerials](#tether-aerials)
+add one to the packaged keys for **109 reviewed CSV/catalog pairs** (483 phases,
+1,327 poses). Nine more pairs shift CSV keys only: three [tether aerials](#tether-aerials)
 and six [grounded tether grabs](#grounded-tether-grabs).
 
 - [Normal follow-up jabs and grabs](sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
@@ -90,6 +90,9 @@ and six [grounded tether grabs](#grounded-tether-grabs).
   Startup 349/351 stays unchanged; aerial hit 352 has no packaged data.
 - [Five rapid jabs](#rapid-jab-loops) use the counter within a loop.
   The startup and finish are separate actions.
+- [Hand Slap and Luigi's taunt](sweetspot-roster-audit/branch-frame-origins.md#hand-slap-and-luigis-taunt)
+  use public 6–7 and 17–18 within each DK loop, and 46 for Luigi.
+  Hand Slap placement depends on the floor, not just the sampled bone.
 
 Labels match source keys before projection. The extractor already adds
 one to Peach jab 2 and to standing and running grabs for Peach and Zelda.
@@ -286,8 +289,8 @@ once. A pull does **not** restart at public 1:
   45–58, 77–102). Override Samus `13:213=False`, the sole recorded pull
   flag. Link standing contacts at raw 10 and 13 retained 10 and 13;
   running retained 11. Samus retained 17 on both paths.
-- Yoshi standing contacts at raw 17 and 21 sought to raw 44 and 36
-  respectively (public 45 and 37). The callback indexes `x12C` by
+- Yoshi standing contacts at raw 17, 19, 20, 21 and 22 sought to raw
+  44, 40, 38, 36 and 34 (public 45, 41, 39, 37 and 35). The callback indexes `x12C` by
   `int(frame − 16)` for `16 ≤ frame < 28`. Do not add the contact time
   to that result. Running pull bypasses the seek and retained raw 10.
 

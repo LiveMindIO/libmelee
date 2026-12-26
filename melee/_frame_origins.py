@@ -34,6 +34,8 @@ POST_FRAME_ZERO_STARTS = (
 # this mapping from actiondata.csv alone; it only describes the Console counter.
 # See docs/sweetspot-roster-audit/timing-conflicts.md and branch-frame-origins.md.
 PACKAGED_FRAME_OFFSETS = {
+    (Character.DK, Action.DK_SPECIAL_LW_LOOP): 1,
+    (Character.LUIGI, Action.TAUNT_RIGHT): 1,
     (Character.CPTFALCON, Action.CPTFALCON_SPECIAL_S): 1,
     (Character.GANONDORF, Action.GANONDORF_SPECIAL_S): 1,
     **{

@@ -317,6 +317,9 @@ uv pip install --python .venv/bin/python .
   zero before rate changes. Game & Watch uses 350/351/352 instead of
   70/72/73. Do not fill gaps in the four recorded landing attacks.
   Five absolute-wait rapid jabs use the counter within each loop.
+  [Hand Slap and Luigi's taunt](docs/sweetspot-roster-audit/branch-frame-origins.md#hand-slap-and-luigis-taunt)
+  already have zero-based Console flags. Only the packaged keys shift.
+  Hand Slap uses a fresh loop counter and floor-dependent hitbox placement.
   `CSV_FRAME_OFFSETS` also projects six tether grabs and three aerials without catalog
   poses. Keep projectile markers distinct from enabled fighter slots and
   script clears distinct from article-driven disables.
