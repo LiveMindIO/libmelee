@@ -110,8 +110,35 @@ are already 7–8 and 12–13. Popo and Nana share the common entry.
 [`a69a5b7`][nana] copied all 2,518 Popo rows and 111 flags to Nana
 with matching values after the ID column. Their matching public keys
 check package consistency; they supply no independent follower trace.
-Keep the item-dependent grabs for 6, 13 and 20 unchanged, including the
-gap in Samus running-grab activity at 28. Their normal jabs are separate.
+The [six tether grabs](#grounded-tether-recordings) have no catalog
+projection. Their normal jabs are separate.
+
+### Grounded tether recordings
+
+For both Links and Samus, project the **CSV only** by `+1`. All six
+recordings mark article creation at raw 7. At the historical keys, all
+56 active rows (77 enabled slots) match the corresponding DAT script's
+enabled count and radius multiset. Shifting by either adjacent tick fails
+for every pair. Slot index is not engine ID. The [public windows](../hitbox-phases.md#grounded-tether-grabs)
+keep every recorded sample, even when article state changes the live end.
+
+| Internal ID | Raw launch 212 / 214 | Script clear 212 / 214 | Last CSV key 212 / 214 |
+| --- | --- | --- | --- |
+| Link 6 | 10 / 11 | 18 / 18 | 84 / 94 |
+| Young Link 20 | 10 / 13 | 18 / 21 | 84 / 94 |
+| Samus 13 | 17 / 17 | 41 / 33 | 93 / 73 |
+
+Young Link's running script replaces two volumes with one at 15,
+not Link's 12. Neither script clear supplies a missing observation.
+None of the 522 rows marks IASA. The last parsed sample is a fallback.
+
+Compare [the earlier recorder](https://git.jacoby6000.com/LiveMindIO/libmelee/commit/1a5c45567e101d58f9677bdd2626266eb4aaaad0),
+[Samus](https://git.jacoby6000.com/LiveMindIO/libmelee/commit/9353d7cb62d830728891f7f8e293c7669cc09a83),
+[the ID remap](https://git.jacoby6000.com/LiveMindIO/libmelee/commit/41a9a7096ff396a90e399907c3667090ddf6231c)
+and [both Links](https://git.jacoby6000.com/LiveMindIO/libmelee/commit/c981b48022796b058cb1ca495f057aa20f33c7f6).
+[A later edit](https://git.jacoby6000.com/LiveMindIO/libmelee/commit/062ed4f6cbbbb66a33150636794d11b4551229a9)
+zeroed standing third-slot X at raw 10–12 for both Links. Preserve these
+six cells. Timing alignment does not repair [geometry](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/63).
 
 ### Already adjusted captures
 
@@ -171,9 +198,9 @@ CSV rows nor catalog phases. Leave its counter alone.
 
 ## Limits of the first row and IASA
 
-All 110 shifted CSV actions first report a parsed sample at **2**.
+All 116 shifted CSV actions first report a parsed sample at **2**.
 This includes the [five rapid loops](../hitbox-phases.md#rapid-jab-loops)
-and [three CSV-only tether aerials](../hitbox-phases.md#tether-aerials).
+and all nine CSV-only tethers.
 Do not synthesize frame 1. The [old recorder][recorder] promoted zero but
 tested the new row's flag rather than the remembered origin on later frames.
 Raw 0 and 1 could collide at key 1. For Marth 352 the historical horizontal
