@@ -78,8 +78,8 @@ separate from the raw post-frame counter.
 Phase queries, parsed `FrameData`, structured timing and range prediction
 use the reviewed projections. For Marth jab 2 (`18:45`), both packaged
 sources key their active records 4–8; public timing and the same pose samples
-use 5–9. The sixteen [Roy Double-Edge Dance follow-ups](sweetspot-roster-audit/branch-frame-origins.md)
-move one frame later; the two openers stay at 6–8. Labels match source keys
+use 5–9. The [Marth and Roy dance follow-ups](sweetspot-roster-audit/branch-frame-origins.md)
+move one frame later (sixteen per fighter); all four openers stay at 6–8. Labels match source keys
 before projection. Peach jab 2 already has a catalog offset; Yoshi nair's
 3–6/7–33 boundaries stay unchanged.
 

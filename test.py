@@ -1081,6 +1081,9 @@ class PostFrameParsingTests(unittest.TestCase):
         data = melee.FrameData()
         for character, action, raw_start, raw_active, last_public in (
             (melee.Character.MARTH, 45, 0, 4, 9),
+            (melee.Character.MARTH, 358, 1, 6, 8),
+            (melee.Character.MARTH, 363, 0, 14, 18),
+            (melee.Character.PEACH, 45, 0, 2, 4),
             (melee.Character.ROY, 349, 1, 6, 8),
             (melee.Character.ROY, 352, 0, 12, 17),
             (melee.Character.YOSHI, 65, 1, 3, 33),
