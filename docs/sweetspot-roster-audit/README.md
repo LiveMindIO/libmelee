@@ -8,6 +8,8 @@ for source signatures versus public frame keys and
 jabs and Link's Spin Attack.
 The [public frame verification](public-frame-verification.md) records catalog
 regeneration, roster-wide projection checks and remaining replay gaps.
+The [live collision witnesses](collision-witnesses.md) separate Link's
+replacement at 14 from Zelda's create-and-clear within one tick.
 
 ## Independent accounting review: November 16
 

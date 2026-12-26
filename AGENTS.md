@@ -286,6 +286,10 @@ uv pip install --python .venv/bin/python .
 
 ## Simple Controls
 
+- Run `python -m unittest test_collision_witnesses` for the [Link and Zelda
+  live captures](docs/sweetspot-roster-audit/collision-witnesses.md).
+  Distinguish a static pose from an active capsule, intersection and accepted
+  damage. The fixture is offline; it does not cover carried Zelda re-entry.
 - Hold-based bot workflows are deprecated. New bots use shipped montages for
   multi-frame ownership and charged attacks. V1 Hold behavior remains supported
   for historical bots and montage internals; do not add new Hold-loop tutorials

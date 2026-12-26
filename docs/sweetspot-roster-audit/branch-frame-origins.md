@@ -102,8 +102,8 @@ IDs 0–2 at 14, and clears all at 42. The disc, catalog and CSV active windows
 agree; ID3 retains the continuous source phase 8–41. The [ground entry][link]
 advances animation immediately, `zeroindex` is `False`, and the generator
 does not offset the key. Do not apply Roy's chained-state offset here. The
-external accounts' transition at 15 or 16 still needs a runtime command and
-timer trace; this comparison does not justify shifting keys or truncating ID3.
+external accounts' transition at 15 or 16 disagrees with both
+[grounded collision traces](collision-witnesses.md). Keep 14 and retain ID3.
 
 ## Reproduce
 

@@ -386,8 +386,8 @@ Further recovery-attack review leaves these actions unlabeled:
   [move revision 1930330](https://www.ssbwiki.com/index.php?title=Link_(SSBM)/Up_special&oldid=1930330)
   at frame 16. The move article also retains strong ID 3 throughout the late
   phase, matching the catalog's unbroken 8–41 phase, whereas FightCore omits it
-  from the late row. Resolve the script timing independently before labeling;
-  neither a blanket frame shift nor truncating ID 3 reconciles these accounts.
+  from the late row. [Grounded collision traces](sweetspot-roster-audit/collision-witnesses.md)
+  confirm frame 14 and persistent ID 3, not a named role or collision priority.
 - Link aerial Spin Attack (357): five successive strikes with different linker
   and finisher properties, not one clean/late hit.
 - Roy grounded/aerial Blazer (367/368): seven successive strikes, with separate

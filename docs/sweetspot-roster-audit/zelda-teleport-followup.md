@@ -1,5 +1,9 @@
 # Zelda teleport: static windows versus runtime entry
 
+**Runtime follow-up:** [Two fresh airborne traces](collision-witnesses.md)
+now show creation and clear before the first collision pass in 354.
+The investigation below predates those traces. Carried re-entry remains open.
+
 2026-11-16. Evidence-only follow-up to group D. No numerical, label, frame or
 runtime changes. The airborne travel-state discrepancy is explained below;
 the reappearance activation discrepancy remains unresolved.

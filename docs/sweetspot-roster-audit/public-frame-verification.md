@@ -3,7 +3,8 @@
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
 at `4c040a37445c3b3a37e49e81f9447a1a2bd5b2db`. The checks below verify
-source preservation and reviewed conversions. Live timing remains open.
+source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
+cover two specific entry paths, not roster-wide live timing.
 
 ## Verified
 
@@ -133,9 +134,10 @@ At a capture transition the post-frame action can already be 213/215.
 
 Closing #61 still requires per-action evidence for the remaining identity
 and correction decisions, and runtime traces where entry, re-entry, timer
-or callback behavior is ambiguous. In particular, the Link 14/15/16 external
-disagreement and Zelda reappearance are not live-verified by this PR.
-For each, record the build, fighter and entry path, simulation tick, script
+or callback behavior is ambiguous. The [live checks](collision-witnesses.md)
+confirm grounded Link's transition at 14 and the fresh airborne Zelda clear
+before collision. Do not extend them to untested paths. For further checks,
+record the build, fighter and entry path, simulation tick, script
 timer and command order, animation rate, raw float, public counter and each
 capsule's state/damage at collision evaluation. Include adjacent ticks, a
 whiff and an overlapping target. Separate enablement from intersection and
@@ -154,7 +156,7 @@ PYTHONPATH="$EXTRACTOR" python scripts/audit-disc-frame-origins.py \
 PYTHONPATH="$PWD" python scripts/audit-frame-origins.py \
   --disc-report disc-report.json --replay test_artifacts/test_game_1.slp \
   --replay test_artifacts/test_game_2.slp > origins.json
-python -m unittest test_hitbox_phases
+python -m unittest test_hitbox_phases test_collision_witnesses
 python -m unittest test.PostFrameParsingTests.test_grab_pull_origin_is_limited_to_reviewed_continuations \
   test.SLPFile.test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction
 ```
