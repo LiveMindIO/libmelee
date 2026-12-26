@@ -4,6 +4,13 @@ All 118 assigned catalog actions are accounted for exactly once in
 [`group-b.json`](group-b.json). This completes inventory accounting, not source,
 runtime, extraction, or collision certification. No gameplay data was changed.
 
+**Timing follow-up:** The inventory uses original catalog keys.
+[Grounded side-B activation](branch-frame-origins.md#grounded-side-b-activation)
+maps Falcon and Ganondorf 350 from source 3–7 to public 4–8. Only Falcon
+has a live collision witness here. Keep 349/351 search timing and the 352 gap.
+The [Gentleman](branch-frame-origins.md#grabs-and-follow-up-jabs) source
+windows below correspond to public 6–9 and 10–12.
+
 ## Dispositions
 
 | Fighter (internal ID) | Actions | Existing labels reviewed | Narrow exclusion | Unresolved source | Runtime/article limited |
