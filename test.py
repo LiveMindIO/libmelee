@@ -6588,11 +6588,38 @@ class AttackMontageTests(unittest.TestCase):
                 self.assertIs(montage.get_framedata().action, after)
                 self.assert_neutral()
 
+    def test_kirby_dash_attack_confirms_only_grounded_character_specific_startup(self):
+        for character, action, grounded, expected in (
+            (melee.Character.KIRBY, melee.Action(351), True, True),
+            (melee.Character.KIRBY, melee.Action.DASH_ATTACK, True, False),
+            (melee.Character.KIRBY, melee.Action(352), False, False),
+            (melee.Character.KIRBY, melee.Action(351), False, False),
+            (melee.Character.FOX, melee.Action(351), True, False),
+        ):
+            with self.subTest(character=character, action=action, grounded=grounded):
+                self.player = melee.PlayerState(character=character, action=melee.Action.RUNNING, on_ground=True)
+                montage = AttackMontage(AttackType.DASH_ATTACK)
+                self.assertTrue(montage.can_start(*self.snapshot(0)))
+                self.assertIs(montage.tick(*self.snapshot(0)), montage)
+                self.assertIn(melee.Button.BUTTON_A, self.controller.buttons)
+                self.assertIsNone(montage.get_framedata())
+                self.player.action, self.player.on_ground = action, grounded
+                result = montage.tick(*self.snapshot(1))
+                if expected:
+                    self.assertIs(result, True)
+                    self.assertIs(montage.get_framedata().character, character)
+                    self.assertIs(montage.get_framedata().action, action)
+                else:
+                    self.assertIsInstance(result, Abort)
+                    self.assertIsNone(montage.get_framedata())
+                self.assert_neutral()
+
     def test_ineligible_active_and_specialized_moves_do_not_write_inputs(self):
         self.controller.press_button(melee.Button.BUTTON_Y)
         for character, move, action in (
             (melee.Character.MARIO, AttackType.FAIR, melee.Action.STANDING),
             (melee.Character.MARIO, AttackType.JAB, melee.Action.NEUTRAL_ATTACK_1),
+            (melee.Character.KIRBY, AttackType.DASH_ATTACK, melee.Action(351)),
             (melee.Character.MARIO, AttackType.DTILT, melee.Action.SHIELD_STUN),
             (melee.Character.SAMUS, AttackType.NEUTRAL_B, melee.Action.STANDING),
             (melee.Character.MARTH, AttackType.SIDE_B, melee.Action.STANDING),

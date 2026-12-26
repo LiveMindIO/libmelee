@@ -44,6 +44,11 @@ def _startup_actions(player: PlayerState, move: AttackType) -> frozenset[Action]
         return frozenset({first})
     if move in _TILTS:
         return frozenset({Action.FTILT_MID})
+    if move is AttackType.DASH_ATTACK and player.character is Character.KIRBY:
+        # DESNOTE(jbarber, 2026-12-26): Kirby enters grounded 351 directly.
+        # 352 carries the animation off a ledge; common 50 belongs to other fighters.
+        # https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftKirby/ftkirbyattackdash.c#L24-L71
+        return frozenset({Action(351)})
     actions = _actions_for_attack_type(player.character, move)
     if player.character is Character.GAMEANDWATCH and move in _AERIAL_ATTACKS:
         actions = actions - {Action(350), Action(351), Action(352)}

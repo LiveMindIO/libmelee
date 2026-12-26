@@ -218,6 +218,8 @@ uv pip install --python .venv/bin/python .
   tilt, dash attack, standard aerial, or Mario neutral/side/up special. It
   alternates fresh edges and release packets on advancing frames. Success
   requires a later matching startup on the same port leader, not contact.
+  Kirby dash attack requires grounded action 351. Reject common 50 and
+  airborne continuation 352; keep the exception local to montage startup.
   V1 action families also contain landing and continuation states; keep their
   broader recognition separate from startup. Gate ownership with `can_start()`.
   `SmashAttackMontage(axis, max_charge_frames=60)` bounds the engine charge
