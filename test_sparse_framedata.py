@@ -173,7 +173,7 @@ class SparseFrameDataTests(unittest.TestCase):
     def test_reviewed_projections_keep_missing_frame_one_and_iasa_evidence(self):
         from melee._frame_origins import PACKAGED_FRAME_OFFSETS
 
-        self.assertEqual(len(PACKAGED_FRAME_OFFSETS), 41)
+        self.assertEqual(len(PACKAGED_FRAME_OFFSETS), 102)
         before = self.keys()
         for char, action in PACKAGED_FRAME_OFFSETS:
             with self.subTest(character=char, action=action):
@@ -183,7 +183,10 @@ class SparseFrameDataTests(unittest.TestCase):
                 summary, = result.resolved_actions
                 timing = summary.timing
                 self.assertEqual((timing.packaged_frame_offset, timing.first_sample_frame), (1, 2))
-                self.assertFalse(timing.supplemental_console_zero_start)
+                self.assertEqual(timing.supplemental_console_zero_start, (char, action) in {
+                    (Character.CPTFALCON, Action.CPTFALCON_SPECIAL_S),
+                    (Character.GANONDORF, Action.GANONDORF_SPECIAL_S),
+                })
                 self.assertEqual(timing.sample_count, sum(segment.frame_count for segment in result.segments))
                 flag = next((s.start_frame for s in result.segments if s.iasa), None)
                 self.assertEqual(timing.recorded_iasa_frame, flag)
