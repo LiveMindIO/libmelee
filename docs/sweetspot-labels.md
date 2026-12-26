@@ -856,6 +856,8 @@ masks, grounded and aerial targets are both enabled.
 ### Temporal roles and runtime limits
 
 - Gentleman clean/late is decay within Hit 3, not a ranking against jabs 1/2.
+  The table uses original signature keys. [Public windows](sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
+  are 6–9 and 10–12. Do not shift the stored labels.
   Base knockback changes 20→0 with growth 100 throughout.
 - Ground Kick retains base 50 and growth 70→60→50; air Kick retains base 40
   and growth 70→65→60. S6's ground mid 12% conflicts with the character summary's

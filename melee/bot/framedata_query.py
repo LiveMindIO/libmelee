@@ -905,7 +905,7 @@ def _action_segments(character: Character, action: Action) -> tuple[FrameSegment
     IASA, facing, projectile flags) is unchanged.
     """
     frame_data = _frame_data()
-    # The historical Yoshi GuardOn_1 row is an all-inactive -1 sentinel,
+    # The historical Yoshi GuardHold (14:342) row is an all-inactive -1 sentinel,
     # not a timed sample. Keep it in raw queries, not in public intervals.
     frames = sorted(frame for frame in frame_data.framedata[character][action] if frame >= 1)
     if not frames:
