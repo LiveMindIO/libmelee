@@ -286,6 +286,10 @@ uv pip install --python .venv/bin/python .
 
 ## Simple Controls
 
+- `python -m unittest test_grab_witnesses` checks [grab scans and pull
+  clocks](docs/sweetspot-roster-audit/grab-witnesses.md). Accepted contact
+  can replace the grab before the later fighter collision pass. Synthetic
+  Console packets test parsing, not the live sampling point.
 - Run `python -m unittest test_collision_witnesses` for the [collision,
   loop, landing and tether captures](docs/sweetspot-roster-audit/collision-witnesses.md).
   Distinguish a static pose from an active capsule, intersection and accepted

@@ -19,6 +19,7 @@ from typing_extensions import get_overloads
 import melee
 from test_collision_witnesses import CollisionWitnessTests as CollisionWitnessTests
 from test_framedata_resolution import FramedataResolutionTests as FramedataResolutionTests
+from test_grab_witnesses import GrabWitnessTests as GrabWitnessTests
 from test_hitbox_phases import HitboxPhaseTests as HitboxPhaseTests
 from test_hitbox_phases import PhaseLabelCsvTests as PhaseLabelCsvTests
 from melee.bot import (

@@ -12,6 +12,8 @@ The [live collision witnesses](collision-witnesses.md) separate Link's
 replacement at 14 from Zelda's create-and-clear within one tick.
 The [counter runs](collision-witnesses.md#loop-landing-and-tether-runs)
 cover rapid-jab wraps, landing rates and article-driven tether disables.
+The [ground grab witnesses](grab-witnesses.md) separate accepted grab scans
+from later collision passes, pull clocks and pummel hitlag.
 The [rapid-jab timer replay](rapid-loop-timers.md) compares fresh entry
 with script resumption for all seven loops.
 The [normal attack audit](normal-frame-origins.md) covers 581 entry clocks,

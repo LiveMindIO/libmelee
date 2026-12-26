@@ -109,6 +109,9 @@ carry ordinary grab time into pull. Wait starts at zero on these paths.
 Neither replay covers Yoshi's standing remap, item-dependent tether
 pulls or another fighter's pull origin. The native callback evidence
 supersedes Samus `13:213=False` for Console, not for the historical file.
+The [twelve accepted grabs and separate whiff](grab-witnesses.md) distinguish
+the earlier grab scan from the later collision pass, including Yoshi's
+standing seek and Link and Samus article retractions.
 
 ## Script and entry controls
 
@@ -277,7 +280,7 @@ PYTHONPATH="$EXTRACTOR" python scripts/audit-disc-frame-origins.py \
 PYTHONPATH="$PWD" python scripts/audit-frame-origins.py \
   --disc-report disc-report.json --replay test_artifacts/test_game_1.slp \
   --replay test_artifacts/test_game_2.slp > origins.json
-python -m unittest test_hitbox_phases test_collision_witnesses
+python -m unittest test_hitbox_phases test_collision_witnesses test_grab_witnesses
 python -m unittest test.PostFrameParsingTests.test_grab_clocks_keep_pull_time_and_restart_wait_and_pummel \
   test.SLPFile.test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction
 ```
@@ -295,6 +298,7 @@ or eligible activity after generator offsets (except explicit pose failures).
 Reference SHA-256, using the commands and replay order above:
 
 - `disc-report.json`: `16dcdf471d2cb802f92f26fc83506016a8ada8bc8515443e042ba7d57dd404b8`
+- `test_artifacts/grab_passes.jsonl`: `3baee71f108f4c9dbb5218580c9da8f2f8659b02c3f7e12269e8c516237b2962`
 - `origins.json`: `6e491128deb6a3392f1761a18fd4e237afa9f2fb4d779f80739b57dd6090466a`
 - `origins.json` without `--disc-report`: `169ef74d7321011b749530a49974546545c65cc5cd6b33ac08cdbc76a6c2f789`
 
