@@ -305,7 +305,8 @@ uv pip install --python .venv/bin/python .
   Empty starts mean ineligible or unresolved. Family membership includes later
   states; neither set promises CSV rows, timing, reach or input success.
   Reviewed starts cover direct normals and selected Up-B pairs. Kirby dash
-  remains unresolved because legacy recognition disagrees with its motion IDs.
+  starts on grounded 351 only. Airborne 352 continues it off a ledge. Keep
+  the legacy `SimpleControls` mapping to common 50 separate.
   Never use a legacy hold's representative action as a preview.
 
 - Hold-based bot workflows are deprecated. New bots use shipped montages for

@@ -77,6 +77,8 @@ def _starts(player: PlayerState, move: AttackType, family: frozenset[Action]) ->
         return family & {Action(341) if character is Character.GAMEANDWATCH else Action.NEUTRAL_ATTACK_1}
     if move is AttackType.FTILT:
         return family & {Action.FTILT_MID}
+    if move is AttackType.DASH_ATTACK and character is Character.KIRBY:
+        return family & {Action(351)}
     if move is AttackType.FSMASH and Action.FSMASH_MID in family:
         return family & {Action.FSMASH_MID}
     if character is Character.NESS and move in {AttackType.USMASH, AttackType.DSMASH}:
@@ -101,7 +103,9 @@ def resolve_attack_variants(state: CharacterState, attack_type: AttackType) -> A
     eligible = not player.is_in_hitlag and state.can_attack(attack_type)
     family = _actions_for_attack_type(character, attack_type)
     if character is Character.KIRBY and attack_type is AttackType.DASH_ATTACK:
-        # The legacy recognizer lists common 50, not Kirby's 351/352.
-        family = frozenset()
+        # DESNOTE(jbarber, 2026-12-26): Legacy recognition uses common 50.
+        # Kirby starts on grounded 351 and carries the animation off a ledge on 352.
+        # https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftKirby/ftkirbyattackdash.c#L24-L71
+        family = frozenset({Action(351), Action(352)})
     starts = _starts(player, _relative_attack_type(attack_type), family) if eligible else frozenset()
     return AttackVariants(character, attack_type, eligible, _horizontal_axis(state, attack_type), starts, family)

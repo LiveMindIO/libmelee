@@ -38,6 +38,17 @@ class AttackVariantTests(unittest.TestCase):
         fox = self.resolve(Character.FOX, AttackType.UP_B)
         self.assertIn(Action(356), fox.family_actions - fox.start_actions)
 
+    def test_kirby_dash_opens_on_ground_and_can_continue_in_air(self):
+        move = AttackType.DASH_ATTACK
+        for action in (Action.DASHING, Action.RUNNING, Action.RUN_DIRECT):
+            with self.subTest(action=action):
+                dash = self.resolve(Character.KIRBY, move, action=action)
+                self.assertTrue(dash.eligible)
+                self.assertEqual(dash.start_actions, {Action(351)})
+                self.assertEqual(dash.family_actions, {Action(351), Action(352)})
+                self.assertFalse(self.resolve(Character.KIRBY, move, air=True, action=action).start_actions)
+                self.assertEqual(self.resolve(Character.FOX, move, action=action).start_actions, {Action.DASH_ATTACK})
+
     def test_horizontal_input_intent_and_normal_start_identity(self):
         left, right = StickReferenceAxis.LEFT, StickReferenceAxis.RIGHT
         for facing, forward, back in ((False, left, right), (True, right, left)):
@@ -84,7 +95,6 @@ class AttackVariantTests(unittest.TestCase):
         unresolved = self.resolve(Character.KIRBY, AttackType.NEUTRAL_B)
         self.assertTrue(unresolved.eligible)
         self.assertFalse(unresolved.start_actions)
-        self.assertFalse(self.resolve(Character.KIRBY, AttackType.DASH_ATTACK, action=Action.DASHING).start_actions)
 
     def test_missing_rows_cannot_replace_identity_or_populate_shared_data(self):
         data = FrameData()

@@ -70,6 +70,7 @@ class _Fighter:
     stock: int
     action: Action
     action_frame: int
+    on_ground: bool
     percent: float
     hitlag: bool
     defender: bool
@@ -111,6 +112,7 @@ class _Fighter:
             int(player.stock),
             player.action,
             int(player.action_frame),
+            bool(player.on_ground),
             float(player.percent),
             bool(player.is_in_hitlag),
             bool(player.is_defender_in_hitlag),
@@ -277,6 +279,8 @@ class ContactTracker:
             return self._stop(ContactOutcome.AMBIGUOUS, "observation budget elapsed")
 
         actor = current.attacker
+        if result.attack_type is AttackType.DASH_ATTACK and actor.action in self._starts and not actor.on_ground:
+            return self._stop(ContactOutcome.AMBIGUOUS, "airborne dash attack observation")
         if result.action is None and actor.action in self._starts:
             self._result = replace(result, action=actor.action)
         elif result.action is actor.action and actor.action_frame < previous.attacker.action_frame:
