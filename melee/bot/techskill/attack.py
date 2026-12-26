@@ -66,6 +66,7 @@ class _Attempt:
 class AttackMontage(StatefulInputMontage[_Attempt | None]):
     """Request one jab opener, tilt, dash attack or standard aerial.
 
+    Kirby's dash attack is unsupported and waits without input.
     Also supports Mario's neutral, side and up specials (ground or air).
     Other characters cannot start these special requests. Other move types
     raise ValueError; use SmashAttackMontage, the fighter's charge montage,
@@ -94,10 +95,15 @@ class AttackMontage(StatefulInputMontage[_Attempt | None]):
     ) -> bool:
         del opponent_state
         player = player_state.player()
+        if player is None or player.character in {Character.UNKNOWN_CHARACTER, Character.NANA}:
+            return False
+        # DESNOTE(Jacob Barber, 2026-12-26): Kirby enters 351, not the V1
+        # dash family (50). Decline before committing an unverifiable input.
+        # https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftKirby/ftkirbyattackdash.c#L24-L42
+        if player.character is Character.KIRBY and self._attack_type is AttackType.DASH_ATTACK:
+            return False
         return (
-            player is not None
-            and player.character not in {Character.UNKNOWN_CHARACTER, Character.NANA}
-            and (self._attack_type in _NORMALS or player.character is Character.MARIO)
+            (self._attack_type in _NORMALS or player.character is Character.MARIO)
             and controls._owns_player(player_state, state)
             and player_state.can_attack(self._attack_type)
         )

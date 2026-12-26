@@ -180,6 +180,11 @@ sweet hitbox, that the defender is vulnerable, or that the aerial survives landi
 
 `FrameData.predict_contact(attacker, defender, stage, *, hitbox_id=None,
 phase_id=None, spot=None)` checks frames strictly after `attacker.action_frame`.
+For both CSV and catalog estimates, recorded horizontal movement follows the
+action's starting facing. The current sample's `facing_changed` flag reverses
+the observed facing to recover that direction. Before input or without a
+current sample, assume the supplied facing. Live velocity already uses world
+coordinates. Legacy `in_range` still adds recorded X deltas without mirroring.
 `ContactPrediction.outcome` is `estimated_contact` (public `frame`),
 `estimated_miss` (including `target_ineligible` and `window_elapsed`), or
 `unknown` (`missing_movement` or `missing_geometry`, with `missing_frame`

@@ -25,6 +25,23 @@ class AttackPreviewTests(unittest.TestCase):
     def preview(self, move):
         return preview_attack(self.state, move, target_port=2)
 
+    def test_fox_dash_attack_mirrors_recorded_travel_for_every_phase(self):
+        self.actor.character = Character.FOX
+        self.actor.action = Action.RUNNING
+        self.target.character = Character.MARIO
+        for distance in (25, 100):
+            with self.subTest(distance=distance):
+                self.actor.facing = True
+                self.target.position = Position(x=distance)
+                (right,) = self.preview(AttackType.DASH_ATTACK)
+                self.actor.facing = False
+                self.target.position = Position(x=-distance)
+                (left,) = self.preview(AttackType.DASH_ATTACK)
+                self.assertEqual(left, replace(right, facing_right=False))
+                self.assertEqual(right.csv_contact.frame, 4 if distance == 25 else None)
+                self.assertEqual([p.contact.frame for p in right.phases],
+                                 [4, 8, 4, 8] if distance == 25 else [None] * 4)
+
     def test_link_up_b_keeps_ground_air_and_colliding_ids_separate(self):
         for character, ground, air in ((Character.LINK, 356, 357), (Character.FOX, 353, 354)):
             for on_ground, expected in ((True, ground), (False, air)):

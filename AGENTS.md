@@ -223,8 +223,9 @@ uv pip install --python .venv/bin/python .
   leaves X/Y neutral throughout the rise; confirmed jumps remain confirmed through
   apex, but landing or leaving neutral aerial movement before clearance aborts the route.
   `AttackMontage(attack_type, frame_limit=12)` requests one jab opener,
-  tilt, dash attack, standard aerial, or Mario neutral/side/up special. It
-  alternates fresh edges and release packets on advancing frames. Success
+  tilt, dash attack, standard aerial, or Mario neutral/side/up special.
+  Kirby dash is rejected before input: startup is 351 and V1 recognizes 50.
+  The montage alternates fresh edges and release packets on advancing frames. Success
   requires a later matching startup on the same port leader, not contact.
   V1 action families also contain landing and continuation states; keep their
   broader recognition separate from startup. Gate ownership with `can_start()`.
@@ -320,8 +321,10 @@ uv pip install --python .venv/bin/python .
   [pre-input limits](docs/attack-contact.md#before-input).
 
 - Shared `FrameData` reads must not insert missing defaultdict keys.
-  `predict_contact` reports unknown movement/geometry; legacy `in_range`
-  skips missing samples and zero is ambiguous. See [prediction limits](docs/hitbox-phases.md#prediction-limitations).
+  `predict_contact` mirrors recorded X travel by starting facing, preserves
+  world-space velocity and reports unknown movement/geometry. Legacy `in_range`
+  adds unmirrored travel, skips gaps and returns an ambiguous zero.
+  See [prediction limits](docs/hitbox-phases.md#prediction-limitations).
   `ActionSummary.timing` distinguishes IASA flags from last-key estimates.
   Neither `frame_count` nor `total_frames` establishes animation duration.
 

@@ -6565,6 +6565,22 @@ class AttackMontageTests(unittest.TestCase):
                 self.assertIs(montage.get_framedata().action, after)
                 self.assert_neutral()
 
+    def test_kirby_dash_is_rejected_before_input_and_cannot_confirm_common_dash(self):
+        self.player.character = melee.Character.KIRBY
+        self.controller.press_button(melee.Button.BUTTON_Y)
+        for start in (melee.Action.DASHING, melee.Action.RUNNING, melee.Action.RUN_DIRECT):
+            for observed in (melee.Action.DASH_ATTACK, melee.Action(351), melee.Action(352)):
+                with self.subTest(start=start, observed=observed):
+                    self.player.action = start
+                    montage = AttackMontage(AttackType.DASH_ATTACK)
+                    self.assertFalse(montage.can_start(*self.snapshot(0)))
+                    self.assertIs(montage.tick(*self.snapshot(0)), montage)
+                    self.player.action = observed
+                    self.assertIs(montage.tick(*self.snapshot(1)), montage)
+                    self.assertIs(montage.get_montage_state(), MontageState.Waiting)
+                    self.assertIsNone(montage.get_framedata())
+                    self.assertEqual(self.controller.buttons, {melee.Button.BUTTON_Y})
+
     def test_ineligible_active_and_specialized_moves_do_not_write_inputs(self):
         self.controller.press_button(melee.Button.BUTTON_Y)
         for character, move, action in (

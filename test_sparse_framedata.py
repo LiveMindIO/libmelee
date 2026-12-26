@@ -59,6 +59,44 @@ class SparseFrameDataTests(unittest.TestCase):
         self.defender.position.x = pose.x if attacker.facing_right() else -pose.x
         self.defender.position.y = pose.y - self.data.characterdata[self.defender.character]["size"]
 
+    def test_dash_travel_mirrors_for_csv_and_phases_only_in_new_predictions(self):
+        self.defender.character = Character.MARIO
+        for right in (True, False):
+            attacker = PlayerState(character=Character.FOX, action=Action.DASH_ATTACK,
+                                   action_frame=1, on_ground=True, facing=right)
+            self.defender.position.x = 25 if right else -25
+            args = attacker, self.defender, self.stage
+            for selection in ({}, {"hitbox_id": 0}, {"phase_id": "0:7:1"}, {"spot": "sweet"}):
+                with self.subTest(right=right, selection=selection):
+                    self.assertEqual(self.data.in_range(*args, **selection), 4 if right else 0)
+                    self.assertEqual(self.data.predict_contact(*args, **selection),
+                                     ContactPrediction("estimated_contact", 4))
+
+    def test_recorded_travel_uses_starting_facing_even_after_a_turn(self):
+        data = copy(self.data)
+        char, action = Character.FOX, Action.DASH_ATTACK
+        rows = {i: dict(row, facing_changed=i >= 2, locomotion_x=10 if i == 3 else 0)
+                for i, row in data.framedata[char][action].items()}
+        data.framedata = {char: {action: rows}}
+        phase = get_hitbox_phases(char.value, action.value)[0].phases[0]
+        for current in (1, 2):
+            with self.subTest(current=current):
+                attacker = PlayerState(character=char, action=action, action_frame=current,
+                                       on_ground=True, facing=current == 2)
+                self.place_at_pose(attacker, phase.frames[0])
+                self.defender.position.x -= 10
+                self.assertEqual(data.predict_contact(attacker, self.defender, self.stage, phase_id=phase.phase_id),
+                                 ContactPrediction("estimated_contact", 4))
+
+    def test_live_momentum_is_already_in_world_coordinates(self):
+        attacker = PlayerState(character=Character.MARTH, action=Action.DOWNTILT, action_frame=6,
+                               on_ground=True, facing=False, speed_ground_x_self=10)
+        phase = get_hitbox_phases(attacker.character.value, attacker.action.value)[0].phases[0]
+        self.place_at_pose(attacker, phase.frames[0])
+        self.defender.position.x += 10 - self.data.characterdata[Character.MARTH]["Friction"]
+        self.assertEqual(self.data.predict_contact(attacker, self.defender, self.stage, phase_id=phase.phase_id),
+                         ContactPrediction("estimated_contact", 7))
+
     def test_contact_and_miss_on_projected_and_one_based_boundaries(self):
         for char_id, action_id, first, last in ((18, 45, 5, 9), (14, 65, 3, 6)):
             phase = get_hitbox_phases(char_id, action_id)[0].phases[0]

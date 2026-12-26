@@ -397,6 +397,7 @@ class FrameData:
         Unfiltered predictions use historical slots, which lack target flags.
         Explicit selectors use catalog poses and ground/air eligibility; invalid
         selections still raise HitboxPhaseError. Neither source models articles.
+        Recorded travel uses the action's starting facing; live speed is world-space.
         A missing movement sample invalidates all subsequent projected positions.
         """
         return self._predict_contact(attacker, defender, stage, hitbox_id, phase_id, spot, legacy=False)
@@ -450,6 +451,16 @@ class FrameData:
         gravity = self.characterdata[attacker.character]["Gravity"]
         termvelocity = self.characterdata[attacker.character]["TerminalVelocity"]
 
+        # DESNOTE(Jacob Barber, 2026-12-26): The recorder normalizes all X
+        # deltas to the initial facing. Undo an observed turn once, as in
+        # roll_end_position. Legacy in_range always added the recorded delta.
+        locomotion_sign = 1
+        if not legacy:
+            current = self._getframe(attacker.character, attacker.action, attacker.action_frame)
+            turned = attacker.action_frame > 0 and current is not None and current["facing_changed"]
+            if attacker.facing_left() != turned:
+                locomotion_sign = -1
+
         for i in range(attacker.action_frame+1, lastframe+1):
             attackingframe = self._getframe(attacker.character, attacker.action, i)
             if attackingframe is None:
@@ -491,7 +502,7 @@ class FrameData:
 
                     attacker_x += attacker_speed_x
             else:
-                attacker_x += locomotion_x
+                attacker_x += locomotion_sign * locomotion_x
                 attacker_y += locomotion_y
 
             if selected is not None:
