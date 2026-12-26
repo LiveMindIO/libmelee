@@ -299,9 +299,10 @@ uv pip install --python .venv/bin/python .
   timing, prediction, or catalog generation.
 - Console supplements `actiondata.csv` only for reviewed zero-based clocks.
   Keep `POST_FRAME_ZERO_STARTS` separate from packaged offsets. Preserve
-  the origin across DK 224/227 and [ordinary grab → pull](docs/hitbox-phases.md#grab-to-pull)
-  (212→213, 214→215). Defer Yoshi 213 and tether grabs/pulls. Wait 216
-  starts a fresh clock; leave its existing mappings intact.
+  the origin across DK 224/227 and [grab → pull](docs/hitbox-phases.md#grab-to-pull)
+  (212→213, 214→215). Tether pulls retain grab time; Yoshi's standing
+  pull can seek. Wait 216 and pummel 217 start fresh, including the
+  return to wait. Samus 216 already has a `True` flag.
   Never infer a new start from a wrapped or truncated counter. Read sparse
   frame rows without inserting empty entries into shared `FrameData`.
   [Grabs and follow-up jabs](docs/sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
@@ -316,7 +317,7 @@ uv pip install --python .venv/bin/python .
   zero before rate changes. Game & Watch uses 350/351/352 instead of
   70/72/73. Do not fill gaps in the four recorded landing attacks.
   Five absolute-wait rapid jabs use the counter within each loop.
-  `CSV_FRAME_OFFSETS` also projects three tether aerials without catalog
+  `CSV_FRAME_OFFSETS` also projects six tether grabs and three aerials without catalog
   poses. Keep projectile markers distinct from enabled fighter slots and
   script clears distinct from article-driven disables.
 
