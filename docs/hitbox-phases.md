@@ -69,19 +69,23 @@ and report unavailable phase extraction in `phase_data_error`.
 
 ## Frame origins
 
-Public `PlayerState.action_frame` starts at **1**. Console uses a
+Public `PlayerState.action_frame` targets **1** on fresh animation entry. Console uses a
 character/action-specific raw counter mapping for both leaders and Nana.
 This mapping is not an offset table for the catalog or historical CSV: the
 extractor's script timing, pose sampling and compatibility adjustments are
 separate from the raw post-frame counter.
 
 Phase queries, parsed `FrameData`, structured timing and range prediction
-use the reviewed projections. For Marth jab 2 (`18:45`), both packaged
-sources key their active records 4–8; public timing and the same pose samples
-use 5–9. The sixteen [Roy Double-Edge Dance follow-ups](sweetspot-roster-audit/branch-frame-origins.md)
-move one frame later; the two openers stay at 6–8. Labels match source keys
-before projection. Peach jab 2 already has a catalog offset; Yoshi nair's
-3–6/7–33 boundaries stay unchanged.
+add one to the packaged keys for **41 reviewed pairs**:
+
+- Marth jab 2 (`18:45`) moves from 4–8 to 5–9.
+- [Marth and DK grabs, Fox and Falco jab 2 and Falcon jabs 2–3](sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
+  account for eight pairs. Falcon jab 3 ends at public 12 in the CSV.
+- [Marth and Roy dance follow-ups](sweetspot-roster-audit/branch-frame-origins.md)
+  account for sixteen pairs per fighter. All four openers stay at 6–8.
+
+Labels match source keys before projection. Peach jab 2 already has a
+catalog offset; Yoshi nair's 3–6/7–33 boundaries stay unchanged.
 
 Raw CSV rows and raw frame range filters retain source keys. The raw
 `attack_state` filter classifies the returned row at its mapped frame.
@@ -94,14 +98,51 @@ agreement from positive keys or apply a correction to a parsed result.
 remaining per-action audit and consistent public timing merge gate. Inventory
 closure and passing tests do not close that gate. For each correction retain
 script time, original pose key, CSV provenance and public boundaries, test the
-adjacent inactive frames and already-normalized controls, and translate exactly
-once. Do not infer a correction from CSV activity or `zeroindex` alone.
+adjacent inactive frames where recorded and already-normalized controls, and
+translate exactly once. Do not infer a correction from CSV activity or `zeroindex` alone.
+
+### Replay counter witnesses
+
+`test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
+with a raw post-frame float of exactly zero in 14 contexts absent from
+`actiondata.csv`. Console adds one to the truncated counter for those pairs
+and DK's paired capture wait below. None has packaged CSV or phase samples.
+`test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
+checks every entry and selected subsequent packets.
+
+| Internal fighter:action | Replay examples | Entry in [pinned ftCommon][common] |
+| --- | --- | --- |
+| DK `3:35,43` | 1294, 19 | `ftCo_FallSpecial.c:40`, `ftCo_Landing.c:110,122` start at zero; landing speed varies |
+| DK `3:71,72,74`, Marth `18:72` | 1516, 2429, 1439, 898 | `ftCo_LandingAir.c:67–68` sets rate from lag after entry |
+| DK `3:180,181` | 835, 1099 | `ftCo_Guard.c:586,666` starts at zero; stun may freeze and skip |
+| DK `3:216,224`, Marth `18:216` | 915, 148, 2819 | `ftCo_CatchWait.c:21,37`, `ftCo_CaptureWait.c:90`; the latter also carries time at line 265 |
+| DK `3:351,356,358` | 1146, 934, 938 | `ftCo_CargoWait.c:35`, `ftCo_CargoKneebend.c:29`, `ftCo_CargoJump.c:36`; the last two set rate zero |
+
+DK `3:224` and `3:227` share an origin. `ftCo_CaptureWait.c:90,188`
+starts both at zero without an extra update; lines 225–226, 265–266 and
+298–299 carry the current time between them. Using different offsets would
+introduce a discontinuity. The replay witnesses DK 224 at raw 0, **not**
+DK 227. The latter is a callback-based extension, not a fifteenth replay
+witness. Marth 227 already reports 1 on frames 915 and 1119. Leave both
+Marth states unshifted; a first visible packet need not be the first tick.
+
+Animation time is not elapsed game time. For instance, DK's special landing
+advances 1→4→7; cargo knee bend repeats 1. A carried transition does not reset
+the clock. Action 91 enters at 1 for both fighters, then wraps 15→0→1.
+At frames 149 and 2849, Marth 221/219 and DK 241/239 enter near 0.877193,
+not zero. Keep the existing integer truncation for these throws and preserve
+negative counters. Do not infer a new origin from a nonpositive public value.
+
+[common]: https://github.com/doldecomp/melee/tree/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon
 
 ## Timing evidence
 
 `FrameData.timing_evidence(character, action)` and `ActionSummary.timing`
 report positive parsed `sample_count`, `first_sample_frame`, `last_sample_frame`,
 `has_internal_gaps`, `sentinel_frames` and the applied `packaged_frame_offset`.
+`supplemental_console_zero_start` identifies Console's additions outside
+`actiondata.csv`, including DK's carried 224/227 clock. These additions do
+not shift packaged keys or supply missing samples.
 `duration_frames` is unknown. `frame_count()` and `total_frames` retain the last
 key, not the number of samples. Marth jab 2 has 27 samples at 2–28, with the
 first recorded flag at 22. No frame 1 is implied. The Yoshi `14:342` sentinel

@@ -122,6 +122,44 @@ class SparseFrameDataTests(unittest.TestCase):
             self.assertEqual(summary.timing.recorded_iasa_frame, recorded)
             self.assertIsNone(summary.timing.duration_frames)
 
+    def test_console_supplements_do_not_create_packaged_samples(self):
+        before = self.keys()
+        for char, action_id in ((Character.DK, 224), (Character.DK, 227), (Character.MARTH, 72)):
+            timing = get_timing_evidence(char, Action(action_id))
+            self.assertTrue(timing.supplemental_console_zero_start)
+            self.assertEqual((timing.packaged_frame_offset, timing.sample_count), (0, 0))
+            self.assertEqual(timing.iasa_source, "unavailable")
+        self.assertFalse(self.data.timing_evidence(Character.MARTH, Action(227)).supplemental_console_zero_start)
+        self.assertEqual(self.keys(), before)
+
+    def test_reviewed_projections_keep_missing_frame_one_and_iasa_evidence(self):
+        from melee._frame_origins import PACKAGED_FRAME_OFFSETS
+
+        self.assertEqual(len(PACKAGED_FRAME_OFFSETS), 41)
+        before = self.keys()
+        for char, action in PACKAGED_FRAME_OFFSETS:
+            with self.subTest(character=char, action=action):
+                attacker = PlayerState(character=char, action=action, action_frame=0, on_ground=True)
+                args = attacker, self.defender, self.stage
+                result = get_framedata(char.value, action.value)
+                summary, = result.resolved_actions
+                timing = summary.timing
+                self.assertEqual((timing.packaged_frame_offset, timing.first_sample_frame), (1, 2))
+                self.assertFalse(timing.supplemental_console_zero_start)
+                self.assertEqual(timing.sample_count, sum(segment.frame_count for segment in result.segments))
+                flag = next((s.start_frame for s in result.segments if s.iasa), None)
+                self.assertEqual(timing.recorded_iasa_frame, flag)
+                self.assertEqual(timing.iasa_source, "recorded_flag" if flag else "last_sample_fallback")
+                self.assertEqual(summary.iasa_frame, flag or timing.last_sample_frame)
+                phase = result.phase_hitboxes[0].phases[0]
+                self.defender.on_ground = phase.combat.hits_grounded
+                for selection in ({}, {"phase_id": phase.phase_id}):
+                    self.assertEqual(self.data.predict_contact(*args, **selection),
+                                     ContactPrediction("unknown", reason="missing_movement", missing_frame=1))
+                    self.data.in_range(*args, **selection)
+                self.assertEqual(self.data.timing_evidence(char, action), timing)
+        self.assertEqual(self.keys(), before)
+
     def test_shifted_and_unshifted_sample_keys_and_flags(self):
         for char_id, action_id, count, offset, flag in ((18, 45, 27, 1, 22), (14, 65, 47, 0, 45)):
             raw = get_raw_framedata_csv(char_id, action_id)

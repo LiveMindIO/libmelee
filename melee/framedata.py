@@ -14,7 +14,7 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Literal
 from melee.enums import Action, Character, AttackState
-from melee._frame_origins import PACKAGED_FRAME_OFFSETS
+from melee._frame_origins import PACKAGED_FRAME_OFFSETS, POST_FRAME_ZERO_STARTS
 from melee import stages
 
 
@@ -41,6 +41,7 @@ class TimingEvidence:
     recorded_iasa_frame: int | None = None
     duration_frames: int | None = None
     packaged_frame_offset: int = 0
+    supplemental_console_zero_start: bool = False
 
 
 def _open_package_csv(name: str):
@@ -781,6 +782,9 @@ class FrameData:
             iasa_source=source,
             recorded_iasa_frame=iasa if source == "recorded_flag" else None,
             packaged_frame_offset=PACKAGED_FRAME_OFFSETS.get((character, action), 0),
+            supplemental_console_zero_start=any(
+                character == fighter and action.value in actions for fighter, actions in POST_FRAME_ZERO_STARTS
+            ),
         )
 
     def iasa(self, character, action):
