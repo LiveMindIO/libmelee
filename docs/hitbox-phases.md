@@ -76,8 +76,9 @@ extractor's script timing, pose sampling and compatibility adjustments are
 separate from the raw post-frame counter.
 
 Phase queries, parsed `FrameData`, structured timing and range prediction
-add one to the packaged keys for **107 reviewed CSV/catalog pairs** (474 phases,
-1,310 poses). Three more [tether aerials](#tether-aerials) have CSV only.
+add one to the packaged keys for **109 reviewed CSV/catalog pairs** (483 phases,
+1,327 poses). Nine more pairs shift CSV keys only: three [tether aerials](#tether-aerials)
+and six [grounded tether grabs](#grounded-tether-grabs).
 
 - [Normal follow-up jabs and grabs](sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
   account for 18 second jabs, six third jabs and 44 standing/running grabs.
@@ -89,6 +90,9 @@ add one to the packaged keys for **107 reviewed CSV/catalog pairs** (474 phases,
   Startup 349/351 stays unchanged; aerial hit 352 has no packaged data.
 - [Five rapid jabs](#rapid-jab-loops) use the counter within a loop.
   The startup and finish are separate actions.
+- [Hand Slap and Luigi's taunt](sweetspot-roster-audit/branch-frame-origins.md#hand-slap-and-luigis-taunt)
+  use public 6–7 and 17–18 within each DK loop, and 46 for Luigi.
+  Hand Slap placement depends on the floor, not just the sampled bone.
 
 Labels match source keys before projection. The extractor already adds
 one to Peach jab 2 and to standing and running grabs for Peach and Zelda.
@@ -161,7 +165,7 @@ does not justify another timing offset or editing the source samples.
 The [hookshot][hook] and [grapple][grapple] can disable fighter
 slots independently of the script. Samus's grapple did so at raw 26,
 two ticks before the clear at 28. Keep both recorded tail samples;
-they do not guarantee live contact. No change to grabs or pulls.
+they do not guarantee live contact.
 
 [attack100]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Attack100.c#L119-L239
 [aircatch]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_AirCatch.c#L85-L255
@@ -172,13 +176,32 @@ they do not guarantee live contact. No change to grabs or pulls.
 [samus-csv]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/9353d7cb62d830728891f7f8e293c7669cc09a83
 [remap]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/41a9a7096ff396a90e399907c3667090ddf6231c
 
+### Grounded tether grabs
+
+All six recordings mark a projectile at raw 7, public **8**. This sets
+`first_hitbox_frame`, not the start of fighter-slot activity. The table
+uses inclusive public counters. No verified bone-139 catalog poses exist.
+
+| Fighter | Standing 212 | Running 214 |
+| --- | --- | --- |
+| Link | 11–17 | 12–17 |
+| Young Link | 11–14 | 14–17 |
+| Samus | 18–37 | 18–28, 30–33 |
+
+The [recordings and scripts](sweetspot-roster-audit/branch-frame-origins.md#grounded-tether-recordings)
+establish a key conversion, not universal windows. In one NTSC-U 1.02
+whiff, Link's enabled slots matched both ranges. Samus's ended at 36
+standing and covered 18–27, 30–33 running. Keep the historical tails
+and the inactive sample at 29. No live Young Link result is implied.
+
 ### Replay counter witnesses
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console supplements 161 pairs: these 14 starts, DK's
-paired capture wait, [47 carried pulls and four grab overrides](#grab-to-pull)
-plus two grounded side-B activations and [93 additional aerial landings](#aerial-landings).
+`actiondata.csv`. Console supplements 219 pairs: these 14 starts, DK's
+paired capture wait, [54 pulls, four grab overrides, 24 additional waits
+and 27 pummels](#grab-to-pull), two grounded side-B activations and
+[93 additional aerial landings](#aerial-landings).
 Only the four grab overrides and two activations have packaged rows.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
@@ -257,15 +280,27 @@ the corresponding pull. `ftCo_CatchPull.c:103–122` can then enter
 
 `actiondata.csv` marks 212 and 214 zero-based for 25 roster IDs. Console
 overrides the four `False` flags for [Peach and Zelda](sweetspot-roster-audit/branch-frame-origins.md#already-adjusted-captures)
-only for these grabs. The shared callback also establishes 43 more pulls
-beyond the four replay witnesses: 23 standing and 24 running in total.
-Yoshi can remap standing pull time through `x12C` (lines 32–39); leave
-`14:213` unchanged. Running pull bypasses that branch. Link, Young Link
-and Samus use item-dependent pull and exit logic (45–58, 77–102).
-Preserve their grabs and pulls, including Samus `13:213=False`, the only
-recorded pull flag. No wait 216 mapping changes. The replay supplies no
-pull evidence for any other fighter. Console cannot distinguish alternate
-entry paths within one pair.
+only for these grabs. For all 27 internal fighter IDs, motions 212/213
+share DAT 242 and 214/215 share DAT 243. Normalize all four counters
+once. A pull does **not** restart at public 1:
+
+- Link, Young Link and Samus retract the article without replacing the
+  requested start. Article completion controls exit (CatchPull lines
+  45–58, 77–102). Override Samus `13:213=False`, the sole recorded pull
+  flag. Link standing contacts at raw 10 and 13 retained 10 and 13;
+  running retained 11. Samus retained 17 on both paths.
+- Yoshi standing contacts at raw 17, 19, 20, 21 and 22 sought to raw
+  44, 40, 38, 36 and 34 (public 45, 41, 39, 37 and 35). The callback indexes `x12C` by
+  `int(frame − 16)` for `16 ≤ frame < 28`. Do not add the contact time
+  to that result. Running pull bypasses the seek and retained raw 10.
+
+Both entries to wait 216 (DAT 244) start at zero, including the return
+from pummel 217 (DAT 245). Pummel also starts at zero. See
+`ftCo_CatchWait.c:15–41` and `ftCo_CatchAttack.c:12–28` in [ftCommon][common].
+Samus 216 already has a `True` flag; DK and Marth waits are included in
+the replay witnesses. A wait wrap or hitlag repeat during pummel is not
+a motion change. No 213/215/216/217 timing rows are added. The new
+observations are native callback traces, not Slippi packets.
 
 [common]: https://github.com/doldecomp/melee/tree/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon
 [pull]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_CatchPull.c#L27-L66

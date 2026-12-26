@@ -1090,22 +1090,16 @@ class PostFrameParsingTests(unittest.TestCase):
                         console._Console__fixframeindexing(state)
                         self.assertEqual(player.action_frame, raw + 1 - raw_start)
 
-    def test_grab_pull_origin_is_limited_to_reviewed_continuations(self) -> None:
+    def test_grab_clocks_keep_pull_time_and_restart_wait_and_pummel(self) -> None:
         console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_2.slp", allow_old_version=True)
         for character in melee.Character:
             player = melee.PlayerState(character=character)
             state = melee.GameState(players={1: player})
-            for action in (212, 213, 214, 215, 216):
+            for action in range(212, 218):
                 with self.subTest(character=character, action=action):
                     player.action = melee.Action(action)
-                    fighter = character.value
-                    if action == 216:
-                        zero_based = fighter in (3, 13, 18)
-                    elif action in (213, 215):
-                        zero_based = fighter <= 26 and fighter not in (6, 13, 20) and (fighter, action) != (14, 213)
-                    else:
-                        zero_based = fighter <= 26
-                    for raw in (0, 7, 7, 10):
+                    zero_based = character.value in range(27)
+                    for raw in (0, 7, 7, 10, 17, 29, 0, 44):
                         player.action_frame = raw
                         console._Console__fixframeindexing(state)
                         self.assertEqual(player.action_frame, raw + int(zero_based))
@@ -1116,7 +1110,7 @@ class PostFrameParsingTests(unittest.TestCase):
         nana = melee.PlayerState(character=melee.Character.NANA)
         popo.nana = nana
         state = melee.GameState(players={1: popo})
-        for action in (45, 212, 213, 214, 215):
+        for action in (45, 212, 213, 214, 215, 216, 217):
             with self.subTest(action=action):
                 popo.action = nana.action = melee.Action(action)
                 popo.action_frame, nana.action_frame = 6, 8
@@ -1152,6 +1146,8 @@ class PostFrameParsingTests(unittest.TestCase):
             (melee.Character.MARTH, 214, 0, 9, 11),
             (melee.Character.DK, 212, 0, 7, 9),
             (melee.Character.DK, 214, 0, 9, 11),
+            (melee.Character.DK, 384, 0, 5, 18),
+            (melee.Character.LUIGI, 264, 0, 45, 46),
             (melee.Character.FOX, 44, 1, 2, 3),
             (melee.Character.FOX, 45, 0, 2, 4),
             (melee.Character.FALCO, 45, 0, 2, 4),
