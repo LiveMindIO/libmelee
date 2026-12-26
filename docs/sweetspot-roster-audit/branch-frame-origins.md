@@ -1,4 +1,4 @@
-# Marth Dancing Blade, Roy Double-Edge Dance and Link Spin Attack frame origins
+# Frame origins for dance follow-ups, grabs, jabs and Spin Attack
 
 The pinned [`d255abe` extractor](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/d255abefd162cfb63aabe875fb99aec4b62726ef)
 and NTSC-U 1.02 disc reproduce all 376 Roy and 136 Link stored pose samples,
@@ -52,9 +52,37 @@ the 64 comparisons to an adjacent active pose agrees within 0.001.
 Jab 1 and both openers instead agree without shifting. This tests pose
 identity without assuming a slot is an engine hitbox ID.
 
-### Limits of the first row and IASA
+## Grabs and follow-up jabs
 
-All 33 shifted CSV actions first report a parsed sample at **2**, not 1.
+The [common grab callback][catch] starts standing and running grab at
+zero, rate one, without a further advance. In [common jab code][jab],
+compare first jab (lines 114–129, immediate advance) to normal second
+and third jabs (185–209, 259–274, no extra advance). The [timer path](timing-conflicts.md#native-timer-branch-check)
+and NTSC-U 1.02 DAT commands agree with each **source** window below;
+the extractor applies no offset. `actiondata.csv` already shifts the raw
+post-frame counter. Only parsed keys and public pose keys need `+1`.
+
+| Internal fighter:action | Source | Public | Independent clock evidence |
+| --- | --- | --- | --- |
+| Marth `18:212,214` | 6–7, 9–10 | 7–8, 10–11 | `test_game_2.slp` P3 raw zero at 140 and 2808; [old capture][capture] lines 1871 and 1904 already shifted |
+| DK `3:212,214` | 7–8, 9–10 | 8–9, 10–11 | P2 raw zero at 1110 and 904; interrupted standing attempt starts at 2980 |
+| Fox `1:45`, Falco `22:45` | 2–3 | 3–4 | Old capture lines 2748 and 6734 begin at zero, old IDs 10 and 9 |
+| Falcon `2:45` | 4–6 | 5–7 | Old ID 7, line 4523 starts at zero |
+| Falcon `2:46` | 5–8, 9–11 | 6–9, 10–12 | Line 4543 starts at zero. Creates at 5, replaces at 9 and clears at 12 |
+
+Falcon's third jab ends at CSV key 11 (public 12). The script clears at
+time 12 (public 13); no CSV sample exists there. Match Gentleman labels to
+**source** windows. Do not infer a general origin from `70691aa`: only some
+actions were normalized then. Marth used ID 23 and DK has no capture in that CSV.
+
+Marth enters 213/215 on replay frames 147/2818 and DK on 1118/914. The
+counter can carry time into these states. Neither a transition nor subsequent
+throw damage directly shows enabled grab capsules. Preserve the historically
+edited DK running-grab CSV geometry separately from the catalog.
+
+## Limits of the first row and IASA
+
+All 41 shifted CSV actions first report a parsed sample at **2**, not 1.
 Do not synthesize frame 1. The [old recorder][recorder] promoted zero but
 tested the new row's flag rather than the remembered origin on later frames.
 Raw 0 and 1 could collide at key 1. For Marth 352 the historical horizontal
@@ -102,6 +130,8 @@ animation. Raw output preserves that sentinel; structured timing emits no
 interval and retains `-1` as the unknown action length.
 
 [dance]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftMars/ftMs_SpecialS.c
+[catch]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Catch.c#L103-L113
+[jab]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Attack1.c#L114-L274
 [capture]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/70691aaf9f72db9ed59ddb29358b9af0adaa05d5/melee/framedata.csv#L660
 [recorder]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/1a5c45567e101d58f9677bdd2626266eb4aaaad0/melee/framedata.py#L354
 [roy]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftEmblem/ftFe_Init.c

@@ -162,10 +162,10 @@ _BCEF_PHASES = {
         ("1:15:1", 11, 14, 10, 70, 0, 22, 120, True, True, None, None),
     ),
     (2, 46): (
-        ("0:13:1", 5, 8, 8, 361, 0, 20, 100, True, True, "sweet", "clean Gentleman"),
-        ("0:13:2", 9, 11, 6, 361, 0, 0, 100, True, True, "sour", "late Gentleman"),
-        ("1:4:1", 5, 8, 8, 361, 0, 20, 100, True, True, "sweet", "clean Gentleman"),
-        ("1:4:2", 9, 11, 6, 361, 0, 0, 100, True, True, "sour", "late Gentleman"),
+        ("0:13:1", 6, 9, 8, 361, 0, 20, 100, True, True, "sweet", "clean Gentleman"),
+        ("0:13:2", 10, 12, 6, 361, 0, 0, 100, True, True, "sour", "late Gentleman"),
+        ("1:4:1", 6, 9, 8, 361, 0, 20, 100, True, True, "sweet", "clean Gentleman"),
+        ("1:4:2", 10, 12, 6, 361, 0, 0, 100, True, True, "sour", "late Gentleman"),
     ),
     (2, 347): (
         ("0:45:1", 52, 56, 27, 361, 1, 30, 102, True, True, "sweet", "close Falcon Punch"),
@@ -1507,6 +1507,24 @@ class HitboxPhaseTests(unittest.TestCase):
                 self.assertEqual(data.in_range(attacker, defender, stage), contact)
         self.assertEqual(data.first_hitbox_frame(character, action), 5)
         self.assertEqual(data.last_hitbox_frame(character, action), 9)
+
+    def test_reviewed_grabs_and_jabs_keep_raw_keys_and_public_activity(self):
+        for fighter, action, first, last in (
+            (18, 212, 7, 8), (18, 214, 10, 11), (3, 212, 8, 9), (3, 214, 10, 11),
+            (1, 45, 3, 4), (22, 45, 3, 4), (2, 45, 5, 7), (2, 46, 6, 12),
+        ):
+            with self.subTest(fighter=fighter, action=action):
+                raw = query.get_raw_framedata_csv(fighter, action, attack_state="attacking")
+                self.assertEqual([int(row["frame"]) for row in raw.rows], list(range(first - 1, last)))
+                result = query.get_framedata(fighter, action)
+                summary, = result.resolved_actions
+                self.assertEqual((summary.first_hitbox_frame, summary.last_hitbox_frame), (first, last))
+                self.assertEqual(
+                    {pose.frame for g in result.phase_hitboxes for phase in g.phases for pose in phase.frames},
+                    set(range(first, last + 1)),
+                )
+                if (fighter, action) == (2, 46):
+                    self.assertEqual(result.segments[-1].end_frame, last)
 
     def test_predictions_do_not_fill_missing_first_sample(self):
         from melee._frame_origins import PACKAGED_FRAME_OFFSETS
