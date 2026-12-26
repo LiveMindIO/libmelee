@@ -1928,9 +1928,16 @@ class HitboxPhaseTests(unittest.TestCase):
 
     def test_rapid_jab_boundary_predictions_use_public_loop_keys(self):
         data = melee.FrameData()
-        for fighter in (1, 2, 4, 7, 22):
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
+        for fighter, period in ((1, 36), (2, 40), (4, 20), (7, 36), (22, 36)):
             with self.subTest(fighter=fighter):
                 char, action = melee.Character(fighter), melee.Action.LOOPING_ATTACK_MIDDLE
+                player = melee.PlayerState(character=char, action=action)
+                state = melee.GameState(players={1: player})
+                for counter in range(period + 1):
+                    player.action_frame = counter % period
+                    console._Console__fixframeindexing(state)
+                    self.assertEqual(player.action_frame, counter % period + 1)
                 self.check_boundary_predictions(data, char, action, get_hitbox_phases(fighter, 48))
 
     def test_historical_yoshi_shield_sentinel_is_not_a_public_frame(self):

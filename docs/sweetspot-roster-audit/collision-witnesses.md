@@ -1,4 +1,4 @@
-# Link and Zelda collision-pass witnesses
+# Collision-pass witnesses
 
 On NTSC-U 1.02, grounded Link replaced IDs 0–2 at animation **14**, not
 15 or 16. Zelda's fresh airborne 353→354 entry created and cleared ID 0
@@ -94,6 +94,64 @@ The [static 4% sample at key 1](zelda-teleport-followup.md) remains valid
 script evidence. The historical CSV starts at 2. Neither reports the
 two-dispatch sequence. Grounded, carried, interrupted and forced entries
 remain outside this result.
+
+## Loop, landing and tether runs
+
+The [counter fixture](../../test_artifacts/counter_passes.jsonl) contains
+600 rapid-jab passes, 43 landing passes, 70 tether passes and eight
+article or clear events. The tests apply Console conversion to measured
+counters; they do not infer contact from slot activity.
+
+- The [five absolute-wait loops](../hitbox-phases.md#rapid-jab-loops)
+  use public keys within the loop. Fox, Falcon, Kirby and Sheik wrapped
+  after 36, 40, 20 and 36 ticks. All 600 sets of (ID, base damage)
+  match the catalog at raw + 1, including Kirby's public 2. Comparing
+  at raw or raw + 2 instead gives 204 or 208 mismatches respectively.
+  Falco has script and historical evidence only.
+- Landing speed changes **after** raw-zero entry. The table lists
+  public keys at collision passes with slots enabled, including repeats.
+  Each trace retains all passes before animation time 7. These are
+  observations, not a rule that every key is sampled exactly once.
+
+| Motion | Ordinary lag → enabled | L-cancel lag → enabled |
+| --- | --- | --- |
+| Peach `9:71` | 25 → none | 12 → none |
+| Kirby `4:74` | 20 → 1, 2 | 10 → 1 |
+| Pikachu `12:72` | 30 → 1 | 15 → 1 |
+| Pikachu `12:74` | 40 → 1, 1 | 20 → 1 |
+
+- At `0x802B7C18` and `0x802A2BA4` the grapple and hook callbacks
+  ran at Samus raw 1 and Link raw 5. Link's script cleared both slots
+  at raw 18 before the hook disable. Samus's grapple disabled both
+  at raw 26 (return address `0x802BA9E8`); the script cleared an empty
+  set at 28. The [recorded slots](../hitbox-phases.md#tether-aerials)
+  are not a guaranteed duration.
+- At tick 169, Samus's root X was 40 and ID 0 was at X=30.93037.
+  Its X offset is already negative in the CSV. Starting from tick 168
+  at public 9, model a left-facing airborne attacker with zero horizontal
+  speed and vertical speed equal to the observed delta plus gravity.
+  Place a stationary airborne Fox's sphere at the measured XY. Legacy
+  `in_range` returns 0 there and 10 at the reflected X=49.06963.
+  The fixture has no facing field; this test supplies the left-facing
+  setup explicitly. It characterizes a [direction error](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/63),
+  not a new offset, an engine hit or a reason to rewrite geometry.
+
+Use the setup below. Requests use absolute scene ticks. `A×41` means
+press A at 150, 154, …, 310 and release two ticks after each press.
+For all four landing runs, both ports request X at 150 and neutral at 152.
+Release each C-stick request after three ticks and each L after two.
+
+| Run | P1 | P2 |
+| --- | --- | --- |
+| rapid2 | Fox A×41 | Falcon A×41 |
+| sheik3 | Kirby A×41 | Sheik A×41 |
+| landing3 / landing5 | Peach 168 C-right; only in landing5: 193 L | Kirby 165 C-down; only in landing5: 187 L |
+| pikaland4 / pikaland5 | Pikachu 165 C-left; only in pikaland5: 182 L | Pikachu 165 C-down; only in pikaland5: 180 L |
+| tether4 | Link 150 X, 159 Z, 162 N | Samus 150 X, 159 Z, 162 N |
+
+Reproduce from the seven complete logs with
+`python scripts/extract-collision-witnesses.py --counters "$TRACE_DIR/counters" | cmp - test_artifacts/counter_passes.jsonl`.
+Reduced SHA-256: `71931f0af17e85ac30840aae443f46db386a5922eb1e5697a6d6a10cea93ff86`.
 
 ## Reproduction and evidence
 

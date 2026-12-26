@@ -10,6 +10,8 @@ The [public frame verification](public-frame-verification.md) records catalog
 regeneration, roster-wide projection checks and remaining replay gaps.
 The [live collision witnesses](collision-witnesses.md) separate Link's
 replacement at 14 from Zelda's create-and-clear within one tick.
+The [counter runs](collision-witnesses.md#loop-landing-and-tether-runs)
+cover rapid-jab wraps, landing rates and article-driven tether disables.
 The [normal attack audit](normal-frame-origins.md) covers 581 entry clocks,
 including fresh grab, jab and aerial captures. It also documents Falcon's
 grounded detection transition and Samus's pose discrepancy.

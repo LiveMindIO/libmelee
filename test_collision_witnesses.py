@@ -124,6 +124,26 @@ class CollisionWitnessTests(unittest.TestCase):
             ],
         )
 
+    def test_samus_tether_legacy_estimate_mirrors_the_recorded_offset(self):
+        rows = self.passes("tether4", 13, 357, 160, range(35), shift=1)
+        before, active = rows[8:10]
+        data = melee.FrameData()
+        attacker = melee.PlayerState(character=melee.Character.SAMUS, action=melee.Action(357))
+        attacker.action_frame = int(before["anim"]) + 1
+        attacker.position.x, attacker.position.y = before["xy"]
+        attacker.facing = attacker.on_ground = False
+        attacker.speed_y_self = active["xy"][1] - before["xy"][1] + data.characterdata[attacker.character]["Gravity"]
+        defender = melee.PlayerState(character=melee.Character.FOX)
+        defender.on_ground = False
+        slot, _, _, x, y, _ = active["geom"][0]
+        self.assertEqual(slot, 0)
+        self.assertLess(x, active["xy"][0])
+        defender.position.y = y - data.characterdata[defender.character]["size"]
+        defender.position.x = x
+        self.assertEqual(data.in_range(attacker, defender, melee.Stage.FINAL_DESTINATION), 0)
+        defender.position.x = 2 * active["xy"][0] - x
+        self.assertEqual(data.in_range(attacker, defender, melee.Stage.FINAL_DESTINATION), 10)
+
     def test_link_spin_replaces_three_capsules_at_14_even_after_hitlag(self):
         poses = {
             (frame.frame, group.hitbox_id): (phase.combat.damage, frame)
