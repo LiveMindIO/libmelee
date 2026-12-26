@@ -142,9 +142,9 @@ class _Tick:
         target = _Fighter.read(game.players.get(target_port))
         if attacker is None or target is None:
             return None
-        # DESNOTE(Jacob Barber, 2026-12-26): test_game_2.slp reports guard at -1
-        # and shield stun at 0 (ticks 1098-1099). Only the attacker's animation
-        # measures this opener. Preserve the target's guard counter verbatim.
+        # DESNOTE(Jacob Barber, 2026-12-26): DK holds guard at -1 before shield
+        # stun starts at public frame 1 (test_game_2.slp, ticks 1098-1099).
+        # Only the attacker's animation measures this opener.
         if attacker.action_frame < 1 or (target.action_frame < 1 and not target.guarding):
             return None
         competing = (

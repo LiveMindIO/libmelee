@@ -68,8 +68,10 @@ Retire the tracker on completion, cancellation, recovery or a new request.
   persist between attacks. Shield stun or a powershield in guard with paired
   hitlag and no damage or defender flag supports probable shield contact.
   The two signals are separate: a powershield flag alone can occur without
-  contact. Guard counters on the target can be nonpositive (Slippi 2.0.1,
-  `test_game_2.slp`, ticks 1098–1099); they are not used for attack timing.
+  contact. In `test_game_2.slp`, DK holds guard at −1 on tick 1098. Shield
+  stun starts at [raw 0, public 1](hitbox-phases.md#replay-counter-witnesses)
+  on tick 1099 and stays at 1 through tick 1103. The contact evidence records
+  Marth's attack frame 4 once, independently of DK's counter.
   Additional ports, followers or items on either adjacent snapshot prevent
   direct attribution, even if unrelated. Hidden sources may still be missed.
 * `outcome` tracks the latest evidence. `hit_count` counts distinct probable

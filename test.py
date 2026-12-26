@@ -1103,11 +1103,36 @@ class PostFrameParsingTests(unittest.TestCase):
         self.assertIsNotNone(nana_state)
         self.assertTrue(nana_state.can_jump())
 
+    def test_capture_wait_transitions_keep_the_same_animation_clock(self) -> None:
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_2.slp", allow_old_version=True)
+        for character, raw_start in ((melee.Character.DK, 0), (melee.Character.MARTH, 1)):
+            player = melee.PlayerState(character=character)
+            state = melee.GameState(players={1: player})
+            for raw in (raw_start, 6, 12):
+                for action in (224, 227, 224):
+                    with self.subTest(character=character, raw=raw, action=action):
+                        player.action = melee.Action(action)
+                        player.action_frame = raw
+                        console._Console__fixframeindexing(state)
+                        self.assertEqual(player.action_frame, raw + 1 - raw_start)
+
     def test_packaged_action_frame_origins_start_at_one(self) -> None:
         console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
         data = melee.FrameData()
         for character, action, raw_start, raw_active, last_public in (
             (melee.Character.MARTH, 45, 0, 4, 9),
+            (melee.Character.MARTH, 212, 0, 6, 8),
+            (melee.Character.MARTH, 214, 0, 9, 11),
+            (melee.Character.DK, 212, 0, 7, 9),
+            (melee.Character.DK, 214, 0, 9, 11),
+            (melee.Character.FOX, 44, 1, 2, 3),
+            (melee.Character.FOX, 45, 0, 2, 4),
+            (melee.Character.FALCO, 45, 0, 2, 4),
+            (melee.Character.CPTFALCON, 45, 0, 4, 7),
+            (melee.Character.CPTFALCON, 46, 0, 5, 12),
+            (melee.Character.MARTH, 358, 1, 6, 8),
+            (melee.Character.MARTH, 363, 0, 14, 18),
+            (melee.Character.PEACH, 45, 0, 2, 4),
             (melee.Character.ROY, 349, 1, 6, 8),
             (melee.Character.ROY, 352, 0, 12, 17),
             (melee.Character.YOSHI, 65, 1, 3, 33),
@@ -1356,6 +1381,46 @@ class SLPFile(unittest.TestCase):
                 for player in (attacker, victim):
                     self.assertTrue(player.is_in_hitlag)
                     self.assertEqual(player.hitlag_left, 0)
+
+    def test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction(self):
+        console = melee.Console(is_dolphin=False, allow_old_version=True, path="test_artifacts/test_game_2.slp")
+        self.assertTrue(console.connect())
+        self.addCleanup(console.stop)
+        entries = {
+            (3, 35): 1, (3, 43): 5, (3, 71): 2, (3, 72): 1, (3, 74): 3,
+            (3, 180): 4, (3, 181): 3, (3, 216): 2, (3, 224): 2,
+            (3, 351): 1, (3, 356): 2, (3, 358): 2, (18, 72): 3, (18, 216): 2,
+        }
+        observed = dict.fromkeys(entries, 0)
+        previous = {}
+        witnesses = {
+            # (game frame, port): (raw action ID, public animation frame)
+            (19, 2): (43, 1), (20, 2): (43, 4), (21, 2): (43, 7),
+            (19, 3): (43, 1), (898, 3): (72, 1), (899, 3): (72, 3),
+            (934, 2): (356, 1), (937, 2): (356, 1), (938, 2): (358, 1), (941, 2): (358, 1),
+            (148, 2): (224, 1), (915, 3): (227, 1), (1119, 3): (227, 1),
+            (140, 3): (212, 1), (146, 3): (212, 7), (147, 3): (213, 7),
+            (2808, 3): (214, 1), (2817, 3): (214, 10), (2818, 3): (215, 10),
+            (1110, 2): (212, 1), (1117, 2): (212, 8), (1118, 2): (213, 8),
+            (904, 2): (214, 1), (913, 2): (214, 10), (914, 2): (215, 10),
+            (1103, 2): (181, 1), (1104, 2): (181, 4),
+            (1766, 2): (91, 1), (1784, 2): (91, 15), (1785, 2): (91, 0), (1786, 2): (91, 1),
+            (2424, 3): (91, 1), (2443, 3): (91, 0),
+            (149, 2): (241, 0), (149, 3): (221, 0), (150, 3): (221, 1),
+            (2849, 2): (239, 0), (2849, 3): (219, 0), (2954, 2): (182, -2),
+        }
+        while (state := console.step()) is not None:
+            for port, player in state.players.items():
+                key = player.character.value, player.action.value
+                if key in entries and previous.get(port) != key:
+                    self.assertEqual(player.action_frame, 1, (key, state.frame))
+                    observed[key] += 1
+                previous[port] = key
+                witness = witnesses.pop((state.frame, port), None)
+                if witness is not None:
+                    self.assertEqual((player.action.value, player.action_frame), witness, (state.frame, port))
+        self.assertEqual(observed, entries)
+        self.assertFalse(witnesses)
 
     def test_read_old_file(self):
         """

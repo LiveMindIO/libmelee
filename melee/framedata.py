@@ -562,11 +562,13 @@ class FrameData:
             initdjspeed -= gravity
         return frames
 
+    def _action_frames(self, character, action):
+        """Read shared data without creating defaultdict entries for missing evidence."""
+        return self.framedata.get(character, {}).get(action, {})
+
     def _getframe(self, character, action, action_frame):
         """Returns a raw frame dict for the specified frame """
-        if self.framedata[character][action][action_frame]:
-            return self.framedata[character][action][action_frame]
-        return None
+        return self._action_frames(character, action).get(action_frame) or None
 
     def last_roll_frame(self, character, action):
         """Returns the last frame of the roll

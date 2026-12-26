@@ -25,6 +25,7 @@ import shutil
 import tempfile
 
 from melee import enums
+from melee._frame_origins import POST_FRAME_ZERO_STARTS
 from melee.enums import Action
 import melee.gamestate as gamestate_lib
 from melee.gamestate import GameState, Projectile, PlayerState
@@ -577,6 +578,8 @@ class Console:
             for line in actiondata:
                 if line["zeroindex"] == "True":
                     self.zero_indices[int(line["character"])].add(int(line["action"]))
+            for character, actions in POST_FRAME_ZERO_STARTS:
+                self.zero_indices[character.value].update(actions)
 
         # Read the character data csv
         self.characterdata = dict()
@@ -1560,8 +1563,7 @@ class Console:
             np.ndarray((1,), ">H", event_bytes, 0x7)[0])
 
     def __fixframeindexing(self, gamestate: GameState):
-        """ Melee's indexing of action frames is wildly inconsistent.
-            Here we adjust all of the frames to be indexed at 1 (so math is easier)"""
+        """Translate known zero-based animation counters, not elapsed game time."""
         for player in gamestate.players.values():
             for player_state in (player, player.nana):
                 if player_state is None:

@@ -107,14 +107,16 @@ class ContactTrackerTests(unittest.TestCase):
                 break
         self.assertEqual(observed[1098][0], -1)
         self.assertIs(observed[1098][1].outcome, ContactOutcome.PENDING)
-        counter, shield = observed[1099]
-        self.assertEqual(counter, 0)
+        shield = observed[1099][1]
         self.assertIs(shield.outcome, ContactOutcome.PROBABLE_SHIELD)
         self.assertEqual((shield.evidence.game_frame, shield.evidence.action_frame), (1099, 4))
         self.assertTrue(shield.evidence.shield_stun and shield.evidence.paired_hitlag_onset)
         self.assertFalse(shield.evidence.target_defender or shield.evidence.powershield)
         self.assertEqual(shield.hit_count, 0)
-        self.assertIs(observed[1104][1], shield)
+        for tick in range(1099, 1105):
+            counter, result = observed[tick]
+            self.assertEqual(counter, 1 if tick < 1104 else 4, tick)
+            self.assertIs(result, shield, tick)
 
     def test_attempt_identity_frozen_hitlag_and_distinct_multihit_edges(self):
         tracker = self.started()
