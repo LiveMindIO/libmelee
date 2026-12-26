@@ -76,8 +76,8 @@ extractor's script timing, pose sampling and compatibility adjustments are
 separate from the raw post-frame counter.
 
 Phase queries, parsed `FrameData`, structured timing and range prediction
-add one to the packaged keys for **102 reviewed pairs** (406 phases,
-1,174 poses):
+add one to the packaged keys for **107 reviewed CSV/catalog pairs** (474 phases,
+1,310 poses). Three more [tether aerials](#tether-aerials) have CSV only.
 
 - [Normal follow-up jabs and grabs](sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
   account for 18 second jabs, six third jabs and 44 standing/running grabs.
@@ -87,6 +87,8 @@ add one to the packaged keys for **102 reviewed pairs** (406 phases,
 - [Grounded Raptor Boost and Gerudo Dragon](sweetspot-roster-audit/branch-frame-origins.md#grounded-side-b-activation)
   restart at detection. Action 350 moves from 3–7 to 4–8 on that new clock.
   Startup 349/351 stays unchanged; aerial hit 352 has no packaged data.
+- [Five rapid jabs](#rapid-jab-loops) use the counter within a loop.
+  The startup and finish are separate actions.
 
 Labels match source keys before projection. The extractor already adds
 one to Peach jab 2 and to standing and running grabs for Peach and Zelda.
@@ -105,6 +107,64 @@ closure and passing tests do not close that gate. For each correction retain
 script time, original pose key, CSV provenance and public boundaries, test the
 adjacent inactive frames where recorded and already-normalized controls, and
 translate exactly once. Do not infer a correction from CSV activity or `zeroindex` alone.
+
+### Rapid jab loops
+
+The [common rapid-jab callback][attack100] advances startup 47 immediately
+but enters loop 48 at raw 0 without a second advance. On these five paths
+the first wait is **absolute**. DAT 50, the CSV and the extractor all use
+the raw counter for the following two-frame pulses. Console already adds
+one. A wrap resets the public clock to 1; never accumulate the loop length.
+
+| Fighter | Raw pulse starts | Public pulse starts | Loop length |
+| --- | --- | --- | ---: |
+| Fox, Falco | 2, 9, 16, 23, 30 | 3, 10, 17, 24, 31 | 36 |
+| Captain Falcon | 4, 12, 20, 28, 35 | 5, 13, 21, 29, 36 | 40 |
+| Kirby | 1, 5, 9, 13, 17 | 2, 6, 10, 14, 18 | 20 |
+| Sheik | 2, 8, 14, 20, 26, 32 | 3, 9, 15, 21, 27, 33 | 36 |
+
+Native NTSC-U 1.02 collision passes matched the ID and damage of each
+active slot over 600 uninterrupted samples (Fox 155, Falcon 142, Kirby 155,
+Sheik 148), including wraps and the last partial traversal before exit.
+Falco's own script, [historical zero-based capture][early-csv] and recorded
+poses agree; he was not in these runs. Kirby has a live and catalog pulse
+at public 2, but the CSV observation there is inactive. Its first
+**recorded** active sample is 3. Never replace that row from the catalog.
+Do not extrapolate to the initial relative waits in Mewtwo 48 or Game &
+Watch 343. Their pose and loop-resumption evidence is incomplete.
+
+### Tether aerials
+
+[AirCatch][aircatch] enters at raw 0. Console already adds one. Apply
+`CSV_FRAME_OFFSETS` only to the recorded rows. All three catalog extractions
+failed on bone 139. There is no supported pose or selector for these moves.
+
+| Fighter:action | CSV fighter slots → public | Public projectile marker | Observed enabled passes (public) |
+| --- | --- | --- | --- |
+| Link `6:360` | 10–17 → 11–18 | 6 | 11–18 |
+| Young Link `20:360` | 10–14 → 11–15 | 6 | Not captured |
+| Samus `13:357` | 9–27 → 10–28 | None | 10–26 |
+
+`first_hitbox_frame` includes projectile markers; it reports 6 for both
+Links, not 11. The [two Link captures][links-csv] share recorder provenance
+and DAT 312 creates both slots at raw 10 for each. Do not extend Young
+Link's recording to the script clear at 18. [Samus's capture][samus-csv]
+predates [her ID remap][remap]. On Link's eight and Samus's seventeen
+overlapping raw counters, slot 0 XY and slot 1 X match historical keys
+within 0.00003 after facing and root translation. Article-relative Y can
+differ. The [hookshot][hook] and [grapple][grapple] can disable fighter
+slots independently of the script. Samus's grapple did so at raw 26,
+two ticks before the clear at 28. Keep both recorded tail samples;
+they do not guarantee live contact. No change to grabs or pulls.
+
+[attack100]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Attack100.c#L119-L239
+[aircatch]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_AirCatch.c#L85-L255
+[hook]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/it/items/itlinkhookshot.c#L2117-L2152
+[grapple]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/it/items/itsamusgrapple.c#L1627-L1658
+[early-csv]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/70691aaf9f72db9ed59ddb29358b9af0adaa05d5/melee/framedata.csv#L6677
+[links-csv]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/c981b48022796b058cb1ca495f057aa20f33c7f6
+[samus-csv]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/9353d7cb62d830728891f7f8e293c7669cc09a83
+[remap]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/41a9a7096ff396a90e399907c3667090ddf6231c
 
 ### Replay counter witnesses
 

@@ -39,6 +39,10 @@ PACKAGED_FRAME_OFFSETS = {
     (Character.CPTFALCON, Action.CPTFALCON_SPECIAL_S): 1,
     (Character.GANONDORF, Action.GANONDORF_SPECIAL_S): 1,
     **{
+        (character, Action.LOOPING_ATTACK_MIDDLE): 1
+        for character in (Character.FOX, Character.FALCO, Character.CPTFALCON, Character.KIRBY, Character.SHEIK)
+    },
+    **{
         (Character(fighter), Action.NEUTRAL_ATTACK_2): 1
         for fighter in (0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13, 14, 15, 17, 18, 20, 22)
     },
@@ -56,4 +60,13 @@ PACKAGED_FRAME_OFFSETS = {
         for character in (Character.MARTH, Character.ROY)
         for state in (*range(350, 358), *range(359, 367))
     },
+}
+
+# AirCatch has historical fighter slots but no catalog poses. Do not
+# assume the origin of any future article-aware extraction.
+CSV_FRAME_OFFSETS = {
+    **PACKAGED_FRAME_OFFSETS,
+    (Character.LINK, Action(360)): 1,
+    (Character.YLINK, Action(360)): 1,
+    (Character.SAMUS, Action(357)): 1,
 }

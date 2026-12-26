@@ -315,6 +315,10 @@ uv pip install --python .venv/bin/python .
   [Aerial landings](docs/hitbox-phases.md#aerial-landings) start at raw
   zero before rate changes. Game & Watch uses 350/351/352 instead of
   70/72/73. Do not fill gaps in the four recorded landing attacks.
+  Five absolute-wait rapid jabs use the counter within each loop.
+  `CSV_FRAME_OFFSETS` also projects three tether aerials without catalog
+  poses. Keep projectile markers distinct from enabled fighter slots and
+  script clears distinct from article-driven disables.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending
