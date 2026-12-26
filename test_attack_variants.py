@@ -62,6 +62,8 @@ class AttackVariantTests(unittest.TestCase):
             (Character.MARTH, AttackType.JAB, Action.STANDING, {Action.NEUTRAL_ATTACK_1}),
             (Character.GAMEANDWATCH, AttackType.JAB, Action.STANDING, {Action(341)}),
             (Character.GAMEANDWATCH, AttackType.NAIR, Action.FALLING, {Action(347)}),
+            (Character.GAMEANDWATCH, AttackType.FAIR, Action.FALLING, {Action.FAIR}),
+            (Character.GAMEANDWATCH, AttackType.DAIR, Action.FALLING, {Action.DAIR}),
             (Character.NESS, AttackType.USMASH, Action.STANDING, {Action(342)}),
             (Character.PEACH, AttackType.FSMASH, Action.STANDING, {Action(349), Action(350), Action(351)}),
             (Character.PEACH, AttackType.FAIR, Action(341), {Action(345)}),

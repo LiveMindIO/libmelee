@@ -84,8 +84,8 @@ def _starts(player: PlayerState, move: AttackType, family: frozenset[Action]) ->
     if move in _AIR_ATTACKS:
         if character is Character.PEACH and player.action.value == 341:
             return frozenset(action for action in family if 344 <= action.value <= 348)
-        if character is Character.GAMEANDWATCH:
-            return family - {Action(350), Action(351), Action(352)}
+        if character is Character.GAMEANDWATCH and move in {AttackType.NAIR, AttackType.BAIR, AttackType.UAIR}:
+            return family & {Action(347), Action(348), Action(349)}
         return frozenset(action for action in family if Action.NAIR.value <= action.value <= Action.DAIR.value)
     if move in _GROUND_ATTACKS or move is AttackType.DASH_ATTACK:
         return family
