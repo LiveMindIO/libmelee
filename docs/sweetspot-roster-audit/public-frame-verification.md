@@ -2,8 +2,8 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `684d8d0a5135073940858af16f36bea26da5dcd1`. The checks below verify
-source preservation and reviewed conversions, not all live animation origins.
+at `1f38beabce79d084554794ff9ced53f98cd76014`. The checks below verify
+source preservation and reviewed conversions. Live timing remains open.
 
 ## Verified
 
@@ -12,20 +12,41 @@ source preservation and reviewed conversions, not all live animation origins.
   SHA-256 `ad1c7a27d10da8c0ad0b4fd3d558ba104dabca634e5353077d84a8fb998a6940`.
   This covers 790 catalog actions and the same nine explicit pose failures.
 - Compared all 3,916 public phases, 17,330 pose samples and 620 source-key
-  label signatures with the packaged JSON and CSV. Only **33** pairs change
-  coordinates: [Marth jab 2](timing-conflicts.md) and [16 follow-ups each
-  for Marth and Roy](branch-frame-origins.md). All four openers stay at 6–8.
-  The projection tests derive no expected shift from `actiondata.csv` or the runtime map.
+  label signatures with the packaged JSON and CSV. **41** pairs change
+  coordinates: [Marth jab 2](timing-conflicts.md), [16 follow-ups each
+  for Marth and Roy](branch-frame-origins.md) and [eight grabs and jabs](branch-frame-origins.md#grabs-and-follow-up-jabs).
+  These cover 250 phases and 777 poses. All four dance openers stay at 6–8.
+  Tests derive expected shifts independently of `actiondata.csv` and the runtime map.
 - Checked all 64,717 historical CSV rows across 1,592 pairs. Parsed rows use
   the last observation at a duplicate key (49 repeats, six changed values).
-  All 33 shifted pairs lack parsed frame 1. A range or contact query cannot
+  All 41 shifted pairs lack parsed frame 1. A range or contact query cannot
   restore the lost movement. The [recorder and IASA limits](branch-frame-origins.md#limits-of-the-first-row-and-iasa)
   apply even when active poses match.
-- Checked both edges, adjacent inactive samples and gaps for 44 actions.
-  Synthetic Console counters exercise the conversion, including nested Nana,
-  not the native entry path. Prediction places the defender at the selected
-  first or last pose one tick ahead. It checks the returned **key**, not
-  movement over missing samples, live geometry, priority or actual contact.
+- Checked both edges, gaps and recorded adjacent inactive samples for 53
+  actions. Synthetic Console counters exercise the conversion, including
+  nested Nana. Prediction places the defender at the selected first or last
+  pose one tick ahead. It checks the returned **key**. Movement over missing
+  samples, native entry, live geometry, priority and contact need separate evidence.
+
+## Grab and jab checks
+
+Compared with `684d8d0`, only the eight reviewed pairs changed in the paired
+report. Their 22 phases and 53 poses move one frame later. The same boundary
+test against the previous wheel failed for exactly these eight pairs.
+
+| Fighter:action | DAT create → clear (exclusive) | Public active (inclusive) |
+| --- | --- | --- |
+| Marth `18:212`, DK `3:212` | 6 → 8, 7 → 9 | 7–8, 8–9 |
+| Marth `18:214`, DK `3:214` | 9 → 11 | 10–11 |
+| Fox `1:45`, Falco `22:45` | 2 → 4 | 3–4 |
+| Falcon `2:45` | 4 → 7 | 5–7 |
+| Falcon `2:46` | 5 → replace at 9 → clear at 12 | 6–9, 10–12 |
+
+Fox jab 1 (`1:44`) also creates at 2 and clears at 4. Its entry advances
+immediately, so public frames remain 2–3. Falcon jab 3 retains all four
+Gentleman signatures at source keys 5–8 and 9–11. Its last recorded row is
+public 12. The clear at public 13 supplies no CSV row; prediction must leave
+that key absent.
 
 ## Script and entry controls
 
@@ -56,8 +77,8 @@ These counts inventory evidence, not conversions. Equal activity keys are
 insufficient: both sources can share a raw origin. Different activity keys
 can reflect missing samples, conditional ownership or runtime behavior
 rather than a uniform offset. The 21 CSV pairs missing Console metadata
-**include** the 13 catalog pairs. Of the 134 `True` catalog entries, 33 are
-projected and 101 retain their keys. Among the latter, three have generator
+**include** the 13 catalog pairs. Of the 134 `True` catalog entries, 41 are
+projected and 93 retain their keys. Among the latter, three have generator
 adjustments. Do not apply another offset based on this partition.
 
 The generator adds one for `9:45,212,214`, `12:354,357`, `19:212,214,342`
@@ -122,7 +143,8 @@ or eligible activity after generator offsets (except explicit pose failures).
 Reference SHA-256, using the commands and replay order above:
 
 - `disc-report.json`: `16dcdf471d2cb802f92f26fc83506016a8ada8bc8515443e042ba7d57dd404b8`
-- `origins.json`: `d229d52229c4240d92e061eee17d80673b66af54fbb204387f56eb1d23b57494`
+- `origins.json`: `feea6bbc79bdcae4fefd4e7eb54c5645bc0bdd1450b43569586e4ade9e3a2b29`
+- `origins.json` without `--disc-report`: `543656af95dd585ddd8583fcd9a3e1093e5a3a9a61f3f9de255881b9e6715a40`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.

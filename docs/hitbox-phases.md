@@ -76,12 +76,16 @@ extractor's script timing, pose sampling and compatibility adjustments are
 separate from the raw post-frame counter.
 
 Phase queries, parsed `FrameData`, structured timing and range prediction
-use the reviewed projections. For Marth jab 2 (`18:45`), both packaged
-sources key their active records 4–8; public timing and the same pose samples
-use 5–9. The [Marth and Roy dance follow-ups](sweetspot-roster-audit/branch-frame-origins.md)
-move one frame later (sixteen per fighter); all four openers stay at 6–8. Labels match source keys
-before projection. Peach jab 2 already has a catalog offset; Yoshi nair's
-3–6/7–33 boundaries stay unchanged.
+add one to the packaged keys for **41 reviewed pairs**:
+
+- Marth jab 2 (`18:45`) moves from 4–8 to 5–9.
+- [Marth and DK grabs, Fox and Falco jab 2 and Falcon jabs 2–3](sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
+  account for eight pairs. Falcon jab 3 ends at public 12 in the CSV.
+- [Marth and Roy dance follow-ups](sweetspot-roster-audit/branch-frame-origins.md)
+  account for sixteen pairs per fighter. All four openers stay at 6–8.
+
+Labels match source keys before projection. Peach jab 2 already has a
+catalog offset; Yoshi nair's 3–6/7–33 boundaries stay unchanged.
 
 Raw CSV rows and raw frame range filters retain source keys. The raw
 `attack_state` filter classifies the returned row at its mapped frame.
@@ -94,8 +98,8 @@ agreement from positive keys or apply a correction to a parsed result.
 remaining per-action audit and consistent public timing merge gate. Inventory
 closure and passing tests do not close that gate. For each correction retain
 script time, original pose key, CSV provenance and public boundaries, test the
-adjacent inactive frames and already-normalized controls, and translate exactly
-once. Do not infer a correction from CSV activity or `zeroindex` alone.
+adjacent inactive frames where recorded and already-normalized controls, and
+translate exactly once. Do not infer a correction from CSV activity or `zeroindex` alone.
 
 ### Replay counter witnesses
 

@@ -29,7 +29,10 @@ from melee.bot.hitbox_phases import (
 # branch-frame-origins}.md. All other keys retain legacy coordinates, not a
 # verified identity mapping to the live counter.
 def _expected_public_shift(character_id: int, action_id: int) -> int:
-    if (character_id, action_id) == (18, 45):
+    if (character_id, action_id) in {
+        (18, 45), (1, 45), (22, 45), (2, 45), (2, 46),
+        (18, 212), (18, 214), (3, 212), (3, 214),
+    }:
         return 1
     return int(character_id in (18, 26) and 349 <= action_id <= 366 and action_id not in (349, 358))
 
@@ -173,10 +176,10 @@ _BCEF_PHASES = {
         ("1:15:1", 11, 14, 10, 70, 0, 22, 120, True, True, None, None),
     ),
     (2, 46): (
-        ("0:13:1", 5, 8, 8, 361, 0, 20, 100, True, True, "sweet", "clean Gentleman"),
-        ("0:13:2", 9, 11, 6, 361, 0, 0, 100, True, True, "sour", "late Gentleman"),
-        ("1:4:1", 5, 8, 8, 361, 0, 20, 100, True, True, "sweet", "clean Gentleman"),
-        ("1:4:2", 9, 11, 6, 361, 0, 0, 100, True, True, "sour", "late Gentleman"),
+        ("0:13:1", 6, 9, 8, 361, 0, 20, 100, True, True, "sweet", "clean Gentleman"),
+        ("0:13:2", 10, 12, 6, 361, 0, 0, 100, True, True, "sour", "late Gentleman"),
+        ("1:4:1", 6, 9, 8, 361, 0, 20, 100, True, True, "sweet", "clean Gentleman"),
+        ("1:4:2", 10, 12, 6, 361, 0, 0, 100, True, True, "sour", "late Gentleman"),
     ),
     (2, 347): (
         ("0:45:1", 52, 56, 27, 361, 1, 30, 102, True, True, "sweet", "close Falcon Punch"),
@@ -1517,6 +1520,24 @@ class HitboxPhaseTests(unittest.TestCase):
         self.assertEqual(data.first_hitbox_frame(character, action), 5)
         self.assertEqual(data.last_hitbox_frame(character, action), 9)
 
+    def test_reviewed_grabs_and_jabs_keep_raw_keys_and_public_activity(self):
+        for fighter, action, first, last in (
+            (18, 212, 7, 8), (18, 214, 10, 11), (3, 212, 8, 9), (3, 214, 10, 11),
+            (1, 45, 3, 4), (22, 45, 3, 4), (2, 45, 5, 7), (2, 46, 6, 12),
+        ):
+            with self.subTest(fighter=fighter, action=action):
+                raw = query.get_raw_framedata_csv(fighter, action, attack_state="attacking")
+                self.assertEqual([int(row["frame"]) for row in raw.rows], list(range(first - 1, last)))
+                result = query.get_framedata(fighter, action)
+                summary, = result.resolved_actions
+                self.assertEqual((summary.first_hitbox_frame, summary.last_hitbox_frame), (first, last))
+                self.assertEqual(
+                    {pose.frame for g in result.phase_hitboxes for phase in g.phases for pose in phase.frames},
+                    set(range(first, last + 1)),
+                )
+                if (fighter, action) == (2, 46):
+                    self.assertEqual(result.segments[-1].end_frame, last)
+
     def test_predictions_do_not_fill_missing_first_sample(self):
         from melee._frame_origins import PACKAGED_FRAME_OFFSETS
 
@@ -1608,6 +1629,9 @@ class HitboxPhaseTests(unittest.TestCase):
 
     def test_public_activity_and_adjacent_inactive_samples(self):
         cases = {
+            (1, 44): [(2, 3)], (1, 45): [(3, 4)], (22, 45): [(3, 4)],
+            (2, 45): [(5, 7)], (2, 46): [(6, 9), (10, 12)],
+            (18, 212): [(7, 8)], (18, 214): [(10, 11)], (3, 212): [(8, 9)], (3, 214): [(10, 11)],
             (18, 45): [(5, 9)], (9, 45): [(3, 4)], (14, 65): [(3, 6), (7, 33)],
             (10, 66): [(19, 22)], (11, 66): [(19, 22)], (6, 356): [(8, 41)],
             (4, 65): [(10, 17), (18, 29), (30, 34)], (2, 68): [(6, 10), (11, 13)],
@@ -1634,18 +1658,24 @@ class HitboxPhaseTests(unittest.TestCase):
                 self.assertEqual(min(observed), 1 + _expected_public_shift(fighter, action))
                 groups = result.phase_hitboxes
                 self.assertEqual({p.frame for g in groups for phase in g.phases for p in phase.frames}, expected)
-                if (fighter, action) in ((14, 65), (4, 65), (2, 68)):
+                if (fighter, action) in ((14, 65), (4, 65), (2, 68), (2, 46)):
                     self.assertEqual({(p.start_frame, p.end_frame) for g in groups for p in g.phases}, set(windows))
                 player = melee.PlayerState(character=melee.Character(fighter), action=melee.Action(action))
                 leader = melee.PlayerState(character=melee.Character.POPO, nana=player) if fighter == 11 else player
                 state = melee.GameState(players={1: leader})
                 zero_start = (fighter, action) == (9, 45) or _expected_public_shift(fighter, action) == 1
-                for frame in range(min(expected) - 1, max(expected) + 2):
+                check_through = max(expected) + 1
+                if (fighter, action) == (2, 46):
+                    self.assertEqual(max(observed), 12)
+                    check_through = 12
+                for frame in range(min(expected) - 1, check_through + 1):
                     player.action_frame = frame - int(zero_start)
                     console._Console__fixframeindexing(state)
                     self.assertEqual(player.action_frame, frame)
                     self.assertEqual(observed[frame], frame in expected)
                 self.check_boundary_predictions(data, melee.Character(fighter), melee.Action(action), groups)
+                if (fighter, action) == (2, 46):
+                    self.assertNotIn(13, data.framedata[player.character][player.action])
 
     def check_boundary_predictions(self, data, character, action, groups):
         attacker, defender = melee.PlayerState(), melee.PlayerState()
