@@ -41,6 +41,7 @@ class ContactEvidence:
     target_defender: bool
     target_hit_by_port: int | None
     shield_stun: bool
+    powershield: bool
     competing_source: bool
 
 
@@ -74,6 +75,7 @@ class _Fighter:
     defender: bool
     last_hit_by_port: int | None
     shield_stun: bool
+    powershield: bool
     invulnerable: bool
 
     @property
@@ -99,7 +101,6 @@ class _Fighter:
             or not isinstance(player.action, Action)
             or player.action.value <= Action.ON_HALO_WAIT.value
             or player.action in {Action.ENTRY, Action.ENTRY_START, Action.ENTRY_END}
-            or player.action_frame < 1
             or not isfinite(player.percent)
             or player.is_in_hitlag is None
             or (not player.is_in_hitlag and (player.hitlag_left > 0 or player.is_defender_in_hitlag))
@@ -114,11 +115,8 @@ class _Fighter:
             bool(player.is_in_hitlag),
             bool(player.is_defender_in_hitlag),
             player.last_hit_by_port,
-            bool(
-                player.is_powershield
-                or player.action is Action.SHIELD_STUN
-                or (player.character is Character.YOSHI and player.action.value == 344)
-            ),
+            player.action is Action.SHIELD_STUN or (player.character is Character.YOSHI and player.action.value == 344),
+            bool(player.is_powershield),
             bool(player.invulnerable),
         )
 
@@ -144,16 +142,29 @@ class _Tick:
         target = _Fighter.read(game.players.get(target_port))
         if attacker is None or target is None:
             return None
+        # DESNOTE(Jacob Barber, 2026-12-26): test_game_2.slp reports guard at -1
+        # and shield stun at 0 (ticks 1098-1099). Only the attacker's animation
+        # measures this opener. Preserve the target's guard counter verbatim.
+        if attacker.action_frame < 1 or (target.action_frame < 1 and not target.guarding):
+            return None
         competing = (
             len(game.players) != 2 or bool(game.projectiles) or any(p.nana is not None for p in game.players.values())
         )
         return cls(int(game.frame), attacker, target, competing)
 
-    def event_since(self, previous: "_Tick") -> ContactEvidence | None:
+    def event_since(self, previous: "_Tick", attacker_port: int) -> ContactEvidence | None:
         attacker_damage = self.attacker.percent - previous.attacker.percent
         target_damage = self.target.percent - previous.target.percent
         attacker_onset = self.attacker.hitlag and not previous.attacker.hitlag
         target_onset = self.target.hitlag and not previous.target.hitlag
+        new_target_source = (
+            self.target.last_hit_by_port is not None
+            and self.target.last_hit_by_port != previous.target.last_hit_by_port
+        )
+        new_attacker_source = (
+            self.attacker.last_hit_by_port is not None
+            and self.attacker.last_hit_by_port != previous.attacker.last_hit_by_port
+        )
         if not (
             attacker_onset
             or target_onset
@@ -162,6 +173,8 @@ class _Tick:
             or (self.attacker.defender and not previous.attacker.defender)
             or (self.target.defender and not previous.target.defender)
             or (self.target.shield_stun and not previous.target.shield_stun)
+            or new_target_source
+            or new_attacker_source
             or self.attacker.disrupted
             or (self.target.disrupted and not previous.target.disrupted)
         ):
@@ -177,7 +190,11 @@ class _Tick:
             self.target.defender,
             self.target.last_hit_by_port,
             self.target.shield_stun,
-            self.competing_source or previous.competing_source,
+            self.target.powershield,
+            self.competing_source
+            or previous.competing_source
+            or (new_target_source and self.target.last_hit_by_port != attacker_port)
+            or (new_attacker_source and not self.attacker.defender),
         )
 
 
@@ -264,7 +281,7 @@ class ContactTracker:
             self._result = replace(result, action=actor.action)
         elif result.action is actor.action and actor.action_frame < previous.attacker.action_frame:
             return self._stop(ContactOutcome.AMBIGUOUS, "animation restarted")
-        event = current.event_since(previous)
+        event = current.event_since(previous, result.attacker_port)
         if event is not None:
             return self._classify(current, event)
         if self._result.action is None:
@@ -298,14 +315,22 @@ class ContactTracker:
         if actor.action is not result.action or not event.paired_hitlag_onset or event.attacker_damage:
             return self._stop(ContactOutcome.AMBIGUOUS, "unpaired or unrelated event", event)
         if event.competing_source:
-            return self._stop(ContactOutcome.AMBIGUOUS, "additional port, follower or item", event)
-        if event.shield_stun and tick.target.guarding and not event.target_defender and event.target_damage == 0:
+            return self._stop(
+                ContactOutcome.AMBIGUOUS, "conflicting hit source, additional port, follower or item", event
+            )
+        if (
+            (event.shield_stun or event.powershield)
+            and tick.target.guarding
+            and not event.target_defender
+            and event.target_damage == 0
+        ):
             self._result = replace(result, outcome=ContactOutcome.PROBABLE_SHIELD, evidence=event)
         elif (
             event.target_damage > 0
             and event.target_defender
             and event.target_hit_by_port == result.attacker_port
             and not event.shield_stun
+            and not event.powershield
             and not tick.target.guarding
             and not tick.target.invulnerable
         ):

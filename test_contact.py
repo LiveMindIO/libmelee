@@ -83,6 +83,39 @@ class ContactTrackerTests(unittest.TestCase):
             self.assertEqual(observed[tick].hit_count, 1)
         self.assertTrue(observed[707].finished)
 
+    def test_replay_guard_counters_do_not_mask_shield_contact(self):
+        path = Path(__file__).parent / "test_artifacts/test_game_2.slp"
+        console = Console(is_dolphin=False, allow_old_version=True, path=str(path))
+        self.assertTrue(console.connect())
+        observed = {}
+        tracker = None
+        while (game := console.step()) is not None:
+            if game.frame == 1094:
+                tracker = ContactTracker(
+                    CharacterState(game, 3, frame_data=self.data),
+                    AttackType.FAIR,
+                    match_id=2,
+                    target_port=2,
+                    max_ticks=30,
+                )
+            if tracker is None:
+                continue
+            state = CharacterState(game, 3, frame_data=self.data)
+            result = tracker.observe(state, match_id=2, target_port=2)
+            observed[int(game.frame)] = (game.players[2].action_frame, result)
+            if game.frame == 1104:
+                break
+        self.assertEqual(observed[1098][0], -1)
+        self.assertIs(observed[1098][1].outcome, ContactOutcome.PENDING)
+        counter, shield = observed[1099]
+        self.assertEqual(counter, 0)
+        self.assertIs(shield.outcome, ContactOutcome.PROBABLE_SHIELD)
+        self.assertEqual((shield.evidence.game_frame, shield.evidence.action_frame), (1099, 4))
+        self.assertTrue(shield.evidence.shield_stun and shield.evidence.paired_hitlag_onset)
+        self.assertFalse(shield.evidence.target_defender or shield.evidence.powershield)
+        self.assertEqual(shield.hit_count, 0)
+        self.assertIs(observed[1104][1], shield)
+
     def test_attempt_identity_frozen_hitlag_and_distinct_multihit_edges(self):
         tracker = self.started()
         hit = self.observe(tracker, 102, self.strike, self.victim)
@@ -124,6 +157,9 @@ class ContactTrackerTests(unittest.TestCase):
                 result = self.observe(tracker, 102, self.strike, shield)
                 self.assertIs(result.outcome, expected)
                 self.assertEqual(result.hit_count, 0)
+                self.assertEqual(result.evidence.powershield, power)
+                if power:
+                    self.assertFalse(result.evidence.shield_stun)
 
     def test_whiff_requires_recognized_opener_and_contiguous_return_to_neutral(self):
         tracker = self.started()
@@ -169,6 +205,9 @@ class ContactTrackerTests(unittest.TestCase):
             (self.opener, self.victim),
             (self.strike, self.target),
             (self.opener, replace(self.target, percent=20)),
+            (self.opener, replace(self.target, last_hit_by_port=3)),
+            (replace(self.strike, last_hit_by_port=2), self.victim),
+            (self.strike, replace(self.target, action=Action.SHIELD_STUN, is_in_hitlag=True, last_hit_by_port=3)),
             (self.opener, replace(self.target, percent=10)),
             (self.opener, replace(self.target, action=Action.DAMAGE_FLY_TOP)),
             (self.strike, replace(self.victim, last_hit_by_port=3)),

@@ -67,6 +67,9 @@ Retire the tracker on completion, cancellation, recovery or a new request.
   conflicting shield, vulnerability or source evidence. The last hitter can
   persist between attacks. Shield stun or a powershield in guard with paired
   hitlag and no damage or defender flag supports probable shield contact.
+  The two signals are separate: a powershield flag alone can occur without
+  contact. Guard counters on the target can be nonpositive (Slippi 2.0.1,
+  `test_game_2.slp`, ticks 1098–1099); they are not used for attack timing.
   Additional ports, followers or items on either adjacent snapshot prevent
   direct attribution, even if unrelated. Hidden sources may still be missed.
 * `outcome` tracks the latest evidence. `hit_count` counts distinct probable
