@@ -1,13 +1,25 @@
 # libmelee
-This is a fork of [libmelee](https://github.com/altf4/libmelee) geared toward machine learning.
+This is a fork of libmelee with a high level API added for hand (or llm) written bots. The code changes are largely vibecoded garbage.
 
 ## Differences from upstream
 
-* Gamestates match raw values from slp files, allowing faster tools such as [peppi](https://github.com/hohav/peppi) to be used to process replays for imitation learning without risking mismatch between replay data and live data. Upstream on the other hand preprocesses some values to make them more legible, e.g. sets intangibility for ledge grabbing.
-* A separate process is used to keep the enet connection to dolphin alive. Otherwise, it will time out after one minute of inactivity.
-* Sets up gecko codes for exi-inputs/fast-forward mode, which allows the game to run much faster than normal. These codes internally disable melee's rendering in the same way that is used to fast-forward a replay during playback. A custom dolphin build is required for this (see below).
-* Fixes input stick and analog trigger values to match what the game outputs. This makes imitation-trained bots behave correctly. See this [commit](https://github.com/vladfi1/libmelee/commit/06d5709fae0c5111932408f54ae88f386502e3f2) for details.
-* Various other miscellaneous improvements, such as being able to control dolphin's debug logging, interfacing with [mainline slippi-dolphin](https://github.com/project-slippi/dolphin), setting infinite time mode, and playing as Sheik.
+This fork adds four main features to [vladfi1/libmelee](https://github.com/vladfi1/libmelee):
+
+* **[High-level bot API](#simple-controls).** Subclass `melee.bot.BaseBot` to
+  choose a character, ban and pick stages, and make decisions each frame.
+  `CharacterState` tells you which moves are available, and `SimpleControls`
+  translates attacks, shields, and dodges into controller inputs.
+* **[Expanded enums](melee/enums.py).** `Action` adds states for Kirby's copied
+  abilities and character-specific aliases such as `Action.FOX_SPECIAL_LW_START`.
+  Melee reuses action IDs across fighters, so check the character alongside the action.
+* **[Input montages](#input-montages).** `InputMontage` coordinates inputs across
+  frames. Use built-in techniques like wavedashes, ledgedashes, and multishines,
+  or chain your own sequences with `add_branch()` to pick a follow-up based on
+  the current game state.
+* **[Strategies](#strategies-and-listeners).** Group decisions like approaching,
+  attacking, or recovering into separate `Strategy` instances. Each keeps its
+  own state and active montage across frames, and returns `Continue` or
+  `Exit(reason)` to tell the bot when to switch tactics.
 
 ## Installing Libmelee
 This fork is now the source for the `melee` package on pypi, starting with version `0.45.0`, and so can be installed with
