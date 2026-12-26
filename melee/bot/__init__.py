@@ -7,6 +7,7 @@ against.
 """
 
 from melee.bot.anonymous_input_montage import AnonymousInputMontage
+from melee.bot.attack_preview import AttackPreview, PhasePreview, preview_attack
 from melee.bot.attack_variants import AttackVariants, resolve_attack_variants
 from melee.bot.base_bot import BaseBot
 from melee.bot.character_state import (
@@ -117,6 +118,7 @@ __all__ = [
     "AnonymousInputMontage",
     "AttackFrameData",
     "AttackMontage",
+    "AttackPreview",
     "AttackType",
     "AttackVariants",
     "BaseBot",
@@ -167,12 +169,14 @@ __all__ = [
     "OtherPlayer",
     "OtherPlayerRelation",
     "PerfectPivotMontage",
+    "PhasePreview",
     "PlatformDropFastFallMontage",
     "PlayerMatchRecord",
     "PreTickResult",
     "QuickAttackDirection",
     "QuickAttackMontage",
     "SDIMontage",
+    "SWDType",
     "SamusChargeShotMontage",
     "SheikNeedleStormMontage",
     "ShieldBreakerMontage",
@@ -185,7 +189,6 @@ __all__ = [
     "StickReferenceAxis",
     "Strategy",
     "SuperWavedashMontage",
-    "SWDType",
     "SwordDanceMontage",
     "WavedashDirection",
     "WavedashMontage",
@@ -214,6 +217,7 @@ __all__ = [
     "is_shielding",
     "is_taunting",
     "neutral_b_is_chargeable",
+    "preview_attack",
     "resolve_attack_variants",
     "stick_coordinates",
     "z_air_is_supported",

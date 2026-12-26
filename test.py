@@ -17,6 +17,7 @@ import numpy as np
 from typing_extensions import get_overloads
 
 import melee
+from test_attack_preview import AttackPreviewTests as AttackPreviewTests
 from test_attack_variants import AttackVariantTests as AttackVariantTests
 from test_contact import ContactTrackerTests as ContactTrackerTests
 from test_framedata_resolution import FramedataResolutionTests as FramedataResolutionTests

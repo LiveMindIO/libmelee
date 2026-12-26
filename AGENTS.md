@@ -314,6 +314,11 @@ uv pip install --python .venv/bin/python .
   remains unresolved because legacy recognition disagrees with its motion IDs.
   Never use a legacy hold's representative action as a preview.
 
+- `preview_attack` projects only those starts, from current motion through
+  public frame 1 onward. Keep CSV estimates separate from each catalog phase.
+  Missing movement can leave contact unknown even with static reach. See
+  [pre-input limits](docs/attack-contact.md#before-input).
+
 - Shared `FrameData` reads must not insert missing defaultdict keys.
   `predict_contact` reports unknown movement/geometry; legacy `in_range`
   skips missing samples and zero is ambiguous. See [prediction limits](docs/hitbox-phases.md#prediction-limitations).

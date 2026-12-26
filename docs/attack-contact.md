@@ -1,28 +1,34 @@
 # Choosing and observing one attack
 
-`resolve_attack_variants`, `ContactTracker` and `ContactOutcome` are exported
+`resolve_attack_variants`, `preview_attack`, `ContactTracker` and `ContactOutcome` are exported
 from `melee.bot`. They read snapshots. They never apply input, change montage
 success or select tactics.
 
 ## Before input
 
-Use the current `CharacterState` with shared `FrameData`. For example, given a
-separately researched grounded jab route:
+Use the current `CharacterState` with shared `FrameData`. After checking
+targetability and recovery safety, a grounded bot could prefer a reviewed
+down-tilt tipper and fall back to a separately supported jab:
 
 ```python
-choice = resolve_attack_variants(attacker, AttackType.JAB)
-if not choice.start_actions or not route_supports(choice.character, choice.start_actions, target):
+for move in (AttackType.DTILT, AttackType.JAB):
+    starts = preview_attack(attacker, move, target_port=target.port)
+    if len(starts) == 1 and any(
+        p.contact.outcome == "estimated_contact"
+        and (move is AttackType.JAB or p.phase.spot == "sweet")
+        for p in starts[0].phases
+    ):
+        break
+else:
     return reset_spacing()
-tracker = ContactTracker(attacker, choice.attack_type, match_id=match_number,
+tracker = ContactTracker(attacker, move, match_id=match_number,
                          target_port=target.port, max_ticks=attempt_budget)
 if tracker.result.finished:
     return reset_spacing()
 # Retain the tracker alongside the one owner of this attack request.
 ```
 
-`route_supports` is bot policy: check targetability, current spacing, safety
-and evidence for the exact character and candidates. Fall back when those
-checks are unavailable. `eligible` uses move-specific start gating and vetoes
+`resolve_attack_variants` supplies the candidate identities. `eligible` uses move-specific start gating and vetoes
 observed hitlag. It cannot see every engine input gate. `horizontal_axis`
 describes absolute input intent for horizontal moves, not the resulting facing.
 `family_actions` includes recognition states such as landings, later jabs and
@@ -34,6 +40,31 @@ one; Fox uses 353/354 to start, with 356/357 appearing later. Unsupported
 starts (including Kirby dash attack) and ineligible inputs yield empty
 `start_actions`. A known identity supplies no timing, reach or interruptibility
 guarantee. See [frame and pose limits](hitbox-phases.md#frame-origins).
+
+`preview_attack` returns one `AttackPreview` per supported start in action-ID
+order. Supply another port from 1–4. A missing target or no starts returns `()`.
+Each preview keeps its exact action even when all data is absent.
+
+- `timing` reports sample bounds, gaps and IASA provenance. Only a recorded
+  flag supplies `recorded_iasa_frame`. Neither it nor the last sample proves
+  recovery time. `csv_contact` uses the historical slots without target flags.
+- `phases` holds one `PhasePreview` per physical phase. Its `phase` contains
+  inclusive public frames, optional `spot` and `label`, poses and combat flags.
+  Compare `phase.spot` with `"sweet"` or `"sour"` only for reviewed variants.
+  An empty tuple means no catalog evidence. A missing label leaves the phase
+  usable. Never transfer a CSV prediction to a specific hitbox.
+- `forward_reach` and `backward_reach` measure static pose extents in the
+  assumed facing, excluding travel and defender size. Incomplete poses leave
+  reach unknown. Each `contact` uses `FrameData.predict_contact` with the
+  exact hitbox and phase. Missing movement, including public frame 1, can
+  leave contact unknown even with recorded poses. Missing samples stay absent.
+- The projection starts immediately from current motion, sampling from
+  public frame 1 on a private copy. `facing_right` assumes the requested
+  direction for absolute horizontal normals and current facing otherwise.
+  It uses unit animation speed and a stationary defender. Input delay, charge,
+  blending, hitlag, competing hitboxes and future movement can change the result.
+  A returned frame is an animation key. Use live state for elapsed ticks and
+  actionability. See [prediction limits](hitbox-phases.md#prediction-limitations).
 
 ## After input
 
