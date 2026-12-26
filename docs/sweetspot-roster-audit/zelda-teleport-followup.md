@@ -1,6 +1,6 @@
 # Zelda teleport: static windows versus runtime entry
 
-**Runtime follow-up:** [Two fresh airborne traces](collision-witnesses.md)
+**Runtime follow-up:** [Three fresh airborne traces](collision-witnesses.md)
 now show creation and clear before the first collision pass in 354.
 The investigation below predates those traces. Carried re-entry remains open.
 

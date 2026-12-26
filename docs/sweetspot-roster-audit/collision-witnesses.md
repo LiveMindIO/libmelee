@@ -45,6 +45,17 @@ including the 28 repeated slot observations. Compare world X/Y minus root
 X/Y and the recorded Z on this plane. This is not a general error bound
 for the single-sphere `in_range` model, blended poses or moving defenders.
 
+### First contact on the replacement tick
+
+Two more runs reached collision on tick 234, counter 14, with all four
+slots live. Neither had hit previously. In `link-a`, ID 1 intersected
+hurt slot 0 and gave **5 damage, 4 hitlag**. In `link-id3-b`, ID 3
+intersected hurt slot 10 and gave **15 damage, 8 hitlag**. In each run
+the unforced intersection and processing calls both returned 1, pending
+damage matched the selected slot, and the late callback showed the new
+percent and both fighters' hitlag. Counter 15 arrived on ticks 238 and
+242 respectively. The targets differed; this is not a priority test.
+
 ## Airborne Farore's Wind (19:352→353→354)
 
 Both runs showed a startup capsule at 10–11 in 352. The
@@ -67,7 +78,17 @@ all of the following happened on **one tick**: 293 distant, 213 near.
 3. On the near pass Zelda was at (−42.0575, 35.7451) and airborne Link at
    (−40, 32.1701). No reappearance intersection was tested or damage
    accepted. Proximity is not proof of hurtbox overlap. No capsule
-   appeared through counter 8 near or 11 distant.
+appeared through counter 8 near or 11 distant.
+
+In a third run (`zelda-c`) Link jumped two ticks earlier than in `nearZ1`.
+At collision on tick 213, the disabled slot's retained local offset and
+bone matrix projected to (−38.83067, 42.06579, −0.09636). A vulnerable
+endpoint of Link's hurt slot 0 was **3.04791** units away, inside the
+**7.812** radius. This comparison uses only clean joint matrices. It
+checks placement, not live contact: the slot was disabled before
+positioning. No intersection test or damage followed; Link's late
+percent and hitlag were zero. The same probes recorded 22 negative
+tests during startup. Carried re-entry was not observed.
 
 The [static 4% sample at key 1](zelda-teleport-followup.md) remains valid
 script evidence. The historical CSV starts at 2. Neither reports the
@@ -114,13 +135,26 @@ records, not ROM bytes or emulator state. No game or network is needed.
 | distant1 | 150 up+B, 153 N | 230 X, 239 up+B, 242 N |
 | nearL1 | 150 right, 171 N, 220 up+B, 223 N | 188 left, 213 N |
 | nearZ1 | 204 X, 212 N | 150 X, 159 up+B, 162 N, 188 stick (0.03125, 0.5), 197 N |
+| link-a | 150 right, 166 left, 172 N, 220 up+B, 223 N | 198 left, 223 N |
+| link-id3-b | 150 right, 166 N, 220 up+B, 223 N | 203 left, 228 N |
+| zelda-c | 202 X, 210 N | 150 X, 159 up+B, 162 N, 188 stick (0.05625, 0.5), 197 N |
 
 Given the original private logs, run
 `python scripts/extract-collision-witnesses.py "$TRACE_DIR" | cmp - test_artifacts/collision_passes.jsonl`.
-The reducer reads existing logs, not a live emulator. Source SHA-256:
+For the [controlled fixture](../../test_artifacts/controlled_passes.jsonl), run
+`python scripts/extract-collision-witnesses.py --controlled "$TRACE_DIR/controlled" | cmp - test_artifacts/controlled_passes.jsonl`.
+The reducer retains successful or forced tests, any reappearance tests,
+and selected adjacent passes. The original three controlled runs logged
+301, 335 and 22 capsule tests respectively, all unforced. Repeats of
+`link-a` and `zelda-c` reproduced the same numerical observations.
+The reducer reads existing logs, not a live emulator. SHA-256:
 
 | JSONL | SHA-256 |
 | --- | --- |
 | distant1 | `a211324dcc226455646dcff261205989471939840ea0f99987ebd2c57b88545a` |
 | nearL1 | `5e543cd14062d242486f7f8920d45ab5465a1373fdd6b68ebb2e7e4186f739e7` |
 | nearZ1 | `06e8877f318de084af8973a36844458833a59df7259bee053b568d289cb07408` |
+| link-a | `9095c578a19374fab1c794f115c122c159e7715cbcfcc324f124650096b04d22` |
+| link-id3-b | `8aa181c05428eedade6fce7ba69d30b8abb0260f333117d21b8a42eb0b4e8ee9` |
+| zelda-c | `2e7091b6b819ea4424b920cbfc0be5160e9bc278b999a2acd7b59aee1191f8b9` |
+| controlled_passes | `6f484c4ad75ead6c61bdb6b50a519756afd4c7a3103c5071405246ce5792e5ee` |

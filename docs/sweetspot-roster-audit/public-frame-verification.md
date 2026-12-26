@@ -2,9 +2,10 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `4c040a37445c3b3a37e49e81f9447a1a2bd5b2db`. The checks below verify
+at `683f8d335c201231c51fc1d0686bfb26bada7118`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
-cover two specific entry paths, not roster-wide live timing.
+and [entry traces](normal-frame-origins.md#collision-witnesses) cover
+specific paths, not roster-wide live timing.
 
 ## Verified
 
@@ -13,21 +14,41 @@ cover two specific entry paths, not roster-wide live timing.
   SHA-256 `ad1c7a27d10da8c0ad0b4fd3d558ba104dabca634e5353077d84a8fb998a6940`.
   This covers 790 catalog actions and the same nine explicit pose failures.
 - Compared all 3,916 public phases, 17,330 pose samples and 620 source-key
-  label signatures with the packaged JSON and CSV. **41** pairs change
-  coordinates: [Marth jab 2](timing-conflicts.md), [16 follow-ups each
-  for Marth and Roy](branch-frame-origins.md) and [eight grabs and jabs](branch-frame-origins.md#grabs-and-follow-up-jabs).
-  These cover 250 phases and 777 poses. All four dance openers stay at 6–8.
+  label signatures with the packaged JSON and CSV. **102** pairs change
+  coordinates: [24 jabs and 44 grabs](normal-frame-origins.md),
+  [16 follow-ups each for Marth and Roy](branch-frame-origins.md) and
+  [two grounded side-B activations](branch-frame-origins.md#grounded-side-b-activation).
+  These cover 406 phases and 1,174 poses. All four dance openers stay at 6–8.
   Tests derive expected shifts independently of `actiondata.csv` and the runtime map.
 - Checked all 64,717 historical CSV rows across 1,592 pairs. Parsed rows use
   the last observation at a duplicate key (49 repeats, six changed values).
-  All 41 shifted pairs lack parsed frame 1. A range or contact query cannot
+  All 102 shifted pairs lack parsed frame 1. A range or contact query cannot
   restore the lost movement. The [recorder and IASA limits](branch-frame-origins.md#limits-of-the-first-row-and-iasa)
   apply even when active poses match.
-- Checked both edges, gaps and recorded adjacent inactive samples for 53
-  actions. Synthetic Console counters exercise the conversion, including
+- Checked both edges, gaps and recorded adjacent inactive samples for **620**
+  distinct pairs: 581 normals and grabs, 36 dance actions, two activations
+  and grounded Spin Attack. This count is unrelated to the 620 labels.
+  For normals, compare individual slot activity as well as the union of
+  active keys. Matching slot occupancy does not prove a CSV geometry slot
+  and a catalog ID describe the same bone. Synthetic Console counters
+  exercise the conversion, including
   nested Nana. Prediction places the defender at the selected first or last
   pose one tick ahead. It checks the returned **key**. Movement over missing
   samples, native entry, live geometry, priority and contact need separate evidence.
+
+### Checks against earlier wheels
+
+At `4c040a3` the new 581-pair test failed on exactly 63 pairs:
+19 follow-up jabs, 40 grabs and the four Peach/Zelda grabs with incorrect
+Console flags. At `c443e6b` it passed. The paired and disc-free reports
+changed only 59 packaged entries and added 47 Console supplements. The
+four grab overrides do **not** change packaged keys.
+
+`c443e6b` still failed the two 350 projections in each of the catalog,
+CSV and boundary checks and the live Falcon entry regression. `683f8d3`
+passes those checks. Both reports changed only `2:350` and `25:350` and
+added the same two Console supplements. Neither update changed the replay
+sections. Source and installed-wheel reports match byte-for-byte.
 
 ## Grab and jab checks
 
@@ -51,7 +72,7 @@ that key absent.
 
 ### Grab to pull
 
-Compared with `1f38bea`, the paired and disc-free reports each add just
+At `4c040a3`, compared with `1f38bea`, the paired and disc-free reports each add just
 `3:213`, `3:215`, `18:213` and `18:215` to `console_supplements`. All
 1,592 packaged pairs and the 41 projections are unchanged. The paired
 report from source matches the one from the installed wheel byte-for-byte.
@@ -70,7 +91,8 @@ samples in `test_game_1.slp` matched. Exactly four of 7,678 changed in
 | 2817–2819 | Marth 214→215→216 | 9→10→0 | 10→10→1 | 10→11→1 |
 
 The [pinned callbacks and motion table](../hitbox-phases.md#grab-to-pull)
-carry grab time into pull. Wait starts at zero. Keep Samus `13:213=False`,
+carry ordinary grab time into pull. Wait starts at zero on these paths.
+Keep Samus `13:213=False`,
 the only explicit pull entry. Neither fixture covers Yoshi's standing
 remap, item-dependent tether pulls or another fighter's pull origin.
 
@@ -91,7 +113,73 @@ immediately. These controls do not establish the order of every collision pass.
 | Link `6:356` | Create IDs 0–3 at 8. Relative wait 6 at DAT `0x3a34` recreates only 0–2 at 14. Absolute 42 clears all. Keep 8–13/14–41 and ID 3 continuously 8–41; do not substitute external 15/16. |
 | Zelda `19:354` | Create at time 0/local 1, clear at 2. CSV starts at 2. [Travel and reappearance](zelda-teleport-followup.md) use different entries; the first sample is not evidence of a live hit. |
 
+### Timing does not verify direction
+
+Ganondorf `25:350` has [opposite-facing recorded geometry](branch-frame-origins.md#grounded-side-b-activation).
+With a right-facing, stationary attacker at the origin on public 3 and a
+grounded Fox at X=12, unfiltered `in_range` returns 0, while `hitbox_id=0`
+returns 4. The boundary test places the target on each dataset's own side.
+It verifies the returned **frame**, not equivalent reach. Preserve the
+historical samples; track geometry separately under [#63](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/63).
+
 ## Timing still unresolved
+
+### Landing attack clocks
+
+The [common loader](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_LandingAir.c#L17-L69)
+selects 70–74 when the aerial's landing-lag flag is set. It applies
+L-cancel reduction before choosing the rate. Game & Watch's
+[350–352](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftGameWatch/ftGw_AttackAir.c#L554-L660)
+call the lower-level loader directly, bypassing that reduction. Up uses
+back-air lag. Motion starts at 0, speed 1, **then** rate changes to
+`(animation_end + 0.1) / lag`. Relative wait `N` initially leaves `N−1`;
+later dispatches subtract the actual rate. A frame key need not correspond
+to one collision pass.
+
+| Landing | DAT | Relative wait | Active CSV keys | Active catalog keys | First two CSV keys |
+| --- | ---: | ---: | --- | --- | --- |
+| Kirby `4:74` | 77 | 3 | 1 | 1–2 | 1, 3 |
+| Pikachu `12:72` | 75 | 2 | 1 | 1 | 1, 2 |
+| Pikachu `12:74` | 77 | 2 | 1–2 | 1 | 1, 2 |
+| Game & Watch `24:351` | 75 | 2 | 1 | 1 | 1, 3 |
+
+All four create fighter slots at script time 0. Console already adds
+one; keep both datasets unchanged. Missing key 2 is not an inactive
+sample. Pikachu's down-air key 2 has CSV activity but no pose. None has
+a CSV projectile marker. Game & Watch's two 3% slots do not establish
+article damage. For each landing path, capture lag, rate and actual
+collision passes before interpreting duration. Neither Game & Watch
+350/352 nor Peach `9:71` has packaged observations. The former have no
+Console metadata; the latter has a conflicting `False` flag. The 16
+raw-zero landing entries across seven replay contexts cover none of them.
+
+### Tether aerials
+
+[AirCatch](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_AirCatch.c#L85-L255)
+enters at zero without another advance. A later callback creates and
+positions the tether; creation failure and terrain can interrupt it.
+Console already adds one. The catalog explicitly failed on bone 139
+for all three. Historical recorded slots are **not verified public bounds**:
+
+| Motion | DAT create → clear | CSV fighter slots | CSV projectile marker |
+| --- | --- | --- | --- |
+| Link `6:360` | 10 → 18 | 10–17 | 5 |
+| Young Link `20:360` | 10 → 18 | 10–14 | 5 |
+| Samus `13:357` | 9 → 28 | 9–27 | none |
+
+No blanket shift explains Young Link's shorter window. Verify fighter
+and article state separately before projecting CSV keys. Do not synthesize
+phases, promote the projectile marker to a fighter hit, or infer the origin
+of a ground grab or tether pull from these actions.
+
+### Remaining inventory
+
+The other 170 catalog pairs outside the 620-pair boundary fixture
+include the four landing cases above, re-entry, looping and rate-dependent
+actions. Of these, 42 have different CSV and catalog activity sets.
+Equality on the other 128 is not identity-clock evidence.
+
+Across **all 790** catalog pairs:
 
 | Console origin entry | Same CSV/catalog activity keys | Different activity keys |
 | --- | ---: | ---: |
@@ -103,9 +191,10 @@ These counts inventory evidence, not conversions. Equal activity keys are
 insufficient: both sources can share a raw origin. Different activity keys
 can reflect missing samples, conditional ownership or runtime behavior
 rather than a uniform offset. The 21 CSV pairs missing Console metadata
-**include** the 13 catalog pairs. Of the 134 `True` catalog entries, 41 are
-projected and 93 retain their keys. Among the latter, three have generator
-adjustments. Do not apply another offset based on this partition.
+**include** the 13 catalog pairs. Of the 134 `True` catalog entries, 100 are
+projected and 34 retain their keys. Among the latter, three have generator
+adjustments. The other two projections lack metadata. Do not apply another
+offset based on this partition.
 
 The generator adds one for `9:45,212,214`, `12:354,357`, `19:212,214,342`
 and subtracts one for `13:66`, `16:48,342`. Of 1,592 pairs, only Yoshi
@@ -118,9 +207,10 @@ These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
 entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
-outside `actiondata.csv`. The 19 Console supplements also include four
-pull continuations and DK 227, which shares DK 224's clock but is absent
-from the fixture. Twelve public zeros remain: eight action-91 wraps
+outside `actiondata.csv`. The 68 Console supplements include those 14,
+47 pull continuations, four grab overrides, two grounded side-B activations
+and DK 227, which shares DK 224's clock but is absent from the fixture.
+Twelve public zeros remain: eight action-91 wraps
 across DK and Marth, and four fractional throw entries (`18:219,221`,
 `3:239,241`). Both fixtures contain negative counters outside the catalog.
 Neither records nonpositive public counters on observed catalog actions.
@@ -173,8 +263,8 @@ or eligible activity after generator offsets (except explicit pose failures).
 Reference SHA-256, using the commands and replay order above:
 
 - `disc-report.json`: `16dcdf471d2cb802f92f26fc83506016a8ada8bc8515443e042ba7d57dd404b8`
-- `origins.json`: `b18c793a038aa13dbf648feefce6dcefb294fcef51cf8f2988211c41a250aa77`
-- `origins.json` without `--disc-report`: `6c2225648be54b1b3343aa9aeba90a5b7bbce4a0ca5c86b319a5bdb49adbe445`
+- `origins.json`: `d572885bdb731bbe5eea903f2a4cb845e179f85355978631c9a9897c3b2a0bd4`
+- `origins.json` without `--disc-report`: `cefe9240ed49280bb3f1c6c7d1b656ebf39de461c54af1ef020c1aa71dbcef53`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.

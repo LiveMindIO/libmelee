@@ -1,6 +1,7 @@
 """Offline checks against observed NTSC-U 1.02 collision passes, not post-frame packets."""
 
 import json
+import math
 import unittest
 from collections import Counter
 from pathlib import Path
@@ -16,11 +17,17 @@ class CollisionWitnessTests(unittest.TestCase):
         path = Path(__file__).with_name("test_artifacts") / "collision_passes.jsonl"
         with path.open(encoding="utf-8") as source:
             cls.rows = [json.loads(line) for line in source]
+        with path.with_name("entry_passes.jsonl").open(encoding="utf-8") as source:
+            cls.entries = [json.loads(line) for line in source]
+        with path.with_name("aerial_passes.jsonl").open(encoding="utf-8") as source:
+            cls.entries.extend(json.loads(line) for line in source)
+        with path.with_name("controlled_passes.jsonl").open(encoding="utf-8") as source:
+            cls.entries.extend(json.loads(line) for line in source)
 
-    def passes(self, run, fighter, action, first_tick, frames):
+    def passes(self, run, fighter, action, first_tick, frames, *, shift=0):
         rows = [
             r
-            for r in self.rows
+            for r in (*self.rows, *self.entries)
             if r["run"] == run and r["event"] == "collision" and (r["kind"], r["motion"]) == (fighter, action)
         ]
         self.assertEqual([r["tick"] for r in rows], list(range(first_tick, first_tick + len(frames))))
@@ -32,7 +39,7 @@ class CollisionWitnessTests(unittest.TestCase):
             self.assertEqual(row["script"], row["anim"])
             player.action_frame = int(row["anim"])
             console._Console__fixframeindexing(state)
-            self.assertEqual(player.action_frame, row["anim"])
+            self.assertEqual(player.action_frame, row["anim"] + shift)
         return rows
 
     def test_link_spin_replaces_three_capsules_at_14_even_after_hitlag(self):
@@ -101,6 +108,39 @@ class CollisionWitnessTests(unittest.TestCase):
         self.assertEqual((target["motion"], target["percent"], target["pending"]), (29, 0, 15))
         self.assertEqual((late["tick"], late["kind"], late["motion"], late["percent"]), (230, 19, 86, 15))
 
+    def test_first_contact_at_14_distinguishes_replaced_and_persistent_slots(self):
+        for run, slot, hurt, damage, lag in (("link-a", 1, 0, 5, 4), ("link-id3-b", 3, 10, 15, 8)):
+            with self.subTest(run=run):
+                passes = self.passes(run, 6, 356, 233, [13, *([14] * lag), 15])
+                self.assertEqual([r["lag"] for r in passes], [0, 0, *range(lag - 1, -1, -1)])
+                self.assertEqual([h[2] for h in passes[0]["hits"]], [15] * 4)
+                self.assertEqual([h[2] for h in passes[1]["hits"]], [5, 5, 5, 15])
+                self.assertEqual(passes[1]["hits"][slot][3], damage)
+                events = [
+                    r
+                    for r in self.entries
+                    if r["run"] == run
+                    and (
+                        r["event"] in {"test_result", "process_result", "damage"}
+                        or (r["tick"] == 234 and r["event"] == "late")
+                    )
+                ]
+                self.assertEqual(
+                    [r["event"] for r in events], ["test_result", "process_result", "damage", "late", "late"]
+                )
+                self.assertEqual({r["tick"] for r in events}, {234})
+                seq = [passes[1]["seq"], *(r["seq"] for r in events), passes[2]["seq"]]
+                self.assertEqual(seq, sorted(set(seq)))
+                hit, process, apply, attacker, target = events
+                for r in (hit, process):
+                    self.assertEqual((r["kind"], r["motion"], r["anim"], r["result"]), (6, 356, 14, 1))
+                    self.assertEqual((r["id"], r["target"], r["hurt_id"]), (slot, 2, hurt))
+                self.assertEqual((hit["forced"], hit["hurt_state"]), (0, 0))
+                self.assertEqual(process["opponent"]["pending"], damage)
+                self.assertEqual((apply["kind"], apply["percent"], apply["pending"]), (19, 0, damage))
+                self.assertEqual((attacker["kind"], attacker["lag"]), (6, lag))
+                self.assertEqual((target["kind"], target["percent"], target["lag"]), (19, damage, lag))
+
     def test_stationary_sphere_estimate_is_not_a_hit_confirm(self):
         rows = [r for r in self.rows if r["run"] == "nearL1" and r["event"] == "collision"]
         before, active = rows[6:8]
@@ -163,3 +203,171 @@ class CollisionWitnessTests(unittest.TestCase):
         (phase,) = group.phases
         self.assertEqual((group.hitbox_id, phase.start_frame, phase.end_frame, phase.combat.damage), (0, 1, 1, 4))
         self.assertEqual(get_framedata(19, 354).segments[0].start_frame, 2)
+
+    def test_zelda_close_target_overlaps_only_a_disabled_slot_projection(self):
+        rows = [r for r in self.entries if r["run"] == "zelda-c"]
+        self.assertFalse(any(r["event"] in {"carried", "test_result", "process_result", "damage"} for r in rows))
+        tick = [r for r in rows if r["tick"] == 213]
+        self.assertEqual(
+            [r["event"] for r in tick],
+            [
+                "reappear",
+                "dispatch",
+                "create",
+                "relative",
+                "advance",
+                "dispatch",
+                "clear",
+                "disable",
+                "relative",
+                "position",
+                "collision",
+                "late",
+                "late",
+            ],
+        )
+        clear, collision, target = tick[6], tick[10], tick[11]
+        self.assertEqual((clear["anim"], clear["hits"]), (1, [[0, 1, 4, 4]]))
+        self.assertEqual(
+            (collision["motion"], collision["anim"], collision["hits"], collision["geom"]), (354, 1, [], [])
+        )
+        before, projected = clear["projection"], collision["projection"]
+        self.assertEqual((before["slot_state"], projected["slot_state"]), (1, 0))
+        for name in ("radius", "offset", "masks", "fighter_enabled"):
+            self.assertEqual(before[name], projected[name])
+        self.assertEqual((projected["masks"], projected["hurt_id"]), (3, 0))
+        self.assertTrue(projected["vulnerable"] and projected["fighter_enabled"])
+        distance = math.dist(projected["center"], projected["endpoint"])
+        self.assertAlmostEqual(distance, 3.04791, places=5)
+        self.assertAlmostEqual(projected["radius"], 7.812, places=5)
+        self.assertLess(distance, projected["radius"])
+        self.assertEqual((target["kind"], target["percent"], target["lag"]), (6, 0, 0))
+
+    def check_entry(self, run, fighter, action, first_tick, counters, shift, *, air=False, facing=1):
+        rows = self.passes(run, fighter, action, first_tick, counters, shift=shift)
+        poses = {
+            (p.frame, g.hitbox_id): (phase.combat.damage, p)
+            for g in get_hitbox_phases(fighter, action)
+            for phase in g.phases
+            for p in phase.frames
+        }
+        observed = {}
+        for row in rows:
+            self.assertEqual((row["speed"], row["air"]), (1, int(air)))
+            frame = int(row["anim"]) + shift
+            self.assertEqual([h[0] for h in row["hits"]], [g[0] for g in row["geom"]])
+            self.assertEqual(
+                [(h[0], h[2]) for h in row["hits"]],
+                sorted((slot, damage) for (key, slot), (damage, _) in poses.items() if key == frame),
+            )
+            for slot, _, radius, x, y, z in row["geom"]:
+                _, pose = poses[frame, slot]
+                xyz = facing * (x - row["xy"][0]), y - row["xy"][1], facing * z
+                observed[frame, slot] = xyz
+                if (fighter, action) != (13, 66):
+                    self.assert_xyz(xyz, pose)
+                self.assertAlmostEqual(radius, pose.radius, delta=0.00001)
+        self.assertEqual(observed.keys(), poses.keys())
+        if (fighter, action) == (13, 66):
+            self.check_samus_pose_discrepancy(observed, poses)
+        return rows
+
+    def assert_xyz(self, xyz, pose):
+        for actual, expected in zip(xyz, (pose.x, pose.y, pose.z), strict=True):
+            self.assertAlmostEqual(actual, expected, delta=0.0001)
+
+    def check_samus_pose_discrepancy(self, observed, poses):
+        # The extractor's -1 changes stored keys, not the animation time used for geometry.
+        recorded = {
+            frame: segment.hitboxes
+            for segment in get_framedata(13, 66).segments
+            for frame in range(segment.start_frame, segment.end_frame + 1)
+        }
+        overlaps = 0
+        for (frame, slot), xyz in observed.items():
+            sample = recorded[frame][slot]
+            self.assertTrue(sample.active)
+            self.assertAlmostEqual(xyz[0], sample.x, delta=0.0001)
+            self.assertAlmostEqual(xyz[1], sample.y, delta=0.0001)
+            _, pose = poses[frame, slot]
+            self.assertGreater(max(abs(xyz[0] - pose.x), abs(xyz[1] - pose.y), abs(xyz[2] - pose.z)), 0.01)
+            if (frame - 1, slot) in poses:
+                self.assert_xyz(xyz, poses[frame - 1, slot][1])
+                overlaps += 1
+        self.assertEqual((len(observed), overlaps), (20, 10))
+
+    def test_aerial_entry_dispatch_distinguishes_absolute_and_relative_waits(self):
+        for fighter, mode, operand, timer in ((14, "absolute", 3, 3), (13, "relative", 5, 4)):
+            entry = [r for r in self.entries if r["run"] == "air1" and r["kind"] == fighter and r["tick"] == 160]
+            self.assertEqual(
+                [(r["event"], r["anim"], r["timer"]) for r in entry],
+                [
+                    ("dispatch", 0, 0),
+                    (mode, 0, -1),
+                    ("advance", 0, timer),
+                    ("dispatch", 1, timer),
+                    ("collision", 1, timer - 1),
+                ],
+            )
+            self.assertEqual(entry[1]["wait"], operand)
+        yoshi = self.check_entry("air1", 14, 65, 160, range(1, 39), 0, air=True)
+        self.assertEqual(
+            [(r["anim"], [h[2] for h in r["hits"]]) for r in yoshi if r["hits"]],
+            [(n, [14 if n < 7 else 10] * 3) for n in range(3, 34)],
+        )
+        samus = self.check_entry("air1", 13, 66, 160, range(1, 39), 0, air=True, facing=-1)
+        self.assertEqual([r["anim"] for r in samus if r["hits"]], [4, 5, 11, 12, 18, 19, 25, 26, 30, 31])
+
+    def test_peach_and_zelda_grabs_start_at_zero_without_another_packaged_shift(self):
+        for fighter in (9, 19):
+            for action, start, length in ((212, 151, 18), (214, 199, 20)):
+                with self.subTest(fighter=fighter, action=action):
+                    rows = self.check_entry(
+                        "grab1", fighter, action, start, range(length), 1, facing=-1 if fighter == 19 else 1
+                    )
+                    self.assertEqual([r["anim"] for r in rows if r["hits"]], [6, 7] if fighter == 9 else [11, 12])
+
+    def test_peach_jabs_share_creation_counters_not_entry_counters(self):
+        first = self.check_entry("jab1", 9, 44, 151, range(1, 10), 0)
+        second = self.check_entry("jab1", 9, 45, 160, range(18), 1)
+        for rows in (first, second):
+            self.assertEqual([r["anim"] for r in rows if r["hits"]], [2, 3])
+
+    def test_grounded_boost_detection_precedes_fresh_entry_and_damage(self):
+        rows = [r for r in self.entries if r["run"] == "boost2"]
+        detectors = [r for r in rows if r["event"] == "collision" and r["motion"] == 349]
+        self.assertEqual([r["anim"] for r in detectors], list(range(1, 35)))
+        self.assertEqual([r["anim"] for r in detectors if r["hits"]], list(range(15, 35)))
+        transition = [r for r in rows if r["tick"] == 256]
+        self.assertEqual(
+            [r["event"] for r in transition],
+            [
+                "collision",
+                "test_result",
+                "test_result",
+                "test_result",
+                "detect",
+                "motion",
+                "update_cmd",
+                "absolute",
+                "late",
+            ],
+        )
+        self.assertEqual(transition[5]["next"], 350)
+        self.assertEqual(
+            [(r["motion"], r["anim"], r["timer"]) for r in transition[6:]], [(350, 0, t) for t in (0, -1, 3)]
+        )
+        self.assertEqual(transition[-1]["hits"], [])
+        self.assertEqual([(r["anim"], r["wait"]) for r in rows if r["event"] == "absolute"], [(0, 3), (3, 8)])
+        self.assertEqual(
+            [(r["tick"], r["id"], r["hurt_id"], r["forced"], r["result"]) for r in rows if r["event"] == "test_result"],
+            [(256, 0, 11, 0, 1), (256, 1, 0, 0, 1), (256, 2, 1, 0, 1), (259, 0, 0, 0, 1)],
+        )
+        (hit,) = [r for r in rows if r["event"] == "process_result"]
+        self.assertEqual((hit["tick"], hit["id"], hit["hurt_id"], hit["result"]), (259, 0, 0, 1))
+        self.assertEqual((hit["opponent"]["percent"], hit["opponent"]["pending"]), (0, 7))
+        (target,) = [r for r in rows if r["event"] == "late" and r["kind"] == 19]
+        self.assertEqual((target["tick"], target["percent"]), (259, 7))
+        passes = self.check_entry("boost2", 2, 350, 257, [1, 2, *([3] * 5), *range(4, 19)], 1)
+        self.assertEqual([r["tick"] for r in passes if r["hits"]], list(range(259, 268)))
+        self.assertEqual([r["lag"] for r in passes if r["anim"] == 3], [0, 4, 3, 2, 1])
