@@ -1089,6 +1089,20 @@ class PostFrameParsingTests(unittest.TestCase):
                         console._Console__fixframeindexing(state)
                         self.assertEqual(player.action_frame, raw + 1 - raw_start)
 
+    def test_grab_pull_origin_is_limited_to_reviewed_continuations(self) -> None:
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_2.slp", allow_old_version=True)
+        for character in melee.Character:
+            player = melee.PlayerState(character=character)
+            state = melee.GameState(players={1: player})
+            for action in (melee.Action.GRAB_PULLING, melee.Action.GRAB_RUNNING_PULLING):
+                with self.subTest(character=character, action=action):
+                    player.action = action
+                    offset = 1 if character in (melee.Character.DK, melee.Character.MARTH) else 0
+                    for raw in (7, 7, 10):
+                        player.action_frame = raw
+                        console._Console__fixframeindexing(state)
+                        self.assertEqual(player.action_frame, raw + offset)
+
     def test_packaged_action_frame_origins_start_at_one(self) -> None:
         console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
         data = melee.FrameData()
@@ -1363,10 +1377,10 @@ class SLPFile(unittest.TestCase):
             (19, 3): (43, 1), (898, 3): (72, 1), (899, 3): (72, 3),
             (934, 2): (356, 1), (937, 2): (356, 1), (938, 2): (358, 1), (941, 2): (358, 1),
             (148, 2): (224, 1), (915, 3): (227, 1), (1119, 3): (227, 1),
-            (140, 3): (212, 1), (146, 3): (212, 7), (147, 3): (213, 7),
-            (2808, 3): (214, 1), (2817, 3): (214, 10), (2818, 3): (215, 10),
-            (1110, 2): (212, 1), (1117, 2): (212, 8), (1118, 2): (213, 8),
-            (904, 2): (214, 1), (913, 2): (214, 10), (914, 2): (215, 10),
+            (140, 3): (212, 1), (146, 3): (212, 7), (147, 3): (213, 8), (148, 3): (216, 1),
+            (2808, 3): (214, 1), (2817, 3): (214, 10), (2818, 3): (215, 11), (2819, 3): (216, 1),
+            (1110, 2): (212, 1), (1117, 2): (212, 8), (1118, 2): (213, 9), (1119, 2): (216, 1),
+            (904, 2): (214, 1), (913, 2): (214, 10), (914, 2): (215, 11), (915, 2): (216, 1),
             (1103, 2): (181, 1), (1104, 2): (181, 4),
             (1766, 2): (91, 1), (1784, 2): (91, 15), (1785, 2): (91, 0), (1786, 2): (91, 1),
             (2424, 3): (91, 1), (2443, 3): (91, 0),

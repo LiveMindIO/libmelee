@@ -297,9 +297,10 @@ uv pip install --python .venv/bin/python .
   keys once without resampling geometry. See [the frame-origin contract](docs/hitbox-phases.md#frame-origins)
   and [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61) before changing
   timing, prediction, or catalog generation.
-- Console supplements `actiondata.csv` only for replay- and callback-backed
-  zero-based starts. Keep `POST_FRAME_ZERO_STARTS` separate from packaged
-  offsets. Keep the same origin across carried transitions (DK 224/227).
+- Console supplements `actiondata.csv` only for reviewed zero-based clocks.
+  Keep `POST_FRAME_ZERO_STARTS` separate from packaged offsets. Preserve
+  the origin across DK 224/227 and [Marth and DK grab → pull](docs/hitbox-phases.md#grab-to-pull)
+  (212→213, 214→215). Wait 216 starts a fresh clock.
   Never infer a new start from a wrapped or truncated counter. Read sparse
   frame rows without inserting empty entries into shared `FrameData`.
   [Grabs and follow-up jabs](docs/sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
