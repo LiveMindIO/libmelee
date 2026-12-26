@@ -294,6 +294,14 @@ uv pip install --python .venv/bin/python .
 
 ## Simple Controls
 
+- `resolve_attack_variants(state, attack_type)` returns input eligibility,
+  horizontal intent, candidate `start_actions` and broader `family_actions`.
+  Empty starts mean ineligible or unresolved. Family membership includes later
+  states; neither set promises CSV rows, timing, reach or input success.
+  Reviewed starts cover direct normals and selected Up-B pairs. Kirby dash
+  remains unresolved because legacy recognition disagrees with its motion IDs.
+  Never use a legacy hold's representative action as a preview.
+
 - Hold-based bot workflows are deprecated. New bots use shipped montages for
   multi-frame ownership and charged attacks. V1 Hold behavior remains supported
   for historical bots and montage internals; do not add new Hold-loop tutorials

@@ -17,6 +17,7 @@ import numpy as np
 from typing_extensions import get_overloads
 
 import melee
+from test_attack_variants import AttackVariantTests as AttackVariantTests
 from test_framedata_resolution import FramedataResolutionTests as FramedataResolutionTests
 from test_hitbox_phases import HitboxPhaseTests as HitboxPhaseTests
 from test_hitbox_phases import PhaseLabelCsvTests as PhaseLabelCsvTests

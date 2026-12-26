@@ -7,6 +7,7 @@ against.
 """
 
 from melee.bot.anonymous_input_montage import AnonymousInputMontage
+from melee.bot.attack_variants import AttackVariants, resolve_attack_variants
 from melee.bot.base_bot import BaseBot
 from melee.bot.character_state import (
     AttackType,
@@ -114,6 +115,7 @@ __all__ = [
     "AnonymousInputMontage",
     "AttackFrameData",
     "AttackType",
+    "AttackVariants",
     "BaseBot",
     "BotLogEntry",
     "BotLogger",
@@ -205,6 +207,7 @@ __all__ = [
     "is_shielding",
     "is_taunting",
     "neutral_b_is_chargeable",
+    "resolve_attack_variants",
     "stick_coordinates",
     "z_air_is_supported",
 ]

@@ -207,7 +207,7 @@ class FrameData:
             action (enums.Action): The action we're interested in
         """
         # For each frame...
-        for _, frame in self.framedata[character][action].items():
+        for frame in self.framedata.get(character, {}).get(action, {}).values():
             if frame:
                 if frame['hitbox_1_status'] or frame['hitbox_2_status'] or frame['hitbox_3_status'] or \
                         frame['hitbox_4_status'] or frame['projectile']:
