@@ -1,7 +1,9 @@
 # Public frame verification
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
-based on PR #50 at `b0ac7a8dd5256db456e52d65db5b7343590e9b79`.
+based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
+at `684d8d0a5135073940858af16f36bea26da5dcd1`. The checks below verify
+source preservation and reviewed conversions, not all live animation origins.
 
 ## Verified
 
@@ -9,17 +11,38 @@ based on PR #50 at `b0ac7a8dd5256db456e52d65db5b7343590e9b79`.
   and the packaged historical CSV. The result is byte-identical:
   SHA-256 `ad1c7a27d10da8c0ad0b4fd3d558ba104dabca634e5353077d84a8fb998a6940`.
   This covers 790 catalog actions and the same nine explicit pose failures.
-- Exercised the public phase selector across all 790 actions. After allowing
-  only the 17 reviewed source-to-public corrections (Marth jab 2 and Roy's
-  chained branches), every phase ID, combat value, label and pose matches the
-  source. Parsed `FrameData` retains every observed CSV key after the same
-  corrections, across all 1,592 pairs. Neither regression derives expected
-  corrections from the production mapping or `actiondata.csv`.
-- Link grounded Spin Attack starts its four hits at script time 8. The raw
-  command at DAT offset `0x3a34` is **relative wait 6**, so it recreates IDs
-  0–2 at script time 14 while ID 3 persists. The next absolute timer clears
-  all four at 42. Preserved source windows are 8–13/14–41 for IDs 0–2 and
-  8–41 for ID 3. This checks the retained script, not live collision timing.
+- Compared all 3,916 public phases, 17,330 pose samples and 620 source-key
+  label signatures with the packaged JSON and CSV. Only **33** pairs change
+  coordinates: [Marth jab 2](timing-conflicts.md) and [16 follow-ups each
+  for Marth and Roy](branch-frame-origins.md). All four openers stay at 6–8.
+  The projection tests derive no expected shift from `actiondata.csv` or the runtime map.
+- Checked all 64,717 historical CSV rows across 1,592 pairs. Parsed rows use
+  the last observation at a duplicate key (49 repeats, six changed values).
+  All 33 shifted pairs lack parsed frame 1. A range or contact query cannot
+  restore the lost movement. The [recorder and IASA limits](branch-frame-origins.md#limits-of-the-first-row-and-iasa)
+  apply even when active poses match.
+- Checked both edges, adjacent inactive samples and gaps for 44 actions.
+  Synthetic Console counters exercise the conversion, including nested Nana,
+  not the native entry path. Prediction places the defender at the selected
+  first or last pose one tick ahead. It checks the returned **key**, not
+  movement over missing samples, live geometry, priority or actual contact.
+
+## Script and entry controls
+
+Times below are for the pinned static script. The [native timer](timing-conflicts.md#native-timer-branch-check)
+continues dispatch while the timer is nonpositive. An expired absolute wait
+therefore need not produce a visible frame. Common aerial entry advances
+immediately. These controls do not establish the order of every collision pass.
+
+| Fighter:action | Evidence and retained decision |
+| --- | --- |
+| Peach `9:45` | Script 2–3. Generator already adds one; catalog, CSV and parsed results stay 3–4. Console converts raw 0 to 1 independently. |
+| Yoshi `14:65` | [Relative wait 4](timing-conflicts.md#yoshi-1465-relative-wait-is-decisive) gives 3–6 and 7–33. No shift. |
+| Popo/Nana `10:66`, `11:66` | DAT 69, create 19, clear 23. Both stay 19–22. Separate follower counter; no recorded follower hit is implied. |
+| Kirby `4:65` | DAT `0x8890` creates 12% at 10; absolute 8 at `0x88b4` has expired. `0x88b8` changes damage to 10% in the same invocation. Retain 10–17, 18–29, 30–34; no separate 12% frame. |
+| Falcon `2:68` | Relative waits 5 and 3 after 6 reach 11 and 14. The 8%/6% creates at 14 precede expired absolute 13 at `0x5088` and clear at `0x508c`. Only 6–10 and 11–13 survive. |
+| Link `6:356` | Create IDs 0–3 at 8. Relative wait 6 at DAT `0x3a34` recreates only 0–2 at 14. Absolute 42 clears all. Keep 8–13/14–41 and ID 3 continuously 8–41; do not substitute external 15/16. |
+| Zelda `19:354` | Create at time 0/local 1, clear at 2. CSV starts at 2. [Travel and reappearance](zelda-teleport-followup.md) use different entries; the first sample is not evidence of a live hit. |
 
 ## Timing still unresolved
 
@@ -32,36 +55,75 @@ based on PR #50 at `b0ac7a8dd5256db456e52d65db5b7343590e9b79`.
 These counts inventory evidence, not conversions. Equal activity keys are
 insufficient: both sources can share a raw origin. Different activity keys
 can reflect missing samples, conditional ownership or runtime behavior
-rather than a uniform offset. An additional 21 CSV pairs lack a Console origin
-entry; some also lack catalog phases.
+rather than a uniform offset. The 21 CSV pairs missing Console metadata
+**include** the 13 catalog pairs. Of the 134 `True` catalog entries, 33 are
+projected and 101 retain their keys. Among the latter, three have generator
+adjustments. Do not apply another offset based on this partition.
 
-The checked-in Fox replay contains no action-frame zero. The older DK/Marth
-replay contains zero in twenty unmapped contexts, including Marth landing
-back air (`18:72`, replay frame 898) and DK's cargo state `3:351` (replay frame
-1146). Neither has catalog phases. Both fixtures also contain negative
-counters outside the catalog. There were no nonpositive counters in the
-catalog-covered actions actually observed. The fixtures do not observe Link
-or Roy and do not record enabled hitboxes. They establish that the current
-post-frame map is incomplete, not that all unlisted entries deserve `+1`
-or that every observed zero is a new animation. Do not clamp or infer a
-subsequent timeline from a single packet.
+The generator adds one for `9:45,212,214`, `12:354,357`, `19:212,214,342`
+and subtracts one for `13:66`, `16:48,342`. Of 1,592 pairs, only Yoshi
+GuardHold `14:342` lacks a DAT record. Its inactive `-1` is not a timed
+sample. Nineteen pairs have CSV hitbox activity but no phases beyond the
+nine explicit extraction failures. Ten have phases but no active CSV slots.
+Seventeen catalog actions loop their animation, nine use an animation timer,
+eight loop the script and two (`4:354,372`) reach the extraction frame guard.
+These sets overlap. Use the report for exact membership.
+
+The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
+entries support [14 Console supplements](../hitbox-phases.md#replay-counter-witnesses)
+outside the CSV. The fifteenth (DK 227) shares DK 224's carried clock but
+is not in the fixture. Twelve public zeros remain: eight action-91 wraps
+across DK and Marth, and four fractional throw entries (`18:219,221`,
+`3:239,241`). Both fixtures contain negative counters outside the catalog.
+Neither records nonpositive public counters on observed catalog actions.
+Neither observes Link or Roy or records enabled hitboxes. An action change
+is not necessarily a fresh start; a repeated action can also restart.
+
+For example, Marth `212/214` start at raw zero on replay frames 140/2808;
+DK `212/214` at 1110/904. DK's second 212 at 2980 is interrupted. These
+are entry witnesses, not evidence that a specific grab capsule was live.
+At a capture transition the post-frame action can already be 213/215.
 
 Closing #61 still requires per-action evidence for the remaining identity
 and correction decisions, and runtime traces where entry, re-entry, timer
 or callback behavior is ambiguous. In particular, the Link 14/15/16 external
 disagreement and Zelda reappearance are not live-verified by this PR.
+For each, record the build, fighter and entry path, simulation tick, script
+timer and command order, animation rate, raw float, public counter and each
+capsule's state/damage at collision evaluation. Include adjacent ticks, a
+whiff and an overlapping target. Separate enablement from intersection and
+accepted damage. Exclude Zelda's carried re-entry when testing fresh 353→354.
 
 ## Reproduce
 
-From the libmelee checkout, run:
+From this checkout, use a clean extractor worktree at
+`d255abefd162cfb63aabe875fb99aec4b62726ef` and a local NTSC-U 1.02 disc.
+Set `EXTRACTOR` and `ISO` to their paths. For a disc-free run omit the
+first command and the `--disc-report` argument.
 
 ```sh
+PYTHONPATH="$EXTRACTOR" python scripts/audit-disc-frame-origins.py \
+  "$ISO" melee/framedata.csv > disc-report.json
 PYTHONPATH="$PWD" python scripts/audit-frame-origins.py \
-  --replay test_artifacts/test_game_1.slp --replay test_artifacts/test_game_2.slp
+  --disc-report disc-report.json --replay test_artifacts/test_game_1.slp \
+  --replay test_artifacts/test_game_2.slp > origins.json
 python -m unittest test_hitbox_phases
 ```
 
-The audit lists raw IDs for each source-key group and replay witness. For
-catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
+`contexts["fighter:action"]` joins source and public active keys, first
+observed sample, historical IASA flag, Console metadata and optional disc
+record. `events` rows are `[local frame, animation time, change, ID, DAT
+offset, create damage or raw edit value]`; `waits` rows are `[dispatch
+frame, DAT offset, mode, argument]`. The replay section separates raw
+consecutive post-frame packet transitions from accepted Console snapshots.
+The paired audit rejects mismatched extractor, build, CSV digest, context set
+or eligible activity after generator offsets (except explicit pose failures).
+
+Reference SHA-256, using the commands and replay order above:
+
+- `disc-report.json`: `16dcdf471d2cb802f92f26fc83506016a8ada8bc8515443e042ba7d57dd404b8`
+- `origins.json`: `d229d52229c4240d92e061eee17d80673b66af54fbb204387f56eb1d23b57494`
+
+For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.
 Neither verification writes to the disc, recorded replay or packaged data.
