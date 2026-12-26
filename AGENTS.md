@@ -297,6 +297,9 @@ uv pip install --python .venv/bin/python .
   keys once without resampling geometry. See [the frame-origin contract](docs/hitbox-phases.md#frame-origins)
   and [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61) before changing
   timing, prediction, or catalog generation.
+- Console supplements `actiondata.csv` only for replay- and callback-backed
+  zero-based starts. Keep `POST_FRAME_ZERO_STARTS` separate from packaged
+  offsets. Never infer a new start from a wrapped or truncated counter.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

@@ -1,6 +1,12 @@
-"""Reviewed projections from packaged resource keys to public action frames."""
+"""Separate raw post-frame and packaged resource origins."""
 
 from melee.enums import Action, Character
+
+# Missing from actiondata.csv. See docs/hitbox-phases.md#replay-counter-witnesses.
+POST_FRAME_ZERO_STARTS = (
+    (Character.DK, (35, 43, 71, 72, 74, 180, 181, 216, 224, 351, 356, 358)),
+    (Character.MARTH, (72, 216)),
+)
 
 # DESNOTE(jbarber, 2026-11-16): Both packaged sources retain raw frame keys
 # for these independently checked transitions. Roy's openers (349/358) run

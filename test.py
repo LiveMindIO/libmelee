@@ -1321,6 +1321,41 @@ class SLPFile(unittest.TestCase):
                 self.assertEqual(int(gamestate.players[1].percent), 17)
                 self.assertEqual(gamestate.players[2].percent, 0)
 
+    def test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction(self):
+        console = melee.Console(is_dolphin=False, allow_old_version=True, path="test_artifacts/test_game_2.slp")
+        self.assertTrue(console.connect())
+        self.addCleanup(console.stop)
+        entries = {
+            (3, 35): 1, (3, 43): 5, (3, 71): 2, (3, 72): 1, (3, 74): 3,
+            (3, 180): 4, (3, 181): 3, (3, 216): 2, (3, 224): 2,
+            (3, 351): 1, (3, 356): 2, (3, 358): 2, (18, 72): 3, (18, 216): 2,
+        }
+        observed = dict.fromkeys(entries, 0)
+        previous = {}
+        witnesses = {
+            # (game frame, port): (raw action ID, public animation frame)
+            (19, 2): (43, 1), (20, 2): (43, 4), (21, 2): (43, 7),
+            (19, 3): (43, 1), (898, 3): (72, 1), (899, 3): (72, 3),
+            (934, 2): (356, 1), (937, 2): (356, 1), (938, 2): (358, 1), (941, 2): (358, 1),
+            (1103, 2): (181, 1), (1104, 2): (181, 4),
+            (1766, 2): (91, 1), (1784, 2): (91, 15), (1785, 2): (91, 0), (1786, 2): (91, 1),
+            (2424, 3): (91, 1), (2443, 3): (91, 0),
+            (149, 2): (241, 0), (149, 3): (221, 0), (150, 3): (221, 1),
+            (2849, 2): (239, 0), (2849, 3): (219, 0), (2954, 2): (182, -2),
+        }
+        while (state := console.step()) is not None:
+            for port, player in state.players.items():
+                key = player.character.value, player.action.value
+                if key in entries and previous.get(port) != key:
+                    self.assertEqual(player.action_frame, 1, (key, state.frame))
+                    observed[key] += 1
+                previous[port] = key
+                witness = witnesses.pop((state.frame, port), None)
+                if witness is not None:
+                    self.assertEqual((player.action.value, player.action_frame), witness, (state.frame, port))
+        self.assertEqual(observed, entries)
+        self.assertFalse(witnesses)
+
     def test_read_old_file(self):
         """
         Load and parse old SLP file

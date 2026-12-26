@@ -69,7 +69,7 @@ and report unavailable phase extraction in `phase_data_error`.
 
 ## Frame origins
 
-Public `PlayerState.action_frame` starts at **1**. Console uses a
+Public `PlayerState.action_frame` targets **1** on fresh animation entry. Console uses a
 character/action-specific raw counter mapping for both leaders and Nana.
 This mapping is not an offset table for the catalog or historical CSV: the
 extractor's script timing, pose sampling and compatibility adjustments are
@@ -96,6 +96,31 @@ closure and passing tests do not close that gate. For each correction retain
 script time, original pose key, CSV provenance and public boundaries, test the
 adjacent inactive frames and already-normalized controls, and translate exactly
 once. Do not infer a correction from CSV activity or `zeroindex` alone.
+
+### Replay counter witnesses
+
+`test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
+with a raw post-frame float of exactly zero in 14 contexts absent from
+`actiondata.csv`. Console adds one to the truncated counter for those pairs
+only. None has packaged CSV or phase samples. `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
+checks every entry and selected subsequent packets.
+
+| Internal fighter:action | Replay examples | Entry in [pinned ftCommon][common] |
+| --- | --- | --- |
+| DK `3:35,43` | 1294, 19 | `ftCo_FallSpecial.c:40`, `ftCo_Landing.c:110,122` start at zero; landing speed varies |
+| DK `3:71,72,74`, Marth `18:72` | 1516, 2429, 1439, 898 | `ftCo_LandingAir.c:67–68` sets rate from lag after entry |
+| DK `3:180,181` | 835, 1099 | `ftCo_Guard.c:586,666` starts at zero; stun may freeze and skip |
+| DK `3:216,224`, Marth `18:216` | 915, 148, 2819 | `ftCo_CatchWait.c:21,37`, `ftCo_CaptureWait.c:90`; the latter also carries time at line 265 |
+| DK `3:351,356,358` | 1146, 934, 938 | `ftCo_CargoWait.c:35`, `ftCo_CargoKneebend.c:29`, `ftCo_CargoJump.c:36`; the last two set rate zero |
+
+Animation time is not elapsed game time. For instance, DK's special landing
+advances 1→4→7; cargo knee bend repeats 1. A carried transition does not reset
+the clock. Action 91 enters at 1 for both fighters, then wraps 15→0→1.
+At frames 149 and 2849, Marth 221/219 and DK 241/239 enter near 0.877193,
+not zero. Keep the existing integer truncation for these throws and preserve
+negative counters. Do not infer a new origin from a nonpositive public value.
+
+[common]: https://github.com/doldecomp/melee/tree/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon
 
 ## Prediction limitations
 
