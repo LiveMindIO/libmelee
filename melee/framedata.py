@@ -14,7 +14,7 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Literal
 from melee.enums import Action, Character, AttackState
-from melee._frame_origins import PACKAGED_FRAME_OFFSETS, POST_FRAME_ZERO_STARTS
+from melee._frame_origins import CSV_FRAME_OFFSETS, POST_FRAME_ZERO_STARTS
 from melee import stages
 
 
@@ -30,7 +30,7 @@ class ContactPrediction:
 
 @dataclass(frozen=True)
 class TimingEvidence:
-    """Parsed sample keys and the source of the legacy IASA value, not engine duration."""
+    """Sample keys and IASA provenance. packaged_frame_offset reports the shift already applied to CSV rows."""
 
     sample_count: int = 0
     first_sample_frame: int | None = None
@@ -100,7 +100,7 @@ class FrameData:
                 # Pull out the character, action, and frame
                 character = Character(int(frame["character"]))
                 action = Action(int(frame["action"]))
-                action_frame = int(frame["frame"]) + PACKAGED_FRAME_OFFSETS.get((character, action), 0)
+                action_frame = int(frame["frame"]) + CSV_FRAME_OFFSETS.get((character, action), 0)
                 self.framedata[character][action][action_frame] = \
                     {"hitbox_1_status": frame["hitbox_1_status"] == "True", \
                     "hitbox_1_size": float(frame["hitbox_1_size"]), \
@@ -708,8 +708,7 @@ class FrameData:
             return character_state.position.x
 
     def first_hitbox_frame(self, character, action):
-        """Returns the first frame that a hitbox appears for a given action
-           returns -1 if no hitboxes (not an attack action)
+        """First recorded fighter slot or projectile marker, or -1 if neither appears.
 
         Args:
             character (enums.Character): The character we're interested in
@@ -790,7 +789,7 @@ class FrameData:
             sentinel_frames=tuple(sorted(key for key, row in rows.items() if key < 1 and row)),
             iasa_source=source,
             recorded_iasa_frame=iasa if source == "recorded_flag" else None,
-            packaged_frame_offset=PACKAGED_FRAME_OFFSETS.get((character, action), 0),
+            packaged_frame_offset=CSV_FRAME_OFFSETS.get((character, action), 0),
             supplemental_console_zero_start=any(
                 character == fighter and action.value in actions for fighter, actions in POST_FRAME_ZERO_STARTS
             ),
@@ -815,9 +814,7 @@ class FrameData:
         return max(key for key, row in rows.items() if row)
 
     def last_hitbox_frame(self, character, action):
-        """Returns the last frame that a hitbox appears for a given action
-
-        returns -1 if no hitboxes (not an attack action)
+        """Last recorded fighter slot or projectile marker, or -1 if neither appears.
 
         Args:
             character (enums.Character): The character we're interested in

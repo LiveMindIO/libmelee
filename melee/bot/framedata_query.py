@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import Final, TextIO, TypedDict
 
 import melee
-from melee._frame_origins import PACKAGED_FRAME_OFFSETS
+from melee._frame_origins import CSV_FRAME_OFFSETS
 from melee.bot.action_names import (
     action_name,
     action_state_ident,
@@ -460,13 +460,12 @@ class ActionSummary:
 
     Surfaces the questions bot authors most commonly ask of an action:
 
-    * ``first_hitbox_frame`` — how many frames until the attack is out
-      (``-1`` if the action has no hitboxes).
-    * ``hitbox_active_ranges`` — when each hitbox is active vs. inactive.
+    * ``first_hitbox_frame`` and ``last_hitbox_frame`` — recorded bounds
+      including projectile markers (``-1`` if neither slots nor markers appear).
+    * ``hitbox_active_ranges`` — recorded active intervals per CSV fighter slot.
     * ``iasa_frame`` — legacy IASA estimate, including last-sample fallback.
     * ``total_frames`` — last recorded key, not the duration or sample count.
     * ``timing`` — timed sample bounds, gaps and IASA provenance.
-    * ``last_hitbox_frame`` — last frame any hitbox is active, ``-1`` if none.
     * ``has_invulnerability`` — whether this action is classified as a
       roll/dodge/tech/getup by :meth:`FrameData.is_roll` (per the framedata
       CSV limitation, this does not carry exact per-frame iframe windows).
@@ -1237,7 +1236,7 @@ def get_raw_framedata_csv(
             if frame_end is not None and frame_number > frame_end:
                 continue
             action = Action(action_id)
-            public_frame = frame_number + PACKAGED_FRAME_OFFSETS.get((character, action), 0)
+            public_frame = frame_number + CSV_FRAME_OFFSETS.get((character, action), 0)
             if not _attack_state_matches(character, action, public_frame, attack_state):
                 continue
             if len(rows) == max_rows:

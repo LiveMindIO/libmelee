@@ -319,6 +319,15 @@ uv pip install --python .venv/bin/python .
   [Grounded side-B detection](docs/sweetspot-roster-audit/branch-frame-origins.md#grounded-side-b-activation)
   starts action 350 at raw zero for Falcon and Ganondorf. Map the counter
   and packaged keys separately. Preserve startup 349/351 and absent 352.
+  [Aerial landings](docs/hitbox-phases.md#aerial-landings) start at raw
+  zero before rate changes. Game & Watch uses 350/351/352 instead of
+  70/72/73. Do not fill gaps in the four recorded landing attacks.
+  Five absolute-wait rapid jabs use the counter within each loop.
+  `TimingEvidence.packaged_frame_offset` follows `CSV_FRAME_OFFSETS`,
+  including three tether aerials without catalog poses. Reserve
+  `PACKAGED_FRAME_OFFSETS` for catalog projection. Keep projectile
+  markers distinct from enabled fighter slots and
+  script clears distinct from article-driven disables.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

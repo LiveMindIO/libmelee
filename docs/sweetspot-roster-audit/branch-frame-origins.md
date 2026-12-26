@@ -171,7 +171,9 @@ CSV rows nor catalog phases. Leave its counter alone.
 
 ## Limits of the first row and IASA
 
-All 102 shifted CSV actions first report a parsed sample at **2**.
+All 110 shifted CSV actions first report a parsed sample at **2**.
+This includes the [five rapid loops](../hitbox-phases.md#rapid-jab-loops)
+and [three CSV-only tether aerials](../hitbox-phases.md#tether-aerials).
 Do not synthesize frame 1. The [old recorder][recorder] promoted zero but
 tested the new row's flag rather than the remembered origin on later frames.
 Raw 0 and 1 could collide at key 1. For Marth 352 the historical horizontal
@@ -189,9 +191,9 @@ Grounded Spin Attack `6:356` creates IDs 0–3 at script time 8, recreates only
 IDs 0–2 at 14, and clears all at 42. The disc, catalog and CSV active windows
 agree; ID3 retains the continuous source phase 8–41. The [ground entry][link]
 advances animation immediately, `zeroindex` is `False`, and the generator
-does not offset the key. Do not apply Roy's chained-state offset here. The
-external accounts' transition at 15 or 16 still needs a runtime command and
-timer trace; this comparison does not justify shifting keys or truncating ID3.
+does not offset the key. Do not apply Roy's chained-state offset here.
+[The collision traces in #72](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/92b9f2d8fe6e15558ee417dec4c195303c536948/docs/sweetspot-roster-audit/collision-witnesses.md)
+confirm the transition at 14, not 15 or 16, and a persistent ID 3.
 
 ## Reproduce
 
