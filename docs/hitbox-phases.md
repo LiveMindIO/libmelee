@@ -135,6 +135,28 @@ negative counters. Do not infer a new origin from a nonpositive public value.
 
 [common]: https://github.com/doldecomp/melee/tree/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon
 
+## Timing evidence
+
+`FrameData.timing_evidence(character, action)` and `ActionSummary.timing`
+report positive parsed `sample_count`, `first_sample_frame`, `last_sample_frame`,
+`has_internal_gaps`, `sentinel_frames` and the applied `packaged_frame_offset`.
+`supplemental_console_zero_start` identifies Console's additions outside
+`actiondata.csv`, including DK's carried 224/227 clock. These additions do
+not shift packaged keys or supply missing samples.
+`duration_frames` is unknown. `frame_count()` and `total_frames` retain the last
+key, not the number of samples. Marth jab 2 has 27 samples at 2–28, with the
+first recorded flag at 22. No frame 1 is implied. The Yoshi `14:342` sentinel
+remains in raw results without creating a timed interval.
+
+`iasa()` and `iasa_frame` retain their numeric behavior and the legacy `IASA`
+tag includes estimates. Check `timing.iasa_source`: `recorded_flag` carries
+`recorded_iasa_frame`; `last_sample_fallback` uses the last key without a flag;
+`no_recorded_attack` means no attack in the CSV; `unavailable` means no timed
+samples. Fox and Pichu up tilt both return 23, but only Fox has the flag.
+Neither a fallback nor a historical flag certifies a live punish window.
+`melee.bot.framedata_query.get_timing_evidence(Character, Action)` also accepts
+identities without rows; structured and raw queries retain their missing-row errors.
+
 ## Prediction limitations
 
 The geometry is an unblended unit-rate fighter-root pose at scale 1, facing
@@ -151,9 +173,21 @@ physical-hitbox selectors. `in_range_sweetspot` and `in_range_sourspot` are
 convenience wrappers. Unselected calls retain historical CSV behavior (with
 inactive-slot false positives fixed). Selected calls use posed geometry and
 combat ground/air flags, with the existing movement approximation and stationary
-single-sphere defender. Missing CSV movement frames are still skipped. A contact
+single-sphere defender. Legacy `in_range` skips missing CSV samples; its zero
+can mean a miss **or** unavailable evidence. A contact
 prediction does **not** establish that a sour hitbox wins over an overlapping
 sweet hitbox, that the defender is vulnerable, or that the aerial survives landing.
+
+`FrameData.predict_contact(attacker, defender, stage, *, hitbox_id=None,
+phase_id=None, spot=None)` checks frames strictly after `attacker.action_frame`.
+`ContactPrediction.outcome` is `estimated_contact` (public `frame`),
+`estimated_miss` (including `target_ineligible` and `window_elapsed`), or
+`unknown` (`missing_movement` or `missing_geometry`, with `missing_frame`
+when known). A missing movement sample before a future pose invalidates the
+projection, even if a later sample exists. Pichu `23:347` from 3 lacks movement
+at 4; Popo `10:343` from 11 lacks it at 12. Unselected CSV slots lack target
+flags and projectile geometry. Explicit unmatched selectors still raise
+`HitboxPhaseError`. Reads never extend the shared recording.
 
 Both Challenger and Evolve receive local read-only `get_framedata`,
 `get_hitbox_phases`, and `get_raw_framedata_csv` tools. Raw CSV tools cannot

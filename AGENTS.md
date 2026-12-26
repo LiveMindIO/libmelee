@@ -308,6 +308,12 @@ uv pip install --python .venv/bin/python .
   remains unresolved because legacy recognition disagrees with its motion IDs.
   Never use a legacy hold's representative action as a preview.
 
+- Shared `FrameData` reads must not insert missing defaultdict keys.
+  `predict_contact` reports unknown movement/geometry; legacy `in_range`
+  skips missing samples and zero is ambiguous. See [prediction limits](docs/hitbox-phases.md#prediction-limitations).
+  `ActionSummary.timing` distinguishes IASA flags from last-key estimates.
+  Neither `frame_count` nor `total_frames` establishes animation duration.
+
 - Hold-based bot workflows are deprecated. New bots use shipped montages for
   multi-frame ownership and charged attacks. V1 Hold behavior remains supported
   for historical bots and montage internals; do not add new Hold-loop tutorials

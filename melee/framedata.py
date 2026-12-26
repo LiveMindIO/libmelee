@@ -9,11 +9,39 @@ import csv
 import os
 import math
 from collections import defaultdict
+from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
+from typing import Literal
 from melee.enums import Action, Character, AttackState
-from melee._frame_origins import PACKAGED_FRAME_OFFSETS
+from melee._frame_origins import PACKAGED_FRAME_OFFSETS, POST_FRAME_ZERO_STARTS
 from melee import stages
+
+
+@dataclass(frozen=True)
+class ContactPrediction:
+    """Future contact under the stationary-defender approximation, not a collision guarantee."""
+
+    outcome: Literal["estimated_contact", "estimated_miss", "unknown"]
+    frame: int | None = None
+    reason: Literal["missing_movement", "missing_geometry", "target_ineligible", "window_elapsed"] | None = None
+    missing_frame: int | None = None
+
+
+@dataclass(frozen=True)
+class TimingEvidence:
+    """Parsed sample keys and the source of the legacy IASA value, not engine duration."""
+
+    sample_count: int = 0
+    first_sample_frame: int | None = None
+    last_sample_frame: int | None = None
+    has_internal_gaps: bool = False
+    sentinel_frames: tuple[int, ...] = ()
+    iasa_source: Literal["recorded_flag", "last_sample_fallback", "no_recorded_attack", "unavailable"] = "unavailable"
+    recorded_iasa_frame: int | None = None
+    duration_frames: int | None = None
+    packaged_frame_offset: int = 0
+    supplemental_console_zero_start: bool = False
 
 
 def _open_package_csv(name: str):
@@ -207,7 +235,7 @@ class FrameData:
             action (enums.Action): The action we're interested in
         """
         # For each frame...
-        for frame in self.framedata.get(character, {}).get(action, {}).values():
+        for frame in self._action_frames(character, action).values():
             if frame:
                 if frame['hitbox_1_status'] or frame['hitbox_2_status'] or frame['hitbox_3_status'] or \
                         frame['hitbox_4_status'] or frame['projectile']:
@@ -349,8 +377,9 @@ class FrameData:
             stage (enums.Stage): The stage being played on
 
         Returns:
-            integer with the frame that the specified attack will hit the defender
-            0 if it won't hit
+            Estimated contact frame or 0, including when evidence is unavailable.
+            This legacy estimate skips missing samples. Use predict_contact to
+            distinguish unknown movement or geometry from an estimated miss.
 
         Note:
             This considers the defending character to have a single hurtbox, centered
@@ -359,14 +388,44 @@ class FrameData:
             never inferred CSV slot IDs. It predicts contact, not hitbox priority,
             defender movement, invulnerability, blending, or dynamic bone behavior.
         """
-        lastframe = self.last_hitbox_frame(attacker.character, attacker.action)
+        result = self._predict_contact(attacker, defender, stage, hitbox_id, phase_id, spot, legacy=True)
+        return result.frame or 0
+
+    def predict_contact(self, attacker, defender, stage, *, hitbox_id=None, phase_id=None, spot=None) -> ContactPrediction:
+        """Estimate contact strictly after the observed action frame.
+
+        Unfiltered predictions use historical slots, which lack target flags.
+        Explicit selectors use catalog poses and ground/air eligibility; invalid
+        selections still raise HitboxPhaseError. Neither source models articles.
+        A missing movement sample invalidates all subsequent projected positions.
+        """
+        return self._predict_contact(attacker, defender, stage, hitbox_id, phase_id, spot, legacy=False)
+
+    def _predict_contact(self, attacker, defender, stage, hitbox_id, phase_id, spot, *, legacy) -> ContactPrediction:
         selected = None
         if any(v is not None for v in (hitbox_id, phase_id, spot)):
             from melee.bot.hitbox_phases import select_hitbox_phases
 
-            selected = select_hitbox_phases(attacker.character, attacker.action,
-                                           hitbox_id=hitbox_id, phase_id=phase_id, spot=spot)
-            lastframe = max(phase.end_frame for group in selected for phase in group.phases)
+            groups = select_hitbox_phases(attacker.character, attacker.action,
+                                         hitbox_id=hitbox_id, phase_id=phase_id, spot=spot)
+            future = [p for group in groups for p in group.phases if p.end_frame > attacker.action_frame]
+            if not future:
+                return ContactPrediction("estimated_miss", reason="window_elapsed")
+            selected = [p for p in future if (p.combat.hits_grounded if defender.on_ground else p.combat.hits_aerial)]
+            if not selected:
+                return ContactPrediction("estimated_miss", reason="target_ineligible")
+            lastframe = max(p.end_frame for p in selected)
+        else:
+            lastframe = self.last_hitbox_frame(attacker.character, attacker.action)
+            if lastframe < 1:
+                return ContactPrediction("unknown", reason="missing_geometry")
+            if lastframe <= attacker.action_frame:
+                return ContactPrediction("estimated_miss", reason="window_elapsed")
+
+        if defender.character not in self.characterdata:
+            return ContactPrediction("unknown", reason="missing_geometry")
+        if attacker.character not in self.characterdata:
+            return ContactPrediction("unknown", reason="missing_movement")
 
         # Adjust the defender's hurtbox up a little, to be more centered.
         #   the game keeps y coordinates based on the bottom of a character, not
@@ -394,7 +453,9 @@ class FrameData:
         for i in range(attacker.action_frame+1, lastframe+1):
             attackingframe = self._getframe(attacker.character, attacker.action, i)
             if attackingframe is None:
-                continue
+                if legacy:
+                    continue
+                return ContactPrediction("unknown", reason="missing_movement", missing_frame=i)
 
             # Figure out how much the attaker will be moving this frame
             #   Is there any locomotion in the animation? If so, use that
@@ -420,6 +481,8 @@ class FrameData:
 
                     attacker_y += attacker_speed_y
                     # Did we hit the ground this frame? If so, let's make some changes
+                    if attacker_y <= 0 and stage not in stages.EDGE_GROUND_POSITION:
+                        return ContactPrediction("unknown", reason="missing_movement", missing_frame=i)
                     if attacker_y <= 0 and abs(attacker_x) < stages.EDGE_GROUND_POSITION[stage]:
                         # TODO: Let's consider A moves that cancel when landing
                         attacker_y = 0
@@ -432,17 +495,18 @@ class FrameData:
                 attacker_y += locomotion_y
 
             if selected is not None:
-                for group in selected:
-                    for phase in group.phases:
-                        if not (phase.combat.hits_grounded if defender.on_ground else phase.combat.hits_aerial):
+                for phase in selected:
+                    if not phase.start_frame <= i <= phase.end_frame:
+                        continue
+                    frame = next((pose for pose in phase.frames if pose.frame == i), None)
+                    if frame is None:
+                        if legacy:
                             continue
-                        for frame in phase.frames:
-                            if frame.frame != i:
-                                continue
-                            x = attacker_x + frame.x * (-1 if attacker.facing_left() else 1)
-                            y = attacker_y + frame.y
-                            if math.hypot(x - defender.position.x, y - defender_y) < defender_size + frame.radius:
-                                return i
+                        return ContactPrediction("unknown", reason="missing_geometry", missing_frame=i)
+                    x = attacker_x + frame.x * (-1 if attacker.facing_left() else 1)
+                    y = attacker_y + frame.y
+                    if math.hypot(x - defender.position.x, y - defender_y) < defender_size + frame.radius:
+                        return ContactPrediction("estimated_contact", frame=i)
                 continue
 
             if attackingframe['hitbox_1_status'] or attackingframe['hitbox_2_status'] or \
@@ -476,14 +540,16 @@ class FrameData:
                 distance4 = math.sqrt((hitbox_4_x - defender.position.x)**2 + (hitbox_4_y - defender_y)**2)
 
                 if attackingframe['hitbox_1_status'] and distance1 < defender_size + float(attackingframe["hitbox_1_size"]):
-                    return i
+                    return ContactPrediction("estimated_contact", frame=i)
                 if attackingframe['hitbox_2_status'] and distance2 < defender_size + float(attackingframe["hitbox_2_size"]):
-                    return i
+                    return ContactPrediction("estimated_contact", frame=i)
                 if attackingframe['hitbox_3_status'] and distance3 < defender_size + float(attackingframe["hitbox_3_size"]):
-                    return i
+                    return ContactPrediction("estimated_contact", frame=i)
                 if attackingframe['hitbox_4_status'] and distance4 < defender_size + float(attackingframe["hitbox_4_size"]):
-                    return i
-        return 0
+                    return ContactPrediction("estimated_contact", frame=i)
+            if not legacy and attackingframe["projectile"]:
+                return ContactPrediction("unknown", reason="missing_geometry", missing_frame=i)
+        return ContactPrediction("estimated_miss")
 
     def dj_height(self, character_state):
         """Returns the height the character's double jump will take them.
@@ -580,12 +646,7 @@ class FrameData:
          """
         if not self.is_roll(character, action):
             return -1
-        frames = []
-        for action_frame in self.framedata[character][action]:
-            frames.append(action_frame)
-        if not frames:
-            return -1
-        return max(frames)
+        return max(self._action_frames(character, action), default=-1)
 
     def roll_end_position(self, character_state, stage):
         """Returns the x coordinate that the current roll will end in
@@ -598,16 +659,20 @@ class FrameData:
         try:
             #TODO: Take current momentum into account
             # Loop through each frame in the attack
-            for action_frame in self.framedata[character_state.character][character_state.action]:
+            frames = self._action_frames(character_state.character, character_state.action)
+            current = frames.get(character_state.action_frame)
+            if not current:
+                return character_state.position.x
+            for action_frame, frame in frames.items():
                 # Only care about frames that haven't happened yet
                 if action_frame > character_state.action_frame:
-                    distance += self.framedata[character_state.character][character_state.action][action_frame]["locomotion_x"]
+                    distance += frame["locomotion_x"]
 
             # We can derive the direction we're supposed to be moving by xor'ing a few things together...
             #   1) Current facing
             #   2) Facing changed in the frame data
             #   3) Is backwards roll
-            facingchanged = self.framedata[character_state.character][character_state.action][character_state.action_frame]["facing_changed"]
+            facingchanged = current["facing_changed"]
             backroll = character_state.action in [Action.ROLL_BACKWARD, Action.GROUND_ROLL_BACKWARD_UP, \
                 Action.GROUND_ROLL_BACKWARD_DOWN, Action.BACKWARD_TECH]
             if not (character_state.facing_right() ^ facingchanged ^ backroll):
@@ -643,7 +708,7 @@ class FrameData:
         """
         # Grab only the subset that have a hitbox
         hitboxes = []
-        for action_frame, frame in self.framedata[character][action].items():
+        for action_frame, frame in self._action_frames(character, action).items():
             if frame:
                 #Does this frame have a hitbox?
                 if frame['hitbox_1_status'] or frame['hitbox_2_status'] \
@@ -675,7 +740,7 @@ class FrameData:
             return 10
 
         hitboxes = []
-        for action_frame, frame in self.framedata[character][action].items():
+        for action_frame, frame in self._action_frames(character, action).items():
             if frame:
                 #Does this frame have a hitbox?
                 if frame['hitbox_1_status'] or frame['hitbox_2_status'] \
@@ -694,10 +759,39 @@ class FrameData:
             hashitbox = hashitbox_new
         return count
 
-    def iasa(self, character, action):
-        """Returns the first frame of an attack that the character is interruptible (actionable)
+    def timing_evidence(self, character: Character, action: Action) -> TimingEvidence:
+        """Describe recorded timing without filling gaps or inferring animation duration."""
+        rows = self._action_frames(character, action)
+        timed = [key for key, row in rows.items() if key >= 1 and row]
+        first, last = min(timed, default=None), max(timed, default=None)
+        iasa = self.iasa(character, action)
+        if not timed:
+            source = "unavailable"
+        elif iasa < 1:
+            source = "no_recorded_attack"
+        elif rows[iasa]["iasa"]:
+            source = "recorded_flag"
+        else:
+            source = "last_sample_fallback"
+        return TimingEvidence(
+            sample_count=len(timed),
+            first_sample_frame=first,
+            last_sample_frame=last,
+            has_internal_gaps=first is not None and last is not None and last - first + 1 != len(timed),
+            sentinel_frames=tuple(sorted(key for key, row in rows.items() if key < 1 and row)),
+            iasa_source=source,
+            recorded_iasa_frame=iasa if source == "recorded_flag" else None,
+            packaged_frame_offset=PACKAGED_FRAME_OFFSETS.get((character, action), 0),
+            supplemental_console_zero_start=any(
+                character == fighter and action.value in actions for fighter, actions in POST_FRAME_ZERO_STARTS
+            ),
+        )
 
-        returns -1 if not an attack
+    def iasa(self, character, action):
+        """Return the first recorded IASA flag or fall back to the last attack sample.
+
+        Returns -1 if not a recorded attack. See timing_evidence before
+        interpreting a positive value as a recorded flag.
 
         Args:
             character (enums.Character): The character we're interested in
@@ -705,17 +799,11 @@ class FrameData:
         """
         if not self.is_attack(character, action):
             return -1
-        iasaframes = []
-        allframes = []
-        for action_frame, frame in self.framedata[character][action].items():
-            if frame:
-                #Does this frame have a hitbox?
-                allframes.append(action_frame)
-                if frame["iasa"]:
-                    iasaframes.append(action_frame)
-        if not iasaframes:
-            return max(allframes)
-        return min(iasaframes)
+        rows = self._action_frames(character, action)
+        flagged = [key for key, row in rows.items() if row and row["iasa"]]
+        if flagged:
+            return min(flagged)
+        return max(key for key, row in rows.items() if row)
 
     def last_hitbox_frame(self, character, action):
         """Returns the last frame that a hitbox appears for a given action
@@ -729,7 +817,7 @@ class FrameData:
         """
         # Grab only the subset that have a hitbox
         hitboxes = []
-        for action_frame, frame in self.framedata[character][action].items():
+        for action_frame, frame in self._action_frames(character, action).items():
             if frame:
                 #Does this frame have a hitbox?
                 if frame['hitbox_1_status'] or frame['hitbox_2_status'] \
@@ -741,18 +829,13 @@ class FrameData:
         return max(hitboxes)
 
     def frame_count(self, character, action):
-        """Returns the count of total frames in the given action.
+        """Return the last recorded key or -1, not a sample count or known duration.
 
         Args:
             character (enums.Character): The character we're interested in
             action (enums.Action): The action we're interested in
         """
-        frames = []
-        for action_frame, _ in self.framedata[character][action].items():
-            frames.append(action_frame)
-        if not frames:
-            return -1
-        return max(frames)
+        return max(self._action_frames(character, action), default=-1)
 
     def _cleanupcsv(self):
         """ Helper function to remove all the non-attacking, non-rolling, non-B move actions """
