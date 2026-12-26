@@ -3,9 +3,9 @@
 import unittest
 
 from melee.bot import Abort, CharacterState, InputMontage, MontageEnd, MontageExecutor, MontageState, SimpleControls
-from melee.enums import Button
+from melee.enums import Action, Button, Character
 from melee.framedata import FrameData
-from melee.gamestate import GameState
+from melee.gamestate import GameState, PlayerState
 
 
 class _Controls(SimpleControls):
@@ -97,6 +97,21 @@ class MontageExecutorTests(unittest.TestCase):
         self.assertIs(run.cancel(*self.frame(13)), MontageEnd.ActiveTimeout)
         self.assertEqual(node.ticks, [10, 11])
         self.assertEqual(node.get_montage_state(), MontageState.TimedOut)
+        self.assertEqual(self.controls.inputs, [Button.BUTTON_X, Button.BUTTON_X, None])
+
+    def test_jab_counter_repeat_skip_and_wrap_do_not_change_tick_budgets(self) -> None:
+        node = _Probe(ready=False)
+        run = MontageExecutor(node, max_wait_frames=1)
+        for frame, counter in ((10, 31), (10, 32), (11, 31), (16, 36), (17, 1)):
+            controls, player, opponent, game = self.frame(frame)
+            game.players[1] = PlayerState(
+                character=Character.FOX, action=Action.LOOPING_ATTACK_MIDDLE, action_frame=counter
+            )
+            node.ready = frame > 10
+            result = run.tick(controls, player, opponent, game)
+            self.assertIs(result, MontageEnd.ActiveTimeout if frame == 17 else None)
+        self.assertEqual(node.starts, [10, 11])
+        self.assertEqual(node.ticks, [11, 16])
         self.assertEqual(self.controls.inputs, [Button.BUTTON_X, Button.BUTTON_X, None])
 
     def test_ordered_branch_is_selected_once_and_success_keeps_input_held(self) -> None:
