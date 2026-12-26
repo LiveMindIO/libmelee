@@ -171,7 +171,9 @@ CSV rows nor catalog phases. Leave its counter alone.
 
 ## Limits of the first row and IASA
 
-All 102 shifted CSV actions first report a parsed sample at **2**.
+All 110 shifted CSV actions first report a parsed sample at **2**.
+This includes the [five rapid loops](../hitbox-phases.md#rapid-jab-loops)
+and [three CSV-only tether aerials](../hitbox-phases.md#tether-aerials).
 Do not synthesize frame 1. The [old recorder][recorder] promoted zero but
 tested the new row's flag rather than the remembered origin on later frames.
 Raw 0 and 1 could collide at key 1. For Marth 352 the historical horizontal

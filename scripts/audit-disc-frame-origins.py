@@ -94,6 +94,15 @@ def normal_slots(record, first_raw, key):
     return slots
 
 
+def check_landing_animations(disc):
+    for fighter in range(27):
+        actions = (350, 71, 351, 352, 74) if fighter == 24 else range(70, 75)
+        for index, action in enumerate(actions, 73):
+            record = disc.action_for_state(Character(fighter), Action(action))
+            if record is None or record.dat_action_index != index or not record.animation_frame_count > 0:
+                raise ValueError(f"{fighter}:{action}: missing or unexpected landing animation")
+
+
 def normal_windows(disc, facade, pairs, catalog):
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(("fighter", "action", "dat_index", "first_raw", "extractor_offset", "public_active"))
@@ -200,6 +209,7 @@ def main():
         catalog = json.loads(args.csv.with_name("hitbox_catalog.json").read_text())
         if build != catalog["build"] or hashlib.sha256(args.csv.read_bytes()).hexdigest() != catalog["csv_sha256"]:
             raise ValueError("expected the packaged catalog build and CSV")
+        check_landing_animations(disc)
         normal_windows(disc, facade, pairs, catalog)
         return
     report = {

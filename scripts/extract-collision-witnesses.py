@@ -5,11 +5,36 @@ import json
 from pathlib import Path
 
 
-def witnesses(path, *, controlled=False):
+def counter_witnesses(rows):
+    for row in rows:
+        tag = row["event"]
+        if tag not in {"collision", "grapple", "hook", "disable", "clear"}:
+            continue
+        key = row["kind"], row["motion"]
+        fields = ["tick", "event", "kind", "motion", "anim", "script", "speed", "hits"]
+        if key in {(6, 360), (13, 357)}:
+            if tag == "collision":
+                fields.extend(("xy", "geom"))
+            else:
+                fields.append("lr")
+        elif tag != "collision":
+            continue
+        elif key in {(1, 48), (2, 48), (4, 48), (7, 48)}:
+            fields.extend(("air", "timer"))
+        elif key not in {(4, 74), (9, 71), (12, 72), (12, 74)} or row["anim"] >= 7:
+            continue
+        yield {field: row[field] for field in fields}
+
+
+def witnesses(path, *, controlled=False, counters=False):
     with path.open(encoding="utf-8") as source:
         rows = [json.loads(line) for line in source]
     if rows[-2]["event"] != "end" or rows[-1]["event"] != "reaped":
         raise ValueError(f"incomplete trace: {path.name}")
+    if counters:
+        for item in counter_witnesses(rows):
+            yield {"run": path.stem, **item}
+        return
     contact_ticks = {r["tick"] for r in rows if r["event"] == "process_result"}
     reappear_ticks = {r["tick"] for r in rows if r["event"] == "reappear"}
     for index, row in enumerate(rows):
@@ -103,12 +128,15 @@ if __name__ == "__main__":
     group.add_argument("--entries", action="store_true", help="Reduce the grab, jab and detection runs")
     group.add_argument("--aerial", action="store_true", help="Reduce the paired aerial run")
     group.add_argument("--controlled", action="store_true", help="Reduce first-contact and projected overlap runs")
+    group.add_argument("--counters", action="store_true", help="Reduce rapid-jab, landing and tether runs")
     args = parser.parse_args()
     names = ("grab1", "jab1", "boost2") if args.entries else ("distant1", "nearL1", "nearZ1")
     if args.aerial:
         names = ("air1",)
     if args.controlled:
         names = ("link-a", "link-id3-b", "zelda-c")
+    if args.counters:
+        names = ("rapid2", "sheik3", "landing3", "landing5", "pikaland4", "pikaland5", "tether4")
     for name in names:
-        for item in witnesses(args.logs / f"{name}.jsonl", controlled=args.controlled):
+        for item in witnesses(args.logs / f"{name}.jsonl", controlled=args.controlled, counters=args.counters):
             print(json.dumps(item, allow_nan=False, separators=(",", ":")))

@@ -33,6 +33,8 @@ def _expected_public_shift(character_id: int, action_id: int) -> int:
         return int(character_id in (0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13, 14, 15, 17, 18, 20, 22))
     if action_id == 46:
         return int(character_id in (0, 2, 6, 8, 17, 20))
+    if action_id == 48:
+        return int(character_id in (1, 2, 4, 7, 22))
     if action_id in (212, 214):
         return int(character_id not in (6, 9, 13, 19, 20))
     if character_id in (2, 25):
@@ -1614,7 +1616,7 @@ class HitboxPhaseTests(unittest.TestCase):
                     self.assertEqual(data.in_range(attacker, defender, stage), contact)
                     self.assertEqual(data.range_forward(character, action, current, hitbox_id=0) > 0, contact > 0)
 
-    def test_tether_grabs_and_rapid_jabs_retain_historical_keys(self):
+    def test_tether_grabs_retain_historical_keys(self):
         for fighter, action, keys in (
             (6, 212, range(10, 17)), (6, 214, range(11, 17)),
             (13, 212, range(17, 37)), (13, 214, (*range(17, 28), *range(29, 33))),
@@ -1629,21 +1631,63 @@ class HitboxPhaseTests(unittest.TestCase):
                     for frame in range(segment.start_frame, segment.end_frame + 1)
                 ]
                 self.assertEqual(active, list(keys))
-        for fighter in (1, 2, 4, 7, 16, 22):
-            with self.subTest(fighter=fighter, action=48):
+
+    def test_rapid_jab_pulses_use_the_loop_counter_not_elapsed_time(self):
+        for fighter, starts in (
+            (1, (3, 10, 17, 24, 31)), (22, (3, 10, 17, 24, 31)),
+            (2, (5, 13, 21, 29, 36)), (4, (2, 6, 10, 14, 18)),
+            (7, (3, 9, 15, 21, 27, 33)),
+        ):
+            with self.subTest(fighter=fighter):
                 result = query.get_framedata(fighter, 48)
-                self.assertEqual(result.segments[0].start_frame, 1)
-                self.assertEqual(result.phase_hitboxes, _action_hitboxes(melee.Character(fighter), melee.Action(48)))
+                source = _action_hitboxes(melee.Character(fighter), melee.Action.LOOPING_ATTACK_MIDDLE)
+                self.check_source_phases(result.phase_hitboxes, source, 1)
+                expected = {frame for start in starts for frame in (start, start + 1)}
+                self.assertEqual(
+                    {p.frame for group in result.phase_hitboxes for phase in group.phases for p in phase.frames},
+                    expected,
+                )
+                self.assertEqual(result.segments[0].start_frame, 2)
+                recorded = {
+                    f for s in result.segments if any(h.active for h in s.hitboxes)
+                    for f in range(s.start_frame, s.end_frame + 1)
+                }
+                self.assertEqual(recorded, expected - {2} if fighter == 4 else expected)
+                self.assertFalse(any(s.projectile for s in result.segments))
+        for fighter, action in ((16, 48), (24, 343)):
+            result = query.get_framedata(fighter, action)
+            self.assertEqual(result.segments[0].start_frame, 1)
+            self.assertEqual(result.phase_hitboxes, _action_hitboxes(melee.Character(fighter), melee.Action(action)))
+
+    def test_air_catch_translates_recorded_slots_not_script_duration(self):
+        for fighter, action, first, last, markers in (
+            (6, 360, 11, 18, [6]), (20, 360, 11, 15, [6]), (13, 357, 10, 28, []),
+        ):
+            with self.subTest(fighter=fighter):
+                result = query.get_framedata(fighter, action)
+                self.assertFalse(result.phase_hitboxes)
+                self.assertEqual(result.segments[0].start_frame, 2)
+                self.assertEqual([s.start_frame for s in result.segments if s.projectile], markers)
+                recorded = {
+                    f: any(h.active for h in s.hitboxes)
+                    for s in result.segments for f in range(s.start_frame, s.end_frame + 1)
+                }
+                self.assertEqual([f for f, active in recorded.items() if active], list(range(first, last + 1)))
+                self.assertFalse(recorded[first - 1])
+                self.assertFalse(recorded[last + 1])
+                raw = query.get_raw_framedata_csv(fighter, action, frame_start=first - 1, frame_end=first - 1)
+                self.assertEqual([row["frame"] for row in raw.rows], [str(first - 1)])
+                self.assertEqual(raw.rows[0]["hitbox_1_status"], "True")
 
     def test_predictions_do_not_fill_missing_first_sample(self):
-        from melee._frame_origins import PACKAGED_FRAME_OFFSETS
+        from melee._frame_origins import CSV_FRAME_OFFSETS
 
         data = melee.FrameData()
         attacker, defender = melee.PlayerState(), melee.PlayerState()
         attacker.action_frame = 0
         attacker.on_ground = defender.on_ground = True
         defender.character = melee.Character.FOX
-        for character, action in PACKAGED_FRAME_OFFSETS:
+        for character, action in CSV_FRAME_OFFSETS:
             with self.subTest(character=character, action=action):
                 attacker.character, attacker.action = character, action
                 frames = data.framedata[character][action]
@@ -1708,7 +1752,8 @@ class HitboxPhaseTests(unittest.TestCase):
             for row in csv.DictReader(source):
                 character_id, action_id, source_frame = (int(row.pop(key)) for key in ("character", "action", "frame"))
                 character, action = melee.Character(character_id), melee.Action(action_id)
-                frame = source_frame + _expected_public_shift(character_id, action_id)
+                air_catch = (character_id, action_id) in ((6, 360), (20, 360), (13, 357))
+                frame = source_frame + (1 if air_catch else _expected_public_shift(character_id, action_id))
                 values = {
                     key: value == "True" if value in ("True", "False") else float(value) for key, value in row.items()
                 }
@@ -1881,21 +1926,12 @@ class HitboxPhaseTests(unittest.TestCase):
                     set(range(1, phase_end + 1)),
                 )
 
-    def test_tether_aerial_evidence_is_not_a_catalog_pose_or_a_verified_clock(self):
-        for fighter, action, first, last, markers in (
-            (6, 360, 10, 17, [5]), (20, 360, 10, 14, [5]), (13, 357, 9, 27, []),
-        ):
-            with self.subTest(fighter=fighter, action=action):
-                result = query.get_framedata(fighter, action)
-                self.assertFalse(result.phase_hitboxes)
-                self.assertEqual([s.start_frame for s in result.segments if s.projectile], markers)
-                self.assertEqual(
-                    [
-                        frame for s in result.segments if any(slot.active for slot in s.hitboxes)
-                        for frame in range(s.start_frame, s.end_frame + 1)
-                    ],
-                    list(range(first, last + 1)),
-                )
+    def test_rapid_jab_boundary_predictions_use_public_loop_keys(self):
+        data = melee.FrameData()
+        for fighter in (1, 2, 4, 7, 22):
+            with self.subTest(fighter=fighter):
+                char, action = melee.Character(fighter), melee.Action.LOOPING_ATTACK_MIDDLE
+                self.check_boundary_predictions(data, char, action, get_hitbox_phases(fighter, 48))
 
     def test_historical_yoshi_shield_sentinel_is_not_a_public_frame(self):
         raw = query.get_raw_framedata_csv("yoshi", 342)

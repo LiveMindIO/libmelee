@@ -23,6 +23,8 @@ class CollisionWitnessTests(unittest.TestCase):
             cls.entries.extend(json.loads(line) for line in source)
         with path.with_name("controlled_passes.jsonl").open(encoding="utf-8") as source:
             cls.entries.extend(json.loads(line) for line in source)
+        with path.with_name("counter_passes.jsonl").open(encoding="utf-8") as source:
+            cls.entries.extend(json.loads(line) for line in source)
 
     def passes(self, run, fighter, action, first_tick, frames, *, shift=0):
         rows = [
@@ -41,6 +43,86 @@ class CollisionWitnessTests(unittest.TestCase):
             console._Console__fixframeindexing(state)
             self.assertEqual(player.action_frame, row["anim"] + shift)
         return rows
+
+    def test_rapid_jab_wrap_restarts_absolute_wait_and_public_clock(self):
+        for run, fighter, start, count, period, wait in (
+            ("rapid2", 1, 168, 155, 36, 2), ("rapid2", 2, 184, 142, 40, 4),
+            ("sheik3", 4, 170, 155, 20, 1), ("sheik3", 7, 176, 148, 36, 2),
+        ):
+            with self.subTest(fighter=fighter):
+                rows = self.passes(run, fighter, 48, start, [i % period for i in range(count)], shift=1)
+                groups = get_hitbox_phases(fighter, 48)
+                for row in rows:
+                    self.assertEqual((row["air"], row["speed"]), (0, 1))
+                    if not row["anim"]:
+                        self.assertEqual(row["timer"], wait)
+                    frame = row["anim"] + 1
+                    expected = [
+                        (g.hitbox_id, p.combat.damage)
+                        for g in groups for p in g.phases if p.start_frame <= frame <= p.end_frame
+                    ]
+                    self.assertEqual([(h[0], h[2]) for h in row["hits"]], expected)
+
+    def test_lag_reduction_changes_landing_rate_not_entry(self):
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
+        for run, fighter, action, tick, lag, slots, active_keys in (
+            ("landing3", 9, 71, 198, 25, 0, []), ("landing5", 9, 71, 198, 12, 0, []),
+            ("landing3", 4, 74, 192, 20, 2, [1, 2]), ("landing5", 4, 74, 192, 10, 2, [1]),
+            ("pikaland4", 12, 72, 187, 30, 1, [1]), ("pikaland5", 12, 72, 187, 15, 1, [1]),
+            ("pikaland4", 12, 74, 185, 40, 2, [1, 1]), ("pikaland5", 12, 74, 185, 20, 2, [1]),
+        ):
+            with self.subTest(run=run, fighter=fighter, action=action):
+                rows = [r for r in self.entries if (r["run"], r["kind"], r["motion"]) == (run, fighter, action)]
+                rate = 30.1 / lag
+                self.assertEqual(len(rows), math.ceil(7 / rate))
+                player = melee.PlayerState(character=melee.Character(fighter), action=melee.Action(action))
+                state = melee.GameState(players={1: player})
+                for i, row in enumerate(rows):
+                    self.assertEqual((row["tick"], row["event"]), (tick + i, "collision"))
+                    self.assertAlmostEqual(row["speed"], rate, delta=1e-6)
+                    self.assertAlmostEqual(row["anim"], i * rate, delta=1e-6)
+                    self.assertEqual(row["script"], row["anim"])
+                    player.action_frame = int(row["anim"])
+                    console._Console__fixframeindexing(state)
+                    self.assertEqual(player.action_frame, int(i * rate) + 1)
+                    if i < len(active_keys):
+                        self.assertEqual(player.action_frame, active_keys[i])
+                        self.assertEqual([h[0] for h in row["hits"]], list(range(slots)))
+                    else:
+                        self.assertFalse(row["hits"])
+
+    def test_air_catch_clocks_do_not_make_script_clear_the_only_disable(self):
+        data = melee.FrameData()
+        for fighter, action, first, last, damage in ((6, 360, 10, 17, 6), (13, 357, 9, 25, 4)):
+            with self.subTest(fighter=fighter):
+                rows = self.passes("tether4", fighter, action, 160, range(35), shift=1)
+                samples = data.framedata[melee.Character(fighter)][melee.Action(action)]
+                for raw, row in enumerate(rows):
+                    self.assertEqual(row["speed"], 1)
+                    if not first <= raw <= last:
+                        self.assertFalse(row["hits"])
+                        continue
+                    self.assertEqual([(h[0], h[2]) for h in row["hits"]], [(0, damage), (1, damage)])
+                    sample = samples[raw + 1]
+                    self.assertEqual([g[0] for g in row["geom"]], [0, 1])
+                    for slot, _, _, x, y, _ in row["geom"]:
+                        self.assertAlmostEqual(x - row["xy"][0], sample[f"hitbox_{slot + 1}_x"], delta=0.00003)
+                        if slot == 0:
+                            self.assertAlmostEqual(y - row["xy"][1], sample["hitbox_1_y"], delta=0.00003)
+                if fighter == 13:
+                    for frame in (27, 28):
+                        self.assertTrue(samples[frame]["hitbox_1_status"])
+                        self.assertFalse(rows[frame - 1]["hits"])
+        self.assertEqual(
+            [(r["event"], r["kind"], r["anim"], r["lr"], len(r["hits"]))
+             for r in self.entries if r["run"] == "tether4" and r["event"] != "collision"],
+            [
+                ("grapple", 13, 1, "0x800c414c", 0), ("hook", 6, 5, "0x800c3e18", 0),
+                ("clear", 6, 18, "0x8007332c", 2), ("disable", 6, 18, "0x800717f0", 2),
+                ("disable", 6, 18, "0x802a771c", 0), ("disable", 13, 26, "0x802ba9e8", 2),
+                ("clear", 13, 28, "0x8007332c", 0), ("disable", 13, 28, "0x800717f0", 0),
+            ],
+        )
 
     def test_link_spin_replaces_three_capsules_at_14_even_after_hitlag(self):
         poses = {

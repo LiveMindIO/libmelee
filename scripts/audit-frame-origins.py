@@ -14,7 +14,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from melee import Console
-from melee._frame_origins import PACKAGED_FRAME_OFFSETS, POST_FRAME_ZERO_STARTS
+from melee._frame_origins import CSV_FRAME_OFFSETS, PACKAGED_FRAME_OFFSETS, POST_FRAME_ZERO_STARTS
 from melee.slippstream import EventType
 from melee.slpfilestreamer import SLPFileStreamer
 
@@ -115,6 +115,7 @@ def main():
     if hashlib.sha256(resource.joinpath("framedata.csv").read_bytes()).hexdigest() != catalog["csv_sha256"]:
         raise ValueError("historical CSV differs from the catalog input")
     offsets = {f"{c.value}:{a.value}": shift for (c, a), shift in PACKAGED_FRAME_OFFSETS.items()}
+    csv_offsets = {f"{c.value}:{a.value}": shift for (c, a), shift in CSV_FRAME_OFFSETS.items()}
     disc = {}
     if args.disc_report:
         report = json.loads(args.disc_report.read_text())
@@ -143,6 +144,7 @@ def main():
             agreement = "same" if csv_active[key] == phase_frames else "different"
             catalog_contexts[f"{origins.get(key, 'missing')},active_keys_{agreement}"].append(key)
         shift = offsets.get(key, 0)
+        csv_shift = csv_offsets.get(key, 0)
         table[key] = {
             "console_zeroindex": origins[key] == "True" if key in origins else None,
             "csv_key_bounds": [min(frames), max(frames)],
@@ -151,8 +153,9 @@ def main():
             "catalog_active": sorted(phase_frames),
             "extraction_failure": catalog["unavailable"].get(key),
             "packaged_shift": shift,
-            "parsed_csv_active": sorted(f + shift for f in csv_active[key]),
-            "parsed_first_positive_key": min((f + shift for f in frames if f + shift > 0), default=None),
+            **({"csv_only_shift": csv_shift} if csv_shift != shift else {}),
+            "parsed_csv_active": sorted(f + csv_shift for f in csv_active[key]),
+            "parsed_first_positive_key": min((f + csv_shift for f in frames if f + csv_shift > 0), default=None),
             "public_catalog_active": sorted(f + shift for f in phase_frames),
             "disc": disc.get(key),
         }
