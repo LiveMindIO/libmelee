@@ -1090,6 +1090,59 @@ class PostFrameParsingTests(unittest.TestCase):
                         console._Console__fixframeindexing(state)
                         self.assertEqual(player.action_frame, raw + 1 - raw_start)
 
+    def test_grab_pull_origin_is_limited_to_reviewed_continuations(self) -> None:
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_2.slp", allow_old_version=True)
+        for character in melee.Character:
+            player = melee.PlayerState(character=character)
+            state = melee.GameState(players={1: player})
+            for action in (212, 213, 214, 215, 216):
+                with self.subTest(character=character, action=action):
+                    player.action = melee.Action(action)
+                    fighter = character.value
+                    if action == 216:
+                        zero_based = fighter in (3, 13, 18)
+                    elif action in (213, 215):
+                        zero_based = fighter <= 26 and fighter not in (6, 13, 20) and (fighter, action) != (14, 213)
+                    else:
+                        zero_based = fighter <= 26
+                    for raw in (0, 7, 7, 10):
+                        player.action_frame = raw
+                        console._Console__fixframeindexing(state)
+                        self.assertEqual(player.action_frame, raw + int(zero_based))
+
+    def test_climbers_use_independent_counters_on_the_common_jab_and_grab_paths(self) -> None:
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_2.slp", allow_old_version=True)
+        popo = melee.PlayerState(character=melee.Character.POPO)
+        nana = melee.PlayerState(character=melee.Character.NANA)
+        popo.nana = nana
+        state = melee.GameState(players={1: popo})
+        for action in (45, 212, 213, 214, 215):
+            with self.subTest(action=action):
+                popo.action = nana.action = melee.Action(action)
+                popo.action_frame, nana.action_frame = 6, 8
+                console._Console__fixframeindexing(state)
+                self.assertEqual((popo.action_frame, nana.action_frame), (7, 9))
+
+    def test_ground_side_special_detection_restarts_only_the_activated_counter(self) -> None:
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
+        for character in (melee.Character.CPTFALCON, melee.Character.GANONDORF):
+            player = melee.PlayerState(character=character)
+            state = melee.GameState(players={1: player})
+            for action, raw, expected in (
+                (349, (1, 34), (1, 34)),
+                (350, (0, 1, 2, 3, 3, 7, 8), (1, 2, 3, 4, 4, 8, 9)),
+                (351, (1, 18), (1, 18)),
+                (352, (0, 3), (0, 3)),
+            ):
+                with self.subTest(character=character, action=action):
+                    player.action = melee.Action(action)
+                    observed = []
+                    for counter in raw:
+                        player.action_frame = counter
+                        console._Console__fixframeindexing(state)
+                        observed.append(player.action_frame)
+                    self.assertEqual(tuple(observed), expected)
+
     def test_packaged_action_frame_origins_start_at_one(self) -> None:
         console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
         data = melee.FrameData()
@@ -1107,6 +1160,14 @@ class PostFrameParsingTests(unittest.TestCase):
             (melee.Character.MARTH, 358, 1, 6, 8),
             (melee.Character.MARTH, 363, 0, 14, 18),
             (melee.Character.PEACH, 45, 0, 2, 4),
+            (melee.Character.PEACH, 212, 0, 6, 8),
+            (melee.Character.PEACH, 214, 0, 6, 8),
+            (melee.Character.ZELDA, 212, 0, 11, 13),
+            (melee.Character.ZELDA, 214, 0, 11, 13),
+            (melee.Character.MARIO, 46, 0, 4, 9),
+            (melee.Character.NANA, 45, 0, 4, 7),
+            (melee.Character.YOSHI, 212, 0, 17, 23),
+            (melee.Character.YOSHI, 214, 0, 10, 16),
             (melee.Character.ROY, 349, 1, 6, 8),
             (melee.Character.ROY, 352, 0, 12, 17),
             (melee.Character.YOSHI, 65, 1, 3, 33),
@@ -1364,10 +1425,10 @@ class SLPFile(unittest.TestCase):
             (19, 3): (43, 1), (898, 3): (72, 1), (899, 3): (72, 3),
             (934, 2): (356, 1), (937, 2): (356, 1), (938, 2): (358, 1), (941, 2): (358, 1),
             (148, 2): (224, 1), (915, 3): (227, 1), (1119, 3): (227, 1),
-            (140, 3): (212, 1), (146, 3): (212, 7), (147, 3): (213, 7),
-            (2808, 3): (214, 1), (2817, 3): (214, 10), (2818, 3): (215, 10),
-            (1110, 2): (212, 1), (1117, 2): (212, 8), (1118, 2): (213, 8),
-            (904, 2): (214, 1), (913, 2): (214, 10), (914, 2): (215, 10),
+            (140, 3): (212, 1), (146, 3): (212, 7), (147, 3): (213, 8), (148, 3): (216, 1),
+            (2808, 3): (214, 1), (2817, 3): (214, 10), (2818, 3): (215, 11), (2819, 3): (216, 1),
+            (1110, 2): (212, 1), (1117, 2): (212, 8), (1118, 2): (213, 9), (1119, 2): (216, 1),
+            (904, 2): (214, 1), (913, 2): (214, 10), (914, 2): (215, 11), (915, 2): (216, 1),
             (1103, 2): (181, 1), (1104, 2): (181, 4),
             (1766, 2): (91, 1), (1784, 2): (91, 15), (1785, 2): (91, 0), (1786, 2): (91, 1),
             (2424, 3): (91, 1), (2443, 3): (91, 0),

@@ -287,8 +287,10 @@ uv pip install --python .venv/bin/python .
 ## Simple Controls
 
 - Shared `FrameData` reads must not insert missing defaultdict keys.
-  `predict_contact` reports unknown movement/geometry; legacy `in_range`
-  skips missing samples and zero is ambiguous. See [prediction limits](docs/hitbox-phases.md#prediction-limitations).
+  `predict_contact` reports unknown movement/geometry and mirrors recorded X
+  by the action's starting facing. Live velocity stays in world coordinates.
+  Legacy `in_range` adds recorded X unchanged, skips missing samples and has
+  an ambiguous zero. See [prediction limits](docs/hitbox-phases.md#prediction-limitations).
   `ActionSummary.timing` distinguishes IASA flags from last-key estimates.
   Neither `frame_count` nor `total_frames` establishes animation duration.
 - Hold-based bot workflows are deprecated. New bots use shipped montages for
@@ -302,14 +304,21 @@ uv pip install --python .venv/bin/python .
   keys once without resampling geometry. See [the frame-origin contract](docs/hitbox-phases.md#frame-origins)
   and [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61) before changing
   timing, prediction, or catalog generation.
-- Console supplements `actiondata.csv` only for replay- and callback-backed
-  zero-based starts. Keep `POST_FRAME_ZERO_STARTS` separate from packaged
-  offsets. Keep the same origin across carried transitions (DK 224/227).
+- Console supplements `actiondata.csv` only for reviewed zero-based clocks.
+  Keep `POST_FRAME_ZERO_STARTS` separate from packaged offsets. Preserve
+  the origin across DK 224/227 and [ordinary grab → pull](docs/hitbox-phases.md#grab-to-pull)
+  (212→213, 214→215). Defer Yoshi 213 and tether grabs/pulls. Wait 216
+  starts a fresh clock; leave its existing mappings intact.
   Never infer a new start from a wrapped or truncated counter. Read sparse
   frame rows without inserting empty entries into shared `FrameData`.
   [Grabs and follow-up jabs](docs/sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
-  use the existing Console mapping. Falcon `2:46` ends at public 12 in the
+  use explicit pairs. Peach and Zelda 212/214 override the historical
+  Console flags but already have adjusted package keys, as does Peach jab 2.
+  Nana's CSV copies Popo's. Falcon `2:46` ends at public 12 in the
   CSV; never generate a row from the script clear at public 13.
+  [Grounded side-B detection](docs/sweetspot-roster-audit/branch-frame-origins.md#grounded-side-b-activation)
+  starts action 350 at raw zero for Falcon and Ganondorf. Map the counter
+  and packaged keys separately. Preserve startup 349/351 and absent 352.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

@@ -81,6 +81,38 @@ class SparseFrameDataTests(unittest.TestCase):
                                  ContactPrediction("estimated_miss"))
                 self.assertEqual(self.data.predict_contact(*args), ContactPrediction("estimated_miss"))
 
+    def test_dash_attack_mirrors_recorded_travel_only_in_predict_contact(self):
+        defender = PlayerState(character=Character.MARIO, on_ground=True)
+        for facing, direction in ((True, 1), (False, -1)):
+            attacker = PlayerState(character=Character.FOX, action=Action.DASH_ATTACK, action_frame=1,
+                                   on_ground=True, facing=facing)
+            args = attacker, defender, self.stage
+            for selection in ({}, {"hitbox_id": 0}):
+                with self.subTest(facing=facing, selection=selection):
+                    defender.position.x = direction * 25
+                    self.assertEqual(self.data.predict_contact(*args, **selection),
+                                     ContactPrediction("estimated_contact", 4))
+                    self.assertEqual(self.data.in_range(*args, **selection), 4 if facing else 0)
+                    defender.position.x = direction * 60
+                    self.assertEqual(self.data.predict_contact(*args, **selection), ContactPrediction("estimated_miss"))
+
+    def test_recorded_travel_uses_starting_facing_and_live_speed_uses_world_x(self):
+        char, action = Character.FOX, Action.DASH_ATTACK
+        data = copy(self.data)
+        source = self.data.framedata[char][action]
+        defender = PlayerState(character=Character.MARIO, on_ground=True)
+        for facing, direction in ((True, 1), (False, -1)):
+            attacker = PlayerState(character=char, action=action, action_frame=1, on_ground=True,
+                                   facing=facing, speed_ground_x_self=direction * 2.5)
+            defender.position.x = direction * 25
+            for turned, delta in ((False, 2), (True, -2), (False, 0)):
+                with self.subTest(facing=facing, turned=turned, delta=delta):
+                    rows = {i: dict(row, facing_changed=turned or i > 1, locomotion_x=delta)
+                            for i, row in source.items()}
+                    data.framedata = {char: {action: rows}}
+                    self.assertEqual(data.predict_contact(attacker, defender, self.stage, hitbox_id=0),
+                                     ContactPrediction("estimated_contact", 4))
+
     def test_target_filters_are_separate_from_missing_movement(self):
         attacker = PlayerState(character=Character.FOX, action=Action(56), action_frame=4, on_ground=True)
         for hitbox_id, grounded in ((0, True), (1, False)):
@@ -135,7 +167,7 @@ class SparseFrameDataTests(unittest.TestCase):
     def test_reviewed_projections_keep_missing_frame_one_and_iasa_evidence(self):
         from melee._frame_origins import PACKAGED_FRAME_OFFSETS
 
-        self.assertEqual(len(PACKAGED_FRAME_OFFSETS), 41)
+        self.assertEqual(len(PACKAGED_FRAME_OFFSETS), 102)
         before = self.keys()
         for char, action in PACKAGED_FRAME_OFFSETS:
             with self.subTest(character=char, action=action):
@@ -145,7 +177,8 @@ class SparseFrameDataTests(unittest.TestCase):
                 summary, = result.resolved_actions
                 timing = summary.timing
                 self.assertEqual((timing.packaged_frame_offset, timing.first_sample_frame), (1, 2))
-                self.assertFalse(timing.supplemental_console_zero_start)
+                self.assertEqual(timing.supplemental_console_zero_start,
+                                 (char.value, action.value) in ((2, 350), (25, 350)))
                 self.assertEqual(timing.sample_count, sum(segment.frame_count for segment in result.segments))
                 flag = next((s.start_frame for s in result.segments if s.iasa), None)
                 self.assertEqual(timing.recorded_iasa_frame, flag)

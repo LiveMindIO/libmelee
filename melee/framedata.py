@@ -378,8 +378,8 @@ class FrameData:
 
         Returns:
             Estimated contact frame or 0, including when evidence is unavailable.
-            This legacy estimate skips missing samples. Use predict_contact to
-            distinguish unknown movement or geometry from an estimated miss.
+            This legacy estimate skips missing samples and adds recorded X travel
+            unchanged. Use predict_contact for mirrored travel and explicit gaps.
 
         Note:
             This considers the defending character to have a single hurtbox, centered
@@ -397,6 +397,8 @@ class FrameData:
         Unfiltered predictions use historical slots, which lack target flags.
         Explicit selectors use catalog poses and ground/air eligibility; invalid
         selections still raise HitboxPhaseError. Neither source models articles.
+        Recorded X travel is relative to the action's starting facing. Without
+        a current sample, the observed facing is assumed to be the starting one.
         A missing movement sample invalidates all subsequent projected positions.
         """
         return self._predict_contact(attacker, defender, stage, hitbox_id, phase_id, spot, legacy=False)
@@ -436,6 +438,13 @@ class FrameData:
         # Running totals of how far the attacker will travel each frame
         attacker_x = attacker.position.x
         attacker_y = attacker.position.y
+
+        locomotion_sign = 1
+        if not legacy:
+            current = self._getframe(attacker.character, attacker.action, attacker.action_frame)
+            turned = current is not None and current["facing_changed"]
+            if attacker.facing_left() != turned:
+                locomotion_sign = -1
 
         onground = attacker.on_ground
 
@@ -491,7 +500,7 @@ class FrameData:
 
                     attacker_x += attacker_speed_x
             else:
-                attacker_x += locomotion_x
+                attacker_x += locomotion_sign * locomotion_x
                 attacker_y += locomotion_y
 
             if selected is not None:
