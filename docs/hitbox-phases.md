@@ -183,9 +183,10 @@ entry paths within one pair.
 `FrameData.timing_evidence(character, action)` and `ActionSummary.timing`
 report positive parsed `sample_count`, `first_sample_frame`, `last_sample_frame`,
 `has_internal_gaps`, `sentinel_frames` and the applied `packaged_frame_offset`.
-`supplemental_console_zero_start` identifies Console's additions outside
-`actiondata.csv`, including DK's carried 224/227 clock. These additions do
-not shift packaged keys or supply missing samples.
+`supplemental_console_zero_start` identifies Console's additions and overrides
+to `actiondata.csv`. Peach and Zelda's grabs already have adjusted keys;
+Falcon and Ganondorf's grounded side-B activation also has a packaged offset.
+Console normalization alone never shifts packaged keys or supplies missing samples.
 `duration_frames` is unknown. `frame_count()` and `total_frames` retain the last
 key, not the number of samples. Marth jab 2 has 27 samples at 2–28, with the
 first recorded flag at 22. No frame 1 is implied. The Yoshi `14:342` sentinel
@@ -223,11 +224,6 @@ sweet hitbox, that the defender is vulnerable, or that the aerial survives landi
 
 `FrameData.predict_contact(attacker, defender, stage, *, hitbox_id=None,
 phase_id=None, spot=None)` checks frames strictly after `attacker.action_frame`.
-For both CSV and catalog estimates, recorded horizontal movement follows the
-action's starting facing. The current sample's `facing_changed` flag reverses
-the observed facing to recover that direction. Before input or without a
-current sample, assume the supplied facing. Live velocity already uses world
-coordinates. Legacy `in_range` still adds recorded X deltas without mirroring.
 `ContactPrediction.outcome` is `estimated_contact` (public `frame`),
 `estimated_miss` (including `target_ineligible` and `window_elapsed`), or
 `unknown` (`missing_movement` or `missing_geometry`, with `missing_frame`
@@ -236,6 +232,13 @@ projection, even if a later sample exists. Pichu `23:347` from 3 lacks movement
 at 4; Popo `10:343` from 11 lacks it at 12. Unselected CSV slots lack target
 flags and projectile geometry. Explicit unmatched selectors still raise
 `HitboxPhaseError`. Reads never extend the shared recording.
+
+For both geometry sources, `predict_contact` applies recorded horizontal travel
+in the action's starting direction. It reverses the observed facing when the
+current sample has `facing_changed`; without a current sample it assumes the
+observed facing was the starting one. Live velocity already uses world coordinates.
+From frame 1, Fox's dash attack against Mario at ±25 estimates contact at 4 in
+both directions. Legacy `in_range` adds recorded X unchanged (right 4, left 0).
 
 Both Challenger and Evolve receive local read-only `get_framedata`,
 `get_hitbox_phases`, and `get_raw_framedata_csv` tools. Raw CSV tools cannot

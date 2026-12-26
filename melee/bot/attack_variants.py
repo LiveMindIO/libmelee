@@ -14,6 +14,7 @@ from melee.bot.character_state import (
     _actions_for_attack_type,
     _relative_attack_type,
 )
+from melee.bot.techskill.attack import _startup_actions
 from melee.enums import Action, Character
 from melee.gamestate import PlayerState
 
@@ -73,10 +74,8 @@ def _starts(player: PlayerState, move: AttackType, family: frozenset[Action]) ->
     if move is AttackType.UP_B and character in _UP_B_STARTS:
         ground, air = _UP_B_STARTS[character]
         return family & {ground if player.on_ground else air}
-    if move is AttackType.JAB:
-        return family & {Action(341) if character is Character.GAMEANDWATCH else Action.NEUTRAL_ATTACK_1}
-    if move is AttackType.FTILT:
-        return family & {Action.FTILT_MID}
+    if move in {AttackType.JAB, AttackType.FTILT, AttackType.DASH_ATTACK}:
+        return family & _startup_actions(player, move)
     if move is AttackType.FSMASH and Action.FSMASH_MID in family:
         return family & {Action.FSMASH_MID}
     if character is Character.NESS and move in {AttackType.USMASH, AttackType.DSMASH}:
@@ -87,7 +86,7 @@ def _starts(player: PlayerState, move: AttackType, family: frozenset[Action]) ->
         if character is Character.GAMEANDWATCH and move in {AttackType.NAIR, AttackType.BAIR, AttackType.UAIR}:
             return family & {Action(347), Action(348), Action(349)}
         return frozenset(action for action in family if Action.NAIR.value <= action.value <= Action.DAIR.value)
-    if move in _GROUND_ATTACKS or move is AttackType.DASH_ATTACK:
+    if move in _GROUND_ATTACKS:
         return family
     return frozenset()
 
@@ -102,6 +101,6 @@ def resolve_attack_variants(state: CharacterState, attack_type: AttackType) -> A
     family = _actions_for_attack_type(character, attack_type)
     if character is Character.KIRBY and attack_type is AttackType.DASH_ATTACK:
         # The legacy recognizer lists common 50, not Kirby's 351/352.
-        family = frozenset()
+        family = frozenset({Action(351), Action(352)})
     starts = _starts(player, _relative_attack_type(attack_type), family) if eligible else frozenset()
     return AttackVariants(character, attack_type, eligible, _horizontal_axis(state, attack_type), starts, family)

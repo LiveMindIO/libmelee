@@ -25,6 +25,20 @@ class AttackPreviewTests(unittest.TestCase):
     def preview(self, move):
         return preview_attack(self.state, move, target_port=2)
 
+    def test_kirby_dash_previews_only_the_grounded_opener(self):
+        self.actor.character = Character.KIRBY
+        self.actor.action = Action.RUNNING
+        (dash,) = self.preview(AttackType.DASH_ATTACK)
+        self.assertEqual((dash.character, dash.action), (Character.KIRBY, Action(351)))
+        self.assertEqual((dash.timing.first_sample_frame, dash.timing.last_sample_frame, dash.timing.sample_count),
+                         (1, 63, 63))
+        self.assertEqual(dash.timing.iasa_source, "last_sample_fallback")
+        self.assertEqual([(p.phase.spot, p.phase.start_frame, p.phase.end_frame) for p in dash.phases],
+                         [("sweet", 9, 15), ("sour", 16, 43)])
+        self.assertEqual((self.actor.action, self.actor.action_frame), (Action.RUNNING, 37))
+        self.actor.on_ground = False
+        self.assertEqual(self.preview(AttackType.DASH_ATTACK), ())
+
     def test_fox_dash_attack_mirrors_recorded_travel_for_every_phase(self):
         self.actor.character = Character.FOX
         self.actor.action = Action.RUNNING

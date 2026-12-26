@@ -224,7 +224,7 @@ uv pip install --python .venv/bin/python .
   apex, but landing or leaving neutral aerial movement before clearance aborts the route.
   `AttackMontage(attack_type, frame_limit=12)` requests one jab opener,
   tilt, dash attack, standard aerial, or Mario neutral/side/up special.
-  Kirby dash is rejected before input: startup is 351 and V1 recognizes 50.
+  Kirby dash starts on grounded 351. Common 50 and continuation 352 cannot confirm it.
   The montage alternates fresh edges and release packets on advancing frames. Success
   requires a later matching startup on the same port leader, not contact.
   V1 action families also contain landing and continuation states; keep their
@@ -312,7 +312,7 @@ uv pip install --python .venv/bin/python .
   Empty starts mean ineligible or unresolved. Family membership includes later
   states; neither set promises CSV rows, timing, reach or input success.
   Reviewed starts cover direct normals and selected Up-B pairs. Kirby dash
-  remains unresolved because legacy recognition disagrees with its motion IDs.
+  has family 351/352; previews and contact tracking require grounded 351 to start.
   Never use a legacy hold's representative action as a preview.
 
 - `preview_attack` projects only those starts, from current motion through

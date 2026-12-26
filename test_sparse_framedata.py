@@ -59,17 +59,36 @@ class SparseFrameDataTests(unittest.TestCase):
         self.defender.position.x = pose.x if attacker.facing_right() else -pose.x
         self.defender.position.y = pose.y - self.data.characterdata[self.defender.character]["size"]
 
-    def test_dash_travel_mirrors_for_csv_and_phases_only_in_new_predictions(self):
-        self.defender.character = Character.MARIO
-        for right in (True, False):
-            attacker = PlayerState(character=Character.FOX, action=Action.DASH_ATTACK,
-                                   action_frame=1, on_ground=True, facing=right)
-            self.defender.position.x = 25 if right else -25
-            args = attacker, self.defender, self.stage
+    def test_dash_attack_mirrors_recorded_travel_only_in_predict_contact(self):
+        defender = PlayerState(character=Character.MARIO, on_ground=True)
+        for facing, direction in ((True, 1), (False, -1)):
+            attacker = PlayerState(character=Character.FOX, action=Action.DASH_ATTACK, action_frame=1,
+                                   on_ground=True, facing=facing)
+            args = attacker, defender, self.stage
             for selection in ({}, {"hitbox_id": 0}, {"phase_id": "0:7:1"}, {"spot": "sweet"}):
-                with self.subTest(right=right, selection=selection):
-                    self.assertEqual(self.data.in_range(*args, **selection), 4 if right else 0)
+                with self.subTest(facing=facing, selection=selection):
+                    defender.position.x = direction * 25
                     self.assertEqual(self.data.predict_contact(*args, **selection),
+                                     ContactPrediction("estimated_contact", 4))
+                    self.assertEqual(self.data.in_range(*args, **selection), 4 if facing else 0)
+                    defender.position.x = direction * 60
+                    self.assertEqual(self.data.predict_contact(*args, **selection), ContactPrediction("estimated_miss"))
+
+    def test_recorded_travel_uses_starting_facing_and_live_speed_uses_world_x(self):
+        char, action = Character.FOX, Action.DASH_ATTACK
+        data = copy(self.data)
+        source = self.data.framedata[char][action]
+        defender = PlayerState(character=Character.MARIO, on_ground=True)
+        for facing, direction in ((True, 1), (False, -1)):
+            attacker = PlayerState(character=char, action=action, action_frame=1, on_ground=True,
+                                   facing=facing, speed_ground_x_self=direction * 2.5)
+            defender.position.x = direction * 25
+            for turned, delta in ((False, 2), (True, -2), (False, 0)):
+                with self.subTest(facing=facing, turned=turned, delta=delta):
+                    rows = {i: dict(row, facing_changed=turned or i > 1, locomotion_x=delta)
+                            for i, row in source.items()}
+                    data.framedata = {char: {action: rows}}
+                    self.assertEqual(data.predict_contact(attacker, defender, self.stage, hitbox_id=0),
                                      ContactPrediction("estimated_contact", 4))
 
     def test_recorded_travel_uses_starting_facing_even_after_a_turn(self):

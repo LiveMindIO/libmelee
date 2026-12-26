@@ -48,6 +48,39 @@ class ContactTrackerTests(unittest.TestCase):
         self.assertIs(result.action, Action.LINK_SPECIAL_HI)
         return tracker
 
+    def test_kirby_dash_startup_needs_separate_contact_evidence(self):
+        self.idle = replace(self.idle, character=Character.KIRBY, action=Action.RUNNING, on_ground=True)
+        opener = replace(self.idle, action=Action(351))
+        tracker = self.request(move=AttackType.DASH_ATTACK)
+        start = self.observe(tracker, 101, opener, self.target)
+        self.assertIs(start.action, Action(351))
+        self.assertIs(start.outcome, ContactOutcome.PENDING)
+        self.assertEqual(start.hit_count, 0)
+        for frame in range(2, 9):
+            self.observe(tracker, 100 + frame, replace(opener, action_frame=frame), self.target)
+        hit = replace(opener, action_frame=9, is_in_hitlag=True)
+        result = self.observe(tracker, 109, hit, self.victim)
+        self.assertIs(result.outcome, ContactOutcome.PROBABLE_HIT)
+        self.assertEqual(result.hit_count, 1)
+        self.assertFalse(result.finished)
+
+    def test_dash_contact_cannot_confirm_a_mismatched_start_even_with_paired_hitlag(self):
+        for character, action, grounded in (
+            (Character.KIRBY, Action.DASH_ATTACK, True),
+            (Character.KIRBY, Action(351), False),
+            (Character.KIRBY, Action(352), False),
+            (Character.FOX, Action(351), True),
+        ):
+            with self.subTest(character=character, action=action, grounded=grounded):
+                self.idle = replace(self.idle, character=character, action=Action.RUNNING, on_ground=True)
+                tracker = self.request(move=AttackType.DASH_ATTACK)
+                actor = replace(self.idle, action=action, on_ground=grounded, is_in_hitlag=True)
+                result = self.observe(tracker, 101, actor, self.victim)
+                self.assertIsNone(result.action)
+                self.assertIs(result.outcome, ContactOutcome.AMBIGUOUS)
+                self.assertTrue(result.finished)
+                self.assertEqual(result.hit_count, 0)
+
     def test_replay_paired_hitlag_does_not_require_a_remaining_counter(self):
         path = Path(__file__).parent / "test_artifacts/test_game_1.slp"
         console = Console(is_dolphin=False, path=str(path))
