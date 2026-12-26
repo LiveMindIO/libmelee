@@ -151,8 +151,14 @@ and DAT 312 creates both slots at raw 10 for each. Do not extend Young
 Link's recording to the script clear at 18. [Samus's capture][samus-csv]
 predates [her ID remap][remap]. On Link's eight and Samus's seventeen
 overlapping raw counters, slot 0 XY and slot 1 X match historical keys
-within 0.00003 after facing and root translation. Article-relative Y can
-differ. The [hookshot][hook] and [grapple][grapple] can disable fighter
+within 0.00003 after subtracting the fighter's position **without** a
+facing flip. Article-relative Y can differ. Samus faced left; her recorded
+X is already negative. Legacy `in_range` mirrors it again for a left-facing
+attacker. At public 10 the first center is X=30.93, not the estimate
+X=49.07. This [direction discrepancy](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/63)
+does not justify another timing offset or editing the source samples.
+
+The [hookshot][hook] and [grapple][grapple] can disable fighter
 slots independently of the script. Samus's grapple did so at raw 26,
 two ticks before the clear at 28. Keep both recorded tail samples;
 they do not guarantee live contact. No change to grabs or pulls.
@@ -173,8 +179,7 @@ with a raw post-frame float of exactly zero in 14 contexts absent from
 `actiondata.csv`. Console supplements 161 pairs: these 14 starts, DK's
 paired capture wait, [47 carried pulls and four grab overrides](#grab-to-pull)
 plus two grounded side-B activations and [93 additional aerial landings](#aerial-landings).
-Only the four grab overrides and two
-activations have packaged rows.
+Only the four grab overrides and two activations have packaged rows.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
 

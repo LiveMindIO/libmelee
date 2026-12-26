@@ -191,10 +191,9 @@ Grounded Spin Attack `6:356` creates IDs 0–3 at script time 8, recreates only
 IDs 0–2 at 14, and clears all at 42. The disc, catalog and CSV active windows
 agree; ID3 retains the continuous source phase 8–41. The [ground entry][link]
 advances animation immediately, `zeroindex` is `False`, and the generator
-does not offset the key. Do not apply Roy's chained-state offset here. The
-external accounts' transition at 15 or 16 disagrees with the
-[grounded collision traces](collision-witnesses.md). First contact at
-14 dealt 5 with ID 1 and 15 with ID 3 in separate runs. Keep 14 and retain ID3.
+does not offset the key. Do not apply Roy's chained-state offset here.
+[The collision traces in #72](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/92b9f2d8fe6e15558ee417dec4c195303c536948/docs/sweetspot-roster-audit/collision-witnesses.md)
+confirm the transition at 14, not 15 or 16, and a persistent ID 3.
 
 ## Reproduce
 
