@@ -76,16 +76,18 @@ extractor's script timing, pose sampling and compatibility adjustments are
 separate from the raw post-frame counter.
 
 Phase queries, parsed `FrameData`, structured timing and range prediction
-add one to the packaged keys for **41 reviewed pairs**:
+add one to the packaged keys for **100 reviewed pairs** (404 phases,
+1,164 poses):
 
-- Marth jab 2 (`18:45`) moves from 4–8 to 5–9.
-- [Marth and DK grabs, Fox and Falco jab 2 and Falcon jabs 2–3](sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
-  account for eight pairs. Falcon jab 3 ends at public 12 in the CSV.
+- [Normal follow-up jabs and grabs](sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
+  account for 18 second jabs, six third jabs and 44 standing/running grabs.
+  Marth jab 2 moves from 4–8 to 5–9. Falcon jab 3 ends at public 12 in the CSV.
 - [Marth and Roy dance follow-ups](sweetspot-roster-audit/branch-frame-origins.md)
   account for sixteen pairs per fighter. All four openers stay at 6–8.
 
-Labels match source keys before projection. Peach jab 2 already has a
-catalog offset; Yoshi nair's 3–6/7–33 boundaries stay unchanged.
+Labels match source keys before projection. The extractor already adds
+one to Peach jab 2 and to standing and running grabs for Peach and Zelda.
+Yoshi nair's 3–6/7–33 boundaries stay unchanged.
 
 Raw CSV rows and raw frame range filters retain source keys. The raw
 `attack_state` filter classifies the returned row at its mapped frame.
@@ -105,9 +107,9 @@ translate exactly once. Do not infer a correction from CSV activity or `zeroinde
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console adds one to the truncated counter for those pairs,
-DK's paired capture wait and [four grab continuations](#grab-to-pull).
-None of these 19 pairs has packaged frame rows or phase samples.
+`actiondata.csv`. Console supplements 66 pairs: these 14 starts, DK's
+paired capture wait, [47 carried pulls and four grab overrides](#grab-to-pull).
+Only the four overrides have packaged rows among those 66.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
 
@@ -156,14 +158,17 @@ the corresponding pull. `ftCo_CatchPull.c:103–122` can then enter
 `ftCo_CatchWait.c:15–22` at zero. The victim uses a separate callback
 (`ftCo_CapturePulled.c:67–68,108–124`). No victim or throw counter changes.
 
-`actiondata.csv` marks 212 and 214 zero-based for 25 roster IDs, with
-Peach and Zelda both `False`. The only pull row is Samus `13:213=False`;
-there is no 215 row. Preserve those decisions. Yoshi can remap standing
-pull time through `x12C` (lines 32–39); Link, Young Link and Samus use
-item-dependent pull and exit logic (45–58, 77–102). Neither replay supplies
-pull evidence for any other fighter. The four corrections are per pair;
-Console cannot distinguish alternate entry paths within one pair. No
-additional path or capsule timing is verified here.
+`actiondata.csv` marks 212 and 214 zero-based for 25 roster IDs. Console
+overrides the four `False` flags for [Peach and Zelda](sweetspot-roster-audit/branch-frame-origins.md#already-adjusted-captures)
+only for these grabs. The shared callback also establishes 43 more pulls
+beyond the four replay witnesses: 23 standing and 24 running in total.
+Yoshi can remap standing pull time through `x12C` (lines 32–39); leave
+`14:213` unchanged. Running pull bypasses that branch. Link, Young Link
+and Samus use item-dependent pull and exit logic (45–58, 77–102).
+Preserve their grabs and pulls, including Samus `13:213=False`, the only
+recorded pull flag. No wait 216 mapping changes. The replay supplies no
+pull evidence for any other fighter. Console cannot distinguish alternate
+entry paths within one pair.
 
 [common]: https://github.com/doldecomp/melee/tree/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon
 [pull]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_CatchPull.c#L27-L66
