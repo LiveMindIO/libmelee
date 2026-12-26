@@ -222,6 +222,12 @@ uv pip install --python .venv/bin/python .
   before its down-inward air dodge. It presses jump for exactly one input frame and
   leaves X/Y neutral throughout the rise; confirmed jumps remain confirmed through
   apex, but landing or leaving neutral aerial movement before clearance aborts the route.
+  `AttackMontage(attack_type, frame_limit=12)` requests one jab opener,
+  tilt, dash attack, standard aerial, or Mario neutral/side/up special. It
+  alternates fresh edges and release packets on advancing frames. Success
+  requires a later matching startup on the same port leader, not contact.
+  V1 action families also contain landing and continuation states; keep their
+  broader recognition separate from startup. Gate ownership with `can_start()`.
   `SmashAttackMontage(axis, max_charge_frames=60)` bounds the engine charge
   counter at zero (minimum charge) or 2 through Melee's 60-frame maximum without
   counting startup animation; one tick cannot be requested because Melee

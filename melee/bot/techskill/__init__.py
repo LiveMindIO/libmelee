@@ -1,5 +1,6 @@
 """Reusable input montages for common competitive Melee techniques."""
 
+from melee.bot.techskill.attack import AttackMontage
 from melee.bot.techskill.chargeable_special import (
     FlareBladeMontage,
     JigglypuffRolloutMontage,
@@ -33,6 +34,7 @@ from melee.bot.techskill.wavedash import WavedashMontage
 from melee.bot.techskill.yoshi_egg_throw import YoshiEggThrowMontage
 
 __all__ = [
+    "AttackMontage",
     "ChargeStoreInput",
     "DonkeyKongGiantPunchMontage",
     "DoubleJumpCancelMontage",
