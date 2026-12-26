@@ -1076,6 +1076,19 @@ class PostFrameParsingTests(unittest.TestCase):
         self.assertIsNotNone(nana_state)
         self.assertTrue(nana_state.can_jump())
 
+    def test_capture_wait_transitions_keep_the_same_animation_clock(self) -> None:
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_2.slp", allow_old_version=True)
+        for character, raw_start in ((melee.Character.DK, 0), (melee.Character.MARTH, 1)):
+            player = melee.PlayerState(character=character)
+            state = melee.GameState(players={1: player})
+            for raw in (raw_start, 6, 12):
+                for action in (224, 227, 224):
+                    with self.subTest(character=character, raw=raw, action=action):
+                        player.action = melee.Action(action)
+                        player.action_frame = raw
+                        console._Console__fixframeindexing(state)
+                        self.assertEqual(player.action_frame, raw + 1 - raw_start)
+
     def test_packaged_action_frame_origins_start_at_one(self) -> None:
         console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
         data = melee.FrameData()
@@ -1340,6 +1353,7 @@ class SLPFile(unittest.TestCase):
             (19, 2): (43, 1), (20, 2): (43, 4), (21, 2): (43, 7),
             (19, 3): (43, 1), (898, 3): (72, 1), (899, 3): (72, 3),
             (934, 2): (356, 1), (937, 2): (356, 1), (938, 2): (358, 1), (941, 2): (358, 1),
+            (148, 2): (224, 1), (915, 3): (227, 1), (1119, 3): (227, 1),
             (1103, 2): (181, 1), (1104, 2): (181, 4),
             (1766, 2): (91, 1), (1784, 2): (91, 15), (1785, 2): (91, 0), (1786, 2): (91, 1),
             (2424, 3): (91, 1), (2443, 3): (91, 0),

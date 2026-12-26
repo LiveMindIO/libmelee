@@ -1517,6 +1517,36 @@ class HitboxPhaseTests(unittest.TestCase):
         self.assertEqual(data.first_hitbox_frame(character, action), 5)
         self.assertEqual(data.last_hitbox_frame(character, action), 9)
 
+    def test_predictions_do_not_fill_missing_first_sample(self):
+        from melee._frame_origins import PACKAGED_FRAME_OFFSETS
+
+        data = melee.FrameData()
+        attacker, defender = melee.PlayerState(), melee.PlayerState()
+        attacker.action_frame = 0
+        attacker.on_ground = defender.on_ground = True
+        defender.character = melee.Character.FOX
+        for character, action in PACKAGED_FRAME_OFFSETS:
+            with self.subTest(character=character, action=action):
+                attacker.character, attacker.action = character, action
+                frames = data.framedata[character][action]
+                before = set(frames)
+                self.assertNotIn(1, before)
+                for _ in range(2):
+                    data.range_forward(character, action, 0)
+                    data.range_backward(character, action, 0)
+                    data.in_range(attacker, defender, melee.Stage.FINAL_DESTINATION)
+                    self.assertEqual(set(frames), before)
+                    self.assertTrue(all("projectile" in row for row in frames.values()))
+
+    def test_public_projection_does_not_shift_other_frame_origins(self):
+        # Peach jab 2 is also flagged zeroindex in Console, but its catalog
+        # already includes an extractor offset. Yoshi has no Console shift.
+        for character, action, starts in ((9, 45, {3}), (14, 65, {3, 7}), (11, 66, {19})):
+            with self.subTest(character=character, action=action):
+                groups = get_hitbox_phases(character, action)
+                self.assertEqual({p.start_frame for g in groups for p in g.phases}, starts)
+                self.assertEqual(groups, _action_hitboxes(melee.Character(character), melee.Action(action)))
+
     def test_public_catalog_projection_changes_only_reviewed_frame_keys(self):
         catalog = json.loads(files("melee").joinpath("hitbox_catalog.json").read_text())
         with files("melee").joinpath("hitbox_phase_labels.csv").open(newline="") as source:

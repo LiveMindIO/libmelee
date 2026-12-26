@@ -299,7 +299,9 @@ uv pip install --python .venv/bin/python .
   timing, prediction, or catalog generation.
 - Console supplements `actiondata.csv` only for replay- and callback-backed
   zero-based starts. Keep `POST_FRAME_ZERO_STARTS` separate from packaged
-  offsets. Never infer a new start from a wrapped or truncated counter.
+  offsets. Keep the same origin across carried transitions (DK 224/227).
+  Never infer a new start from a wrapped or truncated counter. Read sparse
+  frame rows without inserting empty entries into shared `FrameData`.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

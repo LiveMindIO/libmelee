@@ -4,7 +4,7 @@ from melee.enums import Action, Character
 
 # Missing from actiondata.csv. See docs/hitbox-phases.md#replay-counter-witnesses.
 POST_FRAME_ZERO_STARTS = (
-    (Character.DK, (35, 43, 71, 72, 74, 180, 181, 216, 224, 351, 356, 358)),
+    (Character.DK, (35, 43, 71, 72, 74, 180, 181, 216, 224, 227, 351, 356, 358)),
     (Character.MARTH, (72, 216)),
 )
 

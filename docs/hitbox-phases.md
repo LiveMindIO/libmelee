@@ -102,7 +102,8 @@ once. Do not infer a correction from CSV activity or `zeroindex` alone.
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
 `actiondata.csv`. Console adds one to the truncated counter for those pairs
-only. None has packaged CSV or phase samples. `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
+and DK's paired capture wait below. None has packaged CSV or phase samples.
+`test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
 
 | Internal fighter:action | Replay examples | Entry in [pinned ftCommon][common] |
@@ -112,6 +113,14 @@ checks every entry and selected subsequent packets.
 | DK `3:180,181` | 835, 1099 | `ftCo_Guard.c:586,666` starts at zero; stun may freeze and skip |
 | DK `3:216,224`, Marth `18:216` | 915, 148, 2819 | `ftCo_CatchWait.c:21,37`, `ftCo_CaptureWait.c:90`; the latter also carries time at line 265 |
 | DK `3:351,356,358` | 1146, 934, 938 | `ftCo_CargoWait.c:35`, `ftCo_CargoKneebend.c:29`, `ftCo_CargoJump.c:36`; the last two set rate zero |
+
+DK `3:224` and `3:227` share an origin. `ftCo_CaptureWait.c:90,188`
+starts both at zero without an extra update; lines 225–226, 265–266 and
+298–299 carry the current time between them. Using different offsets would
+introduce a discontinuity. The replay witnesses DK 224 at raw 0, **not**
+DK 227. The latter is a callback-based extension, not a fifteenth replay
+witness. Marth 227 already reports 1 on frames 915 and 1119. Leave both
+Marth states unshifted; a first visible packet need not be the first tick.
 
 Animation time is not elapsed game time. For instance, DK's special landing
 advances 1→4→7; cargo knee bend repeats 1. A carried transition does not reset
