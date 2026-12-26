@@ -1,4 +1,4 @@
-# Frame origins for dance follow-ups, grabs, jabs and Spin Attack
+# Frame origins for dance follow-ups, grabs, jabs, activated side-B and Spin Attack
 
 The pinned [`d255abe` extractor](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/d255abefd162cfb63aabe875fb99aec4b62726ef)
 and NTSC-U 1.02 disc reproduce all 376 Roy and 136 Link stored pose samples,
@@ -132,9 +132,46 @@ Zelda IDs 0/1 standing and 0/1/2 running are active at raw 11–12
 (public 12–13). These are path-specific grab observations. See the
 [pull callback](../hitbox-phases.md#grab-to-pull) for continuation limits.
 
+## Grounded side-B activation
+
+Captain Falcon's Raptor Boost (`2:350`) and Ganondorf's Gerudo Dragon
+(`25:350`) use **public 4–8** for the activated hit. Count from detection.
+The three zero-damage search volumes belong to a separate action.
+
+- The [dispatch table][dispatch] selects `ftCa_SpecialS_Enter` for both
+  fighters. [Falcon][falcon] and [Ganondorf][ganon] each use 349 for
+  grounded startup and 350 for activation. [Startup][detect] advances
+  animation again and registers `ftCa_SpecialS_OnDetect`. On detection,
+  `onDetectGround` changes motion at start 0, speed 1, with `Ft_MF_UpdateCmd`.
+  The [motion change][motion] invokes the [command update][update] without
+  the extra startup advance. Console has no historical flag for either 350.
+- Each fighter's NTSC-U 1.02 DAT action 304 creates ID 0 on bone 25 at
+  command time 3 and clears it at 8. Damage is 7% and 17%, respectively.
+  Ganondorf's additional waits at 5 and 17 leave those bounds intact.
+  The extractor applies zero offset. [Falcon's capture][falcon-csv] and
+  [Ganondorf's capture][ganon-csv] each added 24 CSV rows without an
+  `actiondata.csv` entry. All ten active XY/radius triples match their
+  catalog samples at keys 3–7 within 0.000004 after mirroring Ganondorf's
+  CSV X for comparison. Each adjacent active pose differs by more than
+  0.83 in at least one component. Keep both sources unchanged.
+- In the local Falcon collision trace for [#72][verification] (`boost2.jsonl`, SHA-256
+  `6062585c91a10d8158f0fd6971d5f1a14bfd592931a891c9a0c793530247b01b`),
+  tick 256 checks 349 at raw 34, detects the target and starts 350 at raw
+  zero before the late sample. Tick 257 checks raw 1. Tick 259 accepts
+  ID 0 at raw 3 for 7%; hitlag repeats 3 through tick 263. Raw 7 is
+  active at tick 267 and raw 8 is empty at 268. Ganondorf's mapping rests
+  on the shared callback and his own script and captures. A live Ganondorf
+  collision remains unverified.
+
+Add one to each 350 post-frame counter and to the parsed CSV and phase
+keys. CSV samples span public 2–25. Neither script nor CSV specifies IASA;
+25 is the last-sample fallback. Preserve 349 and 351, including the
+different CSV and catalog search bounds. Aerial activation 352 has neither
+CSV rows nor catalog phases. Leave its counter alone.
+
 ## Limits of the first row and IASA
 
-All 100 shifted CSV actions first report a parsed sample at **2**.
+All 102 shifted CSV actions first report a parsed sample at **2**.
 Do not synthesize frame 1. The [old recorder][recorder] promoted zero but
 tested the new row's flag rather than the remembered origin on later frames.
 Raw 0 and 1 could collide at key 1. For Marth 352 the historical horizontal
@@ -191,6 +228,13 @@ interval and retains `-1` as the unknown action length.
 [reader]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/df9c510eba5fef99f11edbd6452044634316cb16/melee/gamestate.py#L185
 [rerecord]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/df9c510eba5fef99f11edbd6452044634316cb16/melee/framedata.py#L430-L448
 [verification]: https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/72
+[dispatch]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ftdata.c#L324-L350
+[falcon]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCaptain/ftCa_Init.c#L109-L130
+[ganon]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftGanon/ftGn_Init.c#L109-L130
+[detect]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCaptain/ftCa_SpecialS.c#L61-L210
+[update]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ftaction.c#L1393-L1424
+[falcon-csv]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/67f4e50fcc124439fe58fce0c2b88fe1992c32f2/melee/framedata.csv#L2718-L2741
+[ganon-csv]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/4c7620a5a0f28ecdefd559536e1821071e115eeb/melee/framedata.csv#L23038-L23061
 [jab]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Attack1.c#L114-L274
 [capture]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/70691aaf9f72db9ed59ddb29358b9af0adaa05d5/melee/framedata.csv#L660
 [recorder]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/1a5c45567e101d58f9677bdd2626266eb4aaaad0/melee/framedata.py#L354

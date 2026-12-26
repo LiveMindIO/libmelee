@@ -11,8 +11,10 @@ POST_FRAME_ZERO_STARTS = (
     (Character.PEACH, (212, 213, 214, 215)),
     (Character.ZELDA, (212, 213, 214, 215)),
     (Character.YOSHI, (215,)),
+    (Character.CPTFALCON, (213, 215, 350)),
+    (Character.GANONDORF, (213, 215, 350)),
     *((Character(fighter), (213, 215)) for fighter in (
-        0, 1, 2, 4, 5, 7, 8, 10, 11, 12, 15, 16, 17, 21, 22, 23, 24, 25, 26,
+        0, 1, 4, 5, 7, 8, 10, 11, 12, 15, 16, 17, 21, 22, 23, 24, 26,
     )),
 )
 
@@ -22,6 +24,8 @@ POST_FRAME_ZERO_STARTS = (
 # this mapping from actiondata.csv alone; it only describes the Console counter.
 # See docs/sweetspot-roster-audit/timing-conflicts.md and branch-frame-origins.md.
 PACKAGED_FRAME_OFFSETS = {
+    (Character.CPTFALCON, Action.CPTFALCON_SPECIAL_S): 1,
+    (Character.GANONDORF, Action.GANONDORF_SPECIAL_S): 1,
     **{
         (Character(fighter), Action.NEUTRAL_ATTACK_2): 1
         for fighter in (0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13, 14, 15, 17, 18, 20, 22)

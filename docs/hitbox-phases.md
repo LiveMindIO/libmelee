@@ -76,14 +76,17 @@ extractor's script timing, pose sampling and compatibility adjustments are
 separate from the raw post-frame counter.
 
 Phase queries, parsed `FrameData`, structured timing and range prediction
-add one to the packaged keys for **100 reviewed pairs** (404 phases,
-1,164 poses):
+add one to the packaged keys for **102 reviewed pairs** (406 phases,
+1,174 poses):
 
 - [Normal follow-up jabs and grabs](sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
   account for 18 second jabs, six third jabs and 44 standing/running grabs.
   Marth jab 2 moves from 4–8 to 5–9. Falcon jab 3 ends at public 12 in the CSV.
 - [Marth and Roy dance follow-ups](sweetspot-roster-audit/branch-frame-origins.md)
   account for sixteen pairs per fighter. All four openers stay at 6–8.
+- [Grounded Raptor Boost and Gerudo Dragon](sweetspot-roster-audit/branch-frame-origins.md#grounded-side-b-activation)
+  restart at detection. Action 350 moves from 3–7 to 4–8 on that new clock.
+  Startup 349/351 stays unchanged; aerial hit 352 has no packaged data.
 
 Labels match source keys before projection. The extractor already adds
 one to Peach jab 2 and to standing and running grabs for Peach and Zelda.
@@ -107,9 +110,10 @@ translate exactly once. Do not infer a correction from CSV activity or `zeroinde
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console supplements 66 pairs: these 14 starts, DK's
-paired capture wait, [47 carried pulls and four grab overrides](#grab-to-pull).
-Only the four overrides have packaged rows among those 66.
+`actiondata.csv`. Console supplements 68 pairs: these 14 starts, DK's
+paired capture wait, [47 carried pulls and four grab overrides](#grab-to-pull)
+and two grounded side-B activations. Only the four overrides and two
+activations have packaged rows.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
 

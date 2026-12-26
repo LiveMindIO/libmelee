@@ -1122,6 +1122,26 @@ class PostFrameParsingTests(unittest.TestCase):
                 console._Console__fixframeindexing(state)
                 self.assertEqual((popo.action_frame, nana.action_frame), (7, 9))
 
+    def test_ground_side_special_detection_restarts_only_the_activated_counter(self) -> None:
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
+        for character in (melee.Character.CPTFALCON, melee.Character.GANONDORF):
+            player = melee.PlayerState(character=character)
+            state = melee.GameState(players={1: player})
+            for action, raw, expected in (
+                (349, (1, 34), (1, 34)),
+                (350, (0, 1, 2, 3, 3, 7, 8), (1, 2, 3, 4, 4, 8, 9)),
+                (351, (1, 18), (1, 18)),
+                (352, (0, 3), (0, 3)),
+            ):
+                with self.subTest(character=character, action=action):
+                    player.action = melee.Action(action)
+                    observed = []
+                    for counter in raw:
+                        player.action_frame = counter
+                        console._Console__fixframeindexing(state)
+                        observed.append(player.action_frame)
+                    self.assertEqual(tuple(observed), expected)
+
     def test_packaged_action_frame_origins_start_at_one(self) -> None:
         console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
         data = melee.FrameData()

@@ -309,6 +309,9 @@ uv pip install --python .venv/bin/python .
   Console flags but already have adjusted package keys, as does Peach jab 2.
   Nana's CSV copies Popo's. Falcon `2:46` ends at public 12 in the
   CSV; never generate a row from the script clear at public 13.
+  [Grounded side-B detection](docs/sweetspot-roster-audit/branch-frame-origins.md#grounded-side-b-activation)
+  starts action 350 at raw zero for Falcon and Ganondorf. Map the counter
+  and packaged keys separately. Preserve startup 349/351 and absent 352.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending
