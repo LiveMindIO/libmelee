@@ -110,9 +110,10 @@ translate exactly once. Do not infer a correction from CSV activity or `zeroinde
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console supplements 68 pairs: these 14 starts, DK's
+`actiondata.csv`. Console supplements 161 pairs: these 14 starts, DK's
 paired capture wait, [47 carried pulls and four grab overrides](#grab-to-pull)
-and two grounded side-B activations. Only the four overrides and two
+plus two grounded side-B activations and [93 additional aerial landings](#aerial-landings).
+Only the four grab overrides and two
 activations have packaged rows.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
@@ -139,6 +140,33 @@ the clock. Action 91 enters at 1 for both fighters, then wraps 15→0→1.
 At frames 149 and 2849, Marth 221/219 and DK 241/239 enter near 0.877193,
 not zero. Keep the existing integer truncation for these throws and preserve
 negative counters. Do not infer a new origin from a nonpositive public value.
+
+### Aerial landings
+
+The [landing-lag callback][landing] requests start 0 at speed 1 and only
+then sets `(animation_end + 0.1) / lag`. The first counter is zero even
+when subsequent samples repeat or skip integers. Apply one increment
+after integer conversion, not one increment per simulation tick.
+
+There are 135 dispatches: 70–74 for 26 internal fighters (including Nana),
+and [Game & Watch][gw-landing] 350, 71, 351, 352, 74 in neutral, forward,
+back, up, down order. The pinned extractor resolves all five DAT entries
+73–77 per fighter to nonempty animations. Of these, 38 already have a
+`True` flag, four had replay-backed overrides, 92 have no flag and Peach
+`9:71` has `False`. Ordinary forward air 66 reached 71 at raw 0, then
+1.204 and 2.408 in a native run. This does not apply to float attack 345
+or basic landing 42. Game & Watch uses its own landing callbacks for
+neutral, back and up, not common 70/72/73.
+
+The 93 additions affect **only Console**. They have no packaged rows.
+Keep Kirby `4:74`, Pikachu `12:72,74` and Game & Watch `24:351` unchanged:
+their sparse recorded slots and static poses do not establish the duration
+of an arbitrary landing. For example, Kirby's ordinary down-air landing
+had two enabled passes at raw 0 and 1.505, then none at 3.01; the CSV
+has no public key 2. Do not insert a sample or infer an inactive pass.
+
+[landing]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_LandingAir.c#L17-L69
+[gw-landing]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftGameWatch/ftGw_AttackAir.c#L320-L659
 
 ### Grab to pull
 

@@ -16,6 +16,18 @@ POST_FRAME_ZERO_STARTS = (
     *((Character(fighter), (213, 215)) for fighter in (
         0, 1, 4, 5, 7, 8, 10, 11, 12, 15, 16, 17, 21, 22, 23, 24, 26,
     )),
+    # LandingAir sets the rate after entry. Supply only the remaining
+    # dispatches missing from the True rows and replay-backed pairs above.
+    *((Character(fighter), (70, 71, 72, 73, 74)) for fighter in (
+        0, 6, 7, 8, 9, 13, 14, 15, 16, 17, 19, 20, 21, 23,
+    )),
+    (Character.DK, (70, 73)),
+    (Character.KIRBY, (70, 71, 72, 73)),
+    (Character.BOWSER, (71, 73, 74)),
+    (Character.POPO, (70, 71, 73)),
+    (Character.NANA, (70, 71, 73)),
+    (Character.GAMEANDWATCH, (71, 74, 350, 352)),
+    (Character.ROY, (70, 71, 73, 74)),
 )
 
 # DESNOTE(jbarber, 2026-11-16): Both packaged sources retain raw frame keys
