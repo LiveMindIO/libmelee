@@ -1446,6 +1446,27 @@ class SLPFile(unittest.TestCase):
                     self.assertTrue(player.is_in_hitlag)
                     self.assertEqual(player.hitlag_left, 0)
 
+    def test_aerial_landing_clocks_are_normalized_once_before_rate_skips(self):
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
+        for fighter in range(27):
+            actions = (350, 71, 351, 352, 74) if fighter == 24 else range(70, 75)
+            for action in actions:
+                with self.subTest(fighter=fighter, action=action):
+                    player = melee.PlayerState(character=melee.Character(fighter), action=melee.Action(action))
+                    if fighter == 10:
+                        player.nana = melee.PlayerState(character=melee.Character.NANA, action=player.action)
+                    state = melee.GameState(players={1: player})
+                    for raw in (0, 1, 1, 3):
+                        player.action_frame = raw
+                        if player.nana:
+                            player.nana.action_frame = raw
+                        console._Console__fixframeindexing(state)
+                        self.assertEqual(player.action_frame, raw + 1)
+                        if player.nana:
+                            self.assertEqual(player.nana.action_frame, raw + 1)
+        for fighter, action in ((24, 70), (24, 72), (24, 73), (9, 345), (0, 350), (0, 352)):
+            self.assertNotIn(action, console.zero_indices[fighter])
+
     def test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction(self):
         console = melee.Console(is_dolphin=False, allow_old_version=True, path="test_artifacts/test_game_2.slp")
         self.assertTrue(console.connect())

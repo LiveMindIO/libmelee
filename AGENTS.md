@@ -321,10 +321,10 @@ uv pip install --python .venv/bin/python .
   [pre-input limits](docs/attack-contact.md#before-input).
 
 - Shared `FrameData` reads must not insert missing defaultdict keys.
-  `predict_contact` mirrors recorded X travel by starting facing, preserves
-  world-space velocity and reports unknown movement/geometry. Legacy `in_range`
-  adds unmirrored travel, skips gaps and returns an ambiguous zero.
-  See [prediction limits](docs/hitbox-phases.md#prediction-limitations).
+  `predict_contact` reports unknown movement/geometry and mirrors recorded X
+  by the action's starting facing. Live velocity stays in world coordinates.
+  Legacy `in_range` adds recorded X unchanged, skips missing samples and has
+  an ambiguous zero. See [prediction limits](docs/hitbox-phases.md#prediction-limitations).
   `ActionSummary.timing` distinguishes IASA flags from last-key estimates.
   Neither `frame_count` nor `total_frames` establishes animation duration.
 
@@ -354,6 +354,15 @@ uv pip install --python .venv/bin/python .
   [Grounded side-B detection](docs/sweetspot-roster-audit/branch-frame-origins.md#grounded-side-b-activation)
   starts action 350 at raw zero for Falcon and Ganondorf. Map the counter
   and packaged keys separately. Preserve startup 349/351 and absent 352.
+  [Aerial landings](docs/hitbox-phases.md#aerial-landings) start at raw
+  zero before rate changes. Game & Watch uses 350/351/352 instead of
+  70/72/73. Do not fill gaps in the four recorded landing attacks.
+  Five absolute-wait rapid jabs use the counter within each loop.
+  `TimingEvidence.packaged_frame_offset` follows `CSV_FRAME_OFFSETS`,
+  including three tether aerials without catalog poses. Reserve
+  `PACKAGED_FRAME_OFFSETS` for catalog projection. Keep projectile
+  markers distinct from enabled fighter slots and
+  script clears distinct from article-driven disables.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

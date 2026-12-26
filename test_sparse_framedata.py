@@ -59,6 +59,28 @@ class SparseFrameDataTests(unittest.TestCase):
         self.defender.position.x = pose.x if attacker.facing_right() else -pose.x
         self.defender.position.y = pose.y - self.data.characterdata[self.defender.character]["size"]
 
+    def test_contact_and_miss_on_projected_and_one_based_boundaries(self):
+        for char_id, action_id, first, last in ((18, 45, 5, 9), (14, 65, 3, 6)):
+            phase = get_hitbox_phases(char_id, action_id)[0].phases[0]
+            for facing in (True, False):
+                attacker = PlayerState(character=Character(char_id), action=Action(action_id),
+                                       on_ground=True, facing=facing)
+                args = attacker, self.defender, self.stage
+                for frame, pose in ((first, phase.frames[0]), (last, phase.frames[-1])):
+                    attacker.action_frame = frame - 1
+                    self.place_at_pose(attacker, pose)
+                    self.assertEqual(self.data.predict_contact(*args, phase_id=phase.phase_id),
+                                     ContactPrediction("estimated_contact", frame))
+                    self.assertEqual(self.data.in_range(*args, phase_id=phase.phase_id), frame)
+                attacker.action_frame = last
+                self.assertEqual(self.data.predict_contact(*args, phase_id=phase.phase_id),
+                                 ContactPrediction("estimated_miss", reason="window_elapsed"))
+                attacker.action_frame = first - 1
+                self.defender.position.x = 1000
+                self.assertEqual(self.data.predict_contact(*args, phase_id=phase.phase_id),
+                                 ContactPrediction("estimated_miss"))
+                self.assertEqual(self.data.predict_contact(*args), ContactPrediction("estimated_miss"))
+
     def test_dash_attack_mirrors_recorded_travel_only_in_predict_contact(self):
         defender = PlayerState(character=Character.MARIO, on_ground=True)
         for facing, direction in ((True, 1), (False, -1)):
@@ -116,28 +138,6 @@ class SparseFrameDataTests(unittest.TestCase):
         self.assertEqual(self.data.predict_contact(attacker, self.defender, self.stage, phase_id=phase.phase_id),
                          ContactPrediction("estimated_contact", 7))
 
-    def test_contact_and_miss_on_projected_and_one_based_boundaries(self):
-        for char_id, action_id, first, last in ((18, 45, 5, 9), (14, 65, 3, 6)):
-            phase = get_hitbox_phases(char_id, action_id)[0].phases[0]
-            for facing in (True, False):
-                attacker = PlayerState(character=Character(char_id), action=Action(action_id),
-                                       on_ground=True, facing=facing)
-                args = attacker, self.defender, self.stage
-                for frame, pose in ((first, phase.frames[0]), (last, phase.frames[-1])):
-                    attacker.action_frame = frame - 1
-                    self.place_at_pose(attacker, pose)
-                    self.assertEqual(self.data.predict_contact(*args, phase_id=phase.phase_id),
-                                     ContactPrediction("estimated_contact", frame))
-                    self.assertEqual(self.data.in_range(*args, phase_id=phase.phase_id), frame)
-                attacker.action_frame = last
-                self.assertEqual(self.data.predict_contact(*args, phase_id=phase.phase_id),
-                                 ContactPrediction("estimated_miss", reason="window_elapsed"))
-                attacker.action_frame = first - 1
-                self.defender.position.x = 1000
-                self.assertEqual(self.data.predict_contact(*args, phase_id=phase.phase_id),
-                                 ContactPrediction("estimated_miss"))
-                self.assertEqual(self.data.predict_contact(*args), ContactPrediction("estimated_miss"))
-
     def test_target_filters_are_separate_from_missing_movement(self):
         attacker = PlayerState(character=Character.FOX, action=Action(56), action_frame=4, on_ground=True)
         for hitbox_id, grounded in ((0, True), (1, False)):
@@ -181,7 +181,8 @@ class SparseFrameDataTests(unittest.TestCase):
 
     def test_console_supplements_do_not_create_packaged_samples(self):
         before = self.keys()
-        for char, action_id in ((Character.DK, 224), (Character.DK, 227), (Character.MARTH, 72)):
+        for char, action_id in ((Character.DK, 224), (Character.DK, 227), (Character.MARTH, 72),
+                                (Character.PEACH, 71), (Character.GAMEANDWATCH, 350)):
             timing = get_timing_evidence(char, Action(action_id))
             self.assertTrue(timing.supplemental_console_zero_start)
             self.assertEqual((timing.packaged_frame_offset, timing.sample_count), (0, 0))
@@ -190,11 +191,14 @@ class SparseFrameDataTests(unittest.TestCase):
         self.assertEqual(self.keys(), before)
 
     def test_reviewed_projections_keep_missing_frame_one_and_iasa_evidence(self):
-        from melee._frame_origins import PACKAGED_FRAME_OFFSETS
+        from melee._frame_origins import CSV_FRAME_OFFSETS, PACKAGED_FRAME_OFFSETS
 
-        self.assertEqual(len(PACKAGED_FRAME_OFFSETS), 102)
+        self.assertEqual(len(PACKAGED_FRAME_OFFSETS), 107)
+        self.assertEqual(CSV_FRAME_OFFSETS.keys() - PACKAGED_FRAME_OFFSETS.keys(), {
+            (Character.LINK, Action(360)), (Character.YLINK, Action(360)), (Character.SAMUS, Action(357)),
+        })
         before = self.keys()
-        for char, action in PACKAGED_FRAME_OFFSETS:
+        for char, action in CSV_FRAME_OFFSETS:
             with self.subTest(character=char, action=action):
                 attacker = PlayerState(character=char, action=action, action_frame=0, on_ground=True)
                 args = attacker, self.defender, self.stage
@@ -202,22 +206,64 @@ class SparseFrameDataTests(unittest.TestCase):
                 summary, = result.resolved_actions
                 timing = summary.timing
                 self.assertEqual((timing.packaged_frame_offset, timing.first_sample_frame), (1, 2))
-                self.assertEqual(timing.supplemental_console_zero_start, (char, action) in {
-                    (Character.CPTFALCON, Action.CPTFALCON_SPECIAL_S),
-                    (Character.GANONDORF, Action.GANONDORF_SPECIAL_S),
-                })
+                self.assertEqual(timing.supplemental_console_zero_start,
+                                 (char.value, action.value) in ((2, 350), (25, 350)))
                 self.assertEqual(timing.sample_count, sum(segment.frame_count for segment in result.segments))
                 flag = next((s.start_frame for s in result.segments if s.iasa), None)
                 self.assertEqual(timing.recorded_iasa_frame, flag)
                 self.assertEqual(timing.iasa_source, "recorded_flag" if flag else "last_sample_fallback")
                 self.assertEqual(summary.iasa_frame, flag or timing.last_sample_frame)
-                phase = result.phase_hitboxes[0].phases[0]
-                self.defender.on_ground = phase.combat.hits_grounded
-                for selection in ({}, {"phase_id": phase.phase_id}):
+                selections = [{}]
+                if (char, action) in PACKAGED_FRAME_OFFSETS:
+                    phase = result.phase_hitboxes[0].phases[0]
+                    self.defender.on_ground = phase.combat.hits_grounded
+                    selections.append({"phase_id": phase.phase_id})
+                else:
+                    self.assertFalse(result.phase_hitboxes)
+                    with self.assertRaises(HitboxPhaseError):
+                        self.data.predict_contact(*args, hitbox_id=0)
+                for selection in selections:
                     self.assertEqual(self.data.predict_contact(*args, **selection),
                                      ContactPrediction("unknown", reason="missing_movement", missing_frame=1))
                     self.data.in_range(*args, **selection)
                 self.assertEqual(self.data.timing_evidence(char, action), timing)
+        self.assertEqual(self.keys(), before)
+
+    def test_future_tether_marker_has_no_geometry_and_is_not_a_fighter_slot(self):
+        before = self.keys()
+        for char, last in ((Character.LINK, 18), (Character.YLINK, 15)):
+            attacker = PlayerState(character=char, action=Action(360), action_frame=5, on_ground=False)
+            attacker.position.y = 30
+            args = attacker, self.defender, self.stage
+            summary, = get_framedata(char.value, 360).resolved_actions
+            self.assertEqual(summary.first_hitbox_frame, 6)
+            self.assertEqual({(r.start_frame, r.end_frame) for r in summary.hitbox_active_ranges}, {(11, last)})
+            self.defender.position.x = 1000
+            self.assertEqual(self.data.predict_contact(*args),
+                             ContactPrediction("unknown", reason="missing_geometry", missing_frame=6))
+            self.assertEqual(self.data.in_range(*args), 0)
+            attacker.action_frame = 6
+            self.assertEqual(self.data.predict_contact(*args), ContactPrediction("estimated_miss"))
+        self.assertEqual(self.keys(), before)
+
+    def test_landing_pose_does_not_fill_kirbys_missing_second_sample(self):
+        before = self.keys()
+        char, action = Character.KIRBY, Action(74)
+        attacker = PlayerState(character=char, action=action, action_frame=1, on_ground=True)
+        args = attacker, self.defender, self.stage
+        result = get_framedata(char.value, action.value)
+        summary, = result.resolved_actions
+        self.assertEqual((summary.last_hitbox_frame, summary.iasa_frame, summary.timing.sample_count), (1, 28, 19))
+        self.assertTrue(summary.timing.has_internal_gaps)
+        self.assertEqual(summary.timing.iasa_source, "last_sample_fallback")
+        self.assertIsNone(summary.timing.duration_frames)
+        self.assertFalse(any(s.start_frame <= 2 <= s.end_frame for s in result.segments))
+        self.assertEqual(result.phase_hitboxes[0].phases[0].end_frame, 2)
+        for _ in range(2):
+            self.assertEqual(self.data.predict_contact(*args, hitbox_id=0),
+                             ContactPrediction("unknown", reason="missing_movement", missing_frame=2))
+            self.assertEqual(self.data.in_range(*args, hitbox_id=0), 0)
+            self.assertEqual(self.data.timing_evidence(char, action), summary.timing)
         self.assertEqual(self.keys(), before)
 
     def test_shifted_and_unshifted_sample_keys_and_flags(self):
