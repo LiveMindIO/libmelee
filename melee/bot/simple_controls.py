@@ -15,7 +15,8 @@ remain only for backward compatibility and will be removed.
 
 The Hold-based attack workflow is deprecated for new bots. Use the shipped
 :class:`~melee.bot.InputMontage` implementations for multi-frame input ownership,
-including :class:`~melee.bot.SmashAttackMontage` for charged smashes. Retain and
+including :class:`~melee.bot.AttackMontage` for ordinary strikes and
+:class:`~melee.bot.SmashAttackMontage` for charged smashes. Retain and
 tick the montage on successive game frames; do not flush the controller yourself.
 The V1 Hold API remains available for existing bots and montage internals.
 See :class:`SimpleControls` for its legacy return-value and release semantics.
@@ -1826,6 +1827,23 @@ class SimpleControls:
             or self._controller.prev.button.get(Button.BUTTON_A, False)
             or player.controller_state.button.get(Button.BUTTON_A, False)
         )
+
+    def _owns_player(self, player_state: CharacterState, state: GameState) -> bool:
+        return (
+            self._game_state is state
+            and player_state.game_state is state
+            and self._controller.port == self._port == player_state.port
+            and self._player() is player_state.player()
+        )
+
+    def _attack_edge_held(self, player: LibPlayerState, attack_type: AttackType) -> bool:
+        """Check pending, committed and observed input before a fresh strike."""
+        packets = (self._controller.current, self._controller.prev, player.controller_state)
+        if attack_type in _AERIAL_ATTACKS and attack_type is not AttackType.NAIR:
+            return any(packet.c_stick != (0.5, 0.5) for packet in packets)
+        if attack_type in _SPECIAL_ATTACKS:
+            return any(packet.button.get(Button.BUTTON_B, False) for packet in packets)
+        return self._a_is_active(player)
 
     def _apply_cargo_release_inputs(self, player: LibPlayerState, hold: Hold) -> None:
         """Apply a cargo release using the currently observed facing direction."""

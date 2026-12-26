@@ -75,6 +75,7 @@ from melee.bot.simple_controls import (
 from melee.bot.stateful_input_montage import StatefulInputMontage
 from melee.bot.strategy import Continue, Exit, Strategy
 from melee.bot.techskill import (
+    AttackMontage,
     ChargeStoreInput,
     DonkeyKongGiantPunchMontage,
     DoubleJumpCancelMontage,
@@ -113,6 +114,7 @@ __all__ = [
     "ActionFrameData",
     "AnonymousInputMontage",
     "AttackFrameData",
+    "AttackMontage",
     "AttackType",
     "BaseBot",
     "BotLogEntry",

@@ -27,6 +27,7 @@ from melee.bot import (
     ActionFrameData,
     AnonymousInputMontage,
     AttackFrameData,
+    AttackMontage,
     AttackType,
     BaseBot,
     BotLogger,
@@ -6346,6 +6347,205 @@ class RecordingTechniqueControls:
         return calls
 
 
+class AttackMontageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.frame_data = melee.FrameData()
+
+    def setUp(self):
+        self.controller = RecordingSimpleController()
+        self.player = melee.PlayerState(character=melee.Character.MARIO, action=melee.Action.STANDING, on_ground=True)
+
+    def snapshot(self, frame, *, port=1):
+        game = melee.GameState(frame=frame, players={port: self.player})
+        controls = SimpleControls(game, port, self.controller, frame_data=self.frame_data)
+        opponent = CharacterState(game, 3, frame_data=self.frame_data)
+        return controls, controls.character_state, opponent, game
+
+    def assert_neutral(self):
+        self.assertFalse(self.controller.buttons)
+        self.assertEqual(self.controller.main_stick, (0.5, 0.5))
+        self.assertEqual(self.controller.c_stick, (0.5, 0.5))
+
+    def test_jab_retries_alternate_packets_and_only_later_startup_succeeds(self):
+        montage = AttackMontage(AttackType.JAB)
+        for frame, pressed in enumerate((True, False, True)):
+            args = self.snapshot(frame)
+            self.assertIs(montage.tick(*args), montage)
+            self.assertEqual(self.controller.buttons, {melee.Button.BUTTON_A} if pressed else set())
+            self.controller.prev = copy.deepcopy(self.controller.current)
+        self.player.action = melee.Action.NEUTRAL_ATTACK_1
+        self.assertIs(montage.tick(*self.snapshot(2)), montage)
+        self.assertIsNone(montage.get_framedata())
+        self.assertIn(melee.Button.BUTTON_A, self.controller.buttons)
+        self.assertIs(montage.tick(*self.snapshot(3)), True)
+        self.assertIs(montage.get_framedata().action, melee.Action.NEUTRAL_ATTACK_1)
+        self.assert_neutral()
+
+    def test_neutral_preparation_alone_cannot_confirm_startup(self):
+        for move, button, action in (
+            (AttackType.JAB, melee.Button.BUTTON_A, melee.Action.NEUTRAL_ATTACK_1),
+            (AttackType.UTILT, melee.Button.BUTTON_A, melee.Action.UPTILT),
+            (AttackType.SIDE_B, melee.Button.BUTTON_B, melee.Action.MARIO_SPECIAL_S),
+        ):
+            with self.subTest(move=move):
+                self.player.action = melee.Action.STANDING
+                self.controller.prev.button[button] = True
+                montage = AttackMontage(move)
+                self.assertIs(montage.tick(*self.snapshot(0)), montage)
+                self.assert_neutral()
+                self.player.action = action
+                self.assertIsInstance(montage.tick(*self.snapshot(1)), Abort)
+                self.assertIsNone(montage.get_framedata())
+                self.controller.prev.button[button] = False
+
+    def test_reset_or_earlier_snapshot_cannot_confirm_requested_action(self):
+        for reset in ("stock", "frame"):
+            with self.subTest(reset=reset):
+                self.player.action = melee.Action.STANDING
+                self.player.stock = 3
+                montage = AttackMontage(AttackType.JAB)
+                self.assertIs(montage.tick(*self.snapshot(10)), montage)
+                self.player.action = melee.Action.NEUTRAL_ATTACK_1
+                if reset == "stock":
+                    self.player.stock = 2
+                self.assertIsInstance(montage.tick(*self.snapshot(11 if reset == "stock" else 9)), Abort)
+                self.assertIsNone(montage.get_framedata())
+                self.assert_neutral()
+
+    def test_branch_handoff_rechecks_eligibility_before_first_input(self):
+        opener = AttackMontage(AttackType.JAB)
+        child = AttackMontage(AttackType.UTILT)
+        opener.add_branch(child)
+        opener.add_pre_tick_listener(lambda *_: PreTickResult.EARLY_COMPLETION)
+        self.assertIs(opener.tick(*self.snapshot(0)), child)
+        self.assertIsNone(opener.get_framedata())
+        self.player.action = melee.Action.UPTILT
+        self.assertIsInstance(child.tick(*self.snapshot(1)), Abort)
+        self.assertIsNone(child.get_framedata())
+        self.assert_neutral()
+
+    def test_aerial_resets_held_c_stick_and_accepts_delayed_start_after_release(self):
+        self.player.action = melee.Action.FALLING
+        self.player.on_ground = False
+        self.player.controller_state.c_stick = (0.0, 0.5)
+        montage = AttackMontage(AttackType.FAIR)
+        self.assertIs(montage.tick(*self.snapshot(1)), montage)
+        self.assert_neutral()
+        self.player.controller_state.c_stick = (0.5, 0.5)
+        self.assertIs(montage.tick(*self.snapshot(2)), montage)
+        self.assertEqual(self.controller.c_stick, (1.0, 0.5))
+        self.assertFalse(self.controller.buttons)
+        self.assertIs(montage.tick(*self.snapshot(3)), montage)
+        self.assert_neutral()
+        self.player.action = melee.Action.FAIR
+        self.assertIs(montage.tick(*self.snapshot(4)), True)
+        self.assert_neutral()
+
+    def test_observed_starts_use_character_and_move_specific_actions(self):
+        for character, move, before, after, on_ground in (
+            (melee.Character.FOX, AttackType.DASH_ATTACK, melee.Action.RUNNING, melee.Action.DASH_ATTACK, True),
+            (melee.Character.PEACH, AttackType.FAIR, melee.Action.FALLING, melee.Action(345), False),
+            (melee.Character.GAMEANDWATCH, AttackType.DTILT, melee.Action.STANDING, melee.Action(345), True),
+            (melee.Character.GAMEANDWATCH, AttackType.JAB, melee.Action.STANDING, melee.Action(341), True),
+            (melee.Character.GAMEANDWATCH, AttackType.UAIR, melee.Action.FALLING, melee.Action(349), False),
+            (melee.Character.MARIO, AttackType.UP_B, melee.Action.FALLING, melee.Action.MARIO_SPECIAL_AIR_HI, False),
+            (melee.Character.MARIO, AttackType.NEUTRAL_B, melee.Action.STANDING, melee.Action.MARIO_SPECIAL_N, True),
+        ):
+            with self.subTest(character=character, move=move):
+                self.player = melee.PlayerState(character=character, action=before, on_ground=on_ground)
+                montage = AttackMontage(move)
+                self.assertIs(montage.tick(*self.snapshot(0)), montage)
+                self.assertIs(montage.get_montage_state(), MontageState.Active)
+                self.player.action = after
+                self.assertIs(montage.tick(*self.snapshot(1)), True)
+                self.assertIs(montage.get_framedata().action, after)
+                self.assert_neutral()
+
+    def test_ineligible_active_and_specialized_moves_do_not_write_inputs(self):
+        self.controller.press_button(melee.Button.BUTTON_Y)
+        for character, move, action in (
+            (melee.Character.MARIO, AttackType.FAIR, melee.Action.STANDING),
+            (melee.Character.MARIO, AttackType.JAB, melee.Action.NEUTRAL_ATTACK_1),
+            (melee.Character.MARIO, AttackType.DTILT, melee.Action.SHIELD_STUN),
+            (melee.Character.SAMUS, AttackType.NEUTRAL_B, melee.Action.STANDING),
+            (melee.Character.MARTH, AttackType.SIDE_B, melee.Action.STANDING),
+            (melee.Character.PIKACHU, AttackType.UP_B, melee.Action.STANDING),
+        ):
+            with self.subTest(character=character, move=move):
+                self.player.character, self.player.action = character, action
+                montage = AttackMontage(move)
+                self.assertFalse(montage.can_start(*self.snapshot(0)))
+                self.assertIs(montage.tick(*self.snapshot(0)), montage)
+                self.assertIs(montage.get_montage_state(), MontageState.Waiting)
+                self.assertEqual(self.controller.buttons, {melee.Button.BUTTON_Y})
+        for move in (AttackType.FSMASH, AttackType.USMASH, AttackType.GRAB, AttackType.FTHROW, AttackType.DOWN_B):
+            with self.assertRaises(ValueError):
+                AttackMontage(move)
+
+    def test_wrong_actions_and_interruption_abort_cleanly(self):
+        for move, wrong, ground in (
+            (AttackType.JAB, melee.Action.NEUTRAL_ATTACK_2, True),
+            (AttackType.FTILT, melee.Action.FTILT_HIGH, True),
+            (AttackType.LTILT, melee.Action.FTILT_MID, True),
+            (AttackType.UTILT, melee.Action.DAMAGE_HIGH_1, True),
+            (AttackType.FAIR, melee.Action.BAIR, False),
+            (AttackType.FAIR, melee.Action.FAIR_LANDING, False),
+            (AttackType.UP_B, melee.Action.MARIO_SPECIAL_HI, False),
+            (AttackType.NEUTRAL_B, melee.Action.MARIO_SPECIAL_S, True),
+        ):
+            with self.subTest(move=move, wrong=wrong):
+                self.player.action = melee.Action.STANDING if ground else melee.Action.FALLING
+                self.player.on_ground = ground
+                montage = AttackMontage(move)
+                self.assertIs(montage.tick(*self.snapshot(0)), montage)
+                self.player.action = wrong
+                self.assertIsInstance(montage.tick(*self.snapshot(1)), Abort)
+                self.assertIsNone(montage.get_framedata())
+                self.assert_neutral()
+
+    def test_port_character_snapshot_and_follower_cannot_supply_startup(self):
+        self.player.character = melee.Character.POPO
+        self.player.nana = melee.PlayerState(character=melee.Character.NANA, action=melee.Action.STANDING, on_ground=True)
+        controls, leader, opponent, game = self.snapshot(0)
+        follower = leader.get_nana()
+        self.assertFalse(AttackMontage(AttackType.JAB).can_start(controls, follower, opponent, game))
+        for change in ("port", "character", "follower", "snapshot", "controller"):
+            with self.subTest(change=change):
+                self.controller.port = 1
+                self.player.character = melee.Character.POPO
+                self.player.action = melee.Action.STANDING
+                montage = AttackMontage(AttackType.JAB)
+                self.assertIs(montage.tick(*self.snapshot(0)), montage)
+                self.player.action = self.player.nana.action = melee.Action.NEUTRAL_ATTACK_1
+                controls, view, opponent, game = self.snapshot(1, port=2 if change == "port" else 1)
+                if change == "character":
+                    self.player.character = melee.Character.FOX
+                if change == "follower":
+                    view = view.get_nana()
+                if change == "snapshot":
+                    game = self.snapshot(2)[3]
+                if change in {"port", "controller"}:
+                    self.controller.port = 2
+                self.assertIsInstance(montage.tick(controls, view, opponent, game), Abort)
+                self.assert_neutral()
+
+    def test_timeout_cancel_and_lost_ground_clear_input(self):
+        for terminal in (MontageState.TimedOut, MontageState.Cancelled, MontageState.Aborted):
+            with self.subTest(terminal=terminal):
+                montage = AttackMontage(AttackType.DTILT, frame_limit=1 if terminal is MontageState.TimedOut else 12)
+                self.assertIs(montage.tick(*self.snapshot(0)), montage)
+                self.assertIn(melee.Button.BUTTON_A, self.controller.buttons)
+                if terminal is MontageState.Cancelled:
+                    montage.cancel(*self.snapshot(1))
+                else:
+                    self.player.on_ground = terminal is not MontageState.Aborted
+                    montage.tick(*self.snapshot(1))
+                self.assertIs(montage.get_montage_state(), terminal)
+                self.assertIsNone(montage.get_framedata())
+                self.assert_neutral()
+
+
 class TechniqueMontageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -6361,6 +6561,7 @@ class TechniqueMontageTests(unittest.TestCase):
 
     def test_technique_montages_use_stateful_base_and_human_readable_names(self):
         montages = (
+            (AttackMontage(AttackType.JAB), "Jab"),
             (InitiateDashMontage(StickReferenceAxis.RIGHT), "Initiate Dash"),
             (DonkeyKongGiantPunchMontage(), "Giant Punch"),
             (DoubleJumpCancelMontage(AttackType.FAIR), "Double Jump Cancel"),
