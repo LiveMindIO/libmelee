@@ -36,10 +36,10 @@ charge phases. Never select the first family member or CSV row as a start.
 
 Direct normal starts and Link, Young Link, Fox, Falco, Marth and Roy Up-B
 entries are supported. For Link, 356 is the grounded opener and 357 the aerial
-one; Fox uses 353/354 to start, with 356/357 appearing later. Kirby's dash
-attack starts on grounded 351. Its airborne continuation 352 belongs only
-to the family. Common 50 cannot confirm Kirby's dash. Unsupported
-starts and ineligible inputs yield empty
+one; Fox uses 353/354 to start, with 356/357 appearing later. Kirby dash attack
+starts only on grounded 351. Action 352 continues it off a ledge and belongs
+only to the family. Neither 352 nor the legacy `SimpleControls` action 50
+confirms startup. Unsupported starts and ineligible inputs yield empty
 `start_actions`. A known identity supplies no timing, reach or interruptibility
 guarantee. See [frame and pose limits](hitbox-phases.md#frame-origins).
 

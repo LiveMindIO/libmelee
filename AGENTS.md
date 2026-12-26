@@ -312,7 +312,9 @@ uv pip install --python .venv/bin/python .
   Empty starts mean ineligible or unresolved. Family membership includes later
   states; neither set promises CSV rows, timing, reach or input success.
   Reviewed starts cover direct normals and selected Up-B pairs. Kirby dash
-  has family 351/352; previews and contact tracking require grounded 351 to start.
+  previews share the montage's grounded 351 opener. Contact tracking also
+  requires grounded 351. Airborne 352 continues it off a ledge. Keep the
+  legacy `SimpleControls` mapping to common 50 separate.
   Never use a legacy hold's representative action as a preview.
 
 - `preview_attack` projects only those starts, from current motion through

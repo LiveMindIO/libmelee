@@ -100,7 +100,9 @@ def resolve_attack_variants(state: CharacterState, attack_type: AttackType) -> A
     eligible = not player.is_in_hitlag and state.can_attack(attack_type)
     family = _actions_for_attack_type(character, attack_type)
     if character is Character.KIRBY and attack_type is AttackType.DASH_ATTACK:
-        # The legacy recognizer lists common 50, not Kirby's 351/352.
+        # DESNOTE(jbarber, 2026-12-26): Legacy recognition uses common 50.
+        # Kirby starts on grounded 351 and carries the animation off a ledge on 352.
+        # https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftKirby/ftkirbyattackdash.c#L24-L71
         family = frozenset({Action(351), Action(352)})
     starts = _starts(player, _relative_attack_type(attack_type), family) if eligible else frozenset()
     return AttackVariants(character, attack_type, eligible, _horizontal_axis(state, attack_type), starts, family)
