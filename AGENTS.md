@@ -73,6 +73,16 @@ uv pip install --python .venv/bin/python .
 
 ## Input Montages
 
+- `MontageExecutor(montage, max_wait_frames=N)` optionally owns a chain.
+  Mirror `executor.current` with `Strategy.set_active_montage` before the first
+  tick and after each tick or cancel. Each node gets N missed starts before it
+  must start; its own `frame_limit` still controls active ticks, including
+  technique-specific hitlag allowances. The first tick or cancel wins per
+  advancing `GameState.frame`; branches and fallbacks run on later frames.
+  A live chain returns `None`; terminal calls retain `MontageEnd` or the
+  original `Abort`. Use `cancel(..., follow_fallback=False)` instead of ticking
+  when switching to recovery. Begin recovery input on the next advancing frame.
+  Waiting never takes input ownership; successful holds remain latched.
 - `melee.bot.InputMontage` instances are single-use, short-lived input sequences.
 - Each montage accepts an optional name and otherwise uses its concrete class name.
   Shipped concrete montages provide concise human-readable names at construction.

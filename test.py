@@ -20,6 +20,7 @@ import melee
 from test_framedata_resolution import FramedataResolutionTests as FramedataResolutionTests
 from test_hitbox_phases import HitboxPhaseTests as HitboxPhaseTests
 from test_hitbox_phases import PhaseLabelCsvTests as PhaseLabelCsvTests
+from test_montage_executor import MontageExecutorTests as MontageExecutorTests
 from melee.bot import (
     MIN_SHIELD,
     NANA_INPUT_DELAY_FRAMES,
