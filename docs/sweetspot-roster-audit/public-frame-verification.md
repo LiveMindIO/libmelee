@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `1f38beabce79d084554794ff9ced53f98cd76014`. The checks below verify
+at `4c040a37445c3b3a37e49e81f9447a1a2bd5b2db`. The checks below verify
 source preservation and reviewed conversions. Live timing remains open.
 
 ## Verified
@@ -30,9 +30,9 @@ source preservation and reviewed conversions. Live timing remains open.
 
 ## Grab and jab checks
 
-Compared with `684d8d0`, only the eight reviewed pairs changed in the paired
-report. Their 22 phases and 53 poses move one frame later. The same boundary
-test against the previous wheel failed for exactly these eight pairs.
+Between `684d8d0` and `1f38bea`, only the eight reviewed pairs changed in
+the paired report. Their 22 phases and 53 poses move one frame later.
+The same boundary test against `684d8d0` failed for exactly these eight pairs.
 
 | Fighter:action | DAT create → clear (exclusive) | Public active (inclusive) |
 | --- | --- | --- |
@@ -47,6 +47,31 @@ immediately, so public frames remain 2–3. Falcon jab 3 retains all four
 Gentleman signatures at source keys 5–8 and 9–11. Its last recorded row is
 public 12. The clear at public 13 supplies no CSV row; prediction must leave
 that key absent.
+
+### Grab to pull
+
+Compared with `1f38bea`, the paired and disc-free reports each add just
+`3:213`, `3:215`, `18:213` and `18:215` to `console_supplements`. All
+1,592 packaged pairs and the 41 projections are unchanged. The paired
+report from source matches the one from the installed wheel byte-for-byte.
+
+The report lists raw transitions and nonpositive public counters. To check
+positive values separately, we compared both wheels' accepted snapshots
+in replay order by frame, port, follower, fighter and action. All 2,076
+samples in `test_game_1.slp` matched. Exactly four of 7,678 changed in
+`test_game_2.slp`, each on the pull tick:
+
+| Frames | Grab → pull → wait | Raw | Public at `1f38bea` | Public at `4c040a3` |
+| --- | --- | --- | --- | --- |
+| 146–148 | Marth 212→213→216 | 6→7→0 | 7→7→1 | 7→8→1 |
+| 913–915 | DK 214→215→216 | 9→10→0 | 10→10→1 | 10→11→1 |
+| 1117–1119 | DK 212→213→216 | 7→8→0 | 8→8→1 | 8→9→1 |
+| 2817–2819 | Marth 214→215→216 | 9→10→0 | 10→10→1 | 10→11→1 |
+
+The [pinned callbacks and motion table](../hitbox-phases.md#grab-to-pull)
+carry grab time into pull. Wait starts at zero. Keep Samus `13:213=False`,
+the only explicit pull entry. Neither fixture covers Yoshi's standing
+remap, item-dependent tether pulls or another fighter's pull origin.
 
 ## Script and entry controls
 
@@ -91,9 +116,10 @@ eight loop the script and two (`4:354,372`) reach the extraction frame guard.
 These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
-entries support [14 Console supplements](../hitbox-phases.md#replay-counter-witnesses)
-outside the CSV. The fifteenth (DK 227) shares DK 224's carried clock but
-is not in the fixture. Twelve public zeros remain: eight action-91 wraps
+entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
+outside `actiondata.csv`. The 19 Console supplements also include four
+pull continuations and DK 227, which shares DK 224's clock but is absent
+from the fixture. Twelve public zeros remain: eight action-91 wraps
 across DK and Marth, and four fractional throw entries (`18:219,221`,
 `3:239,241`). Both fixtures contain negative counters outside the catalog.
 Neither records nonpositive public counters on observed catalog actions.
@@ -129,6 +155,8 @@ PYTHONPATH="$PWD" python scripts/audit-frame-origins.py \
   --disc-report disc-report.json --replay test_artifacts/test_game_1.slp \
   --replay test_artifacts/test_game_2.slp > origins.json
 python -m unittest test_hitbox_phases
+python -m unittest test.PostFrameParsingTests.test_grab_pull_origin_is_limited_to_reviewed_continuations \
+  test.SLPFile.test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction
 ```
 
 `contexts["fighter:action"]` joins source and public active keys, first
@@ -143,8 +171,8 @@ or eligible activity after generator offsets (except explicit pose failures).
 Reference SHA-256, using the commands and replay order above:
 
 - `disc-report.json`: `16dcdf471d2cb802f92f26fc83506016a8ada8bc8515443e042ba7d57dd404b8`
-- `origins.json`: `feea6bbc79bdcae4fefd4e7eb54c5645bc0bdd1450b43569586e4ade9e3a2b29`
-- `origins.json` without `--disc-report`: `543656af95dd585ddd8583fcd9a3e1093e5a3a9a61f3f9de255881b9e6715a40`
+- `origins.json`: `b18c793a038aa13dbf648feefce6dcefb294fcef51cf8f2988211c41a250aa77`
+- `origins.json` without `--disc-report`: `6c2225648be54b1b3343aa9aeba90a5b7bbce4a0ca5c86b319a5bdb49adbe445`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.

@@ -75,8 +75,9 @@ time 12 (public 13); no CSV sample exists there. Match Gentleman labels to
 **source** windows. Do not infer a general origin from `70691aa`: only some
 actions were normalized then. Marth used ID 23 and DK has no capture in that CSV.
 
-Marth enters 213/215 on replay frames 147/2818 and DK on 1118/914. The
-counter can carry time into these states. Neither a transition nor subsequent
+Marth enters 213/215 on replay frames 147/2818 and DK on 1118/914.
+[Both carry the grab clock through pull](../hitbox-phases.md#grab-to-pull)
+and start a fresh clock in 216. Neither a transition nor subsequent
 throw damage directly shows enabled grab capsules. Preserve the historically
 edited DK running-grab CSV geometry separately from the catalog.
 

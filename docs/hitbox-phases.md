@@ -105,8 +105,9 @@ translate exactly once. Do not infer a correction from CSV activity or `zeroinde
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console adds one to the truncated counter for those pairs
-and DK's paired capture wait below. None has packaged CSV or phase samples.
+`actiondata.csv`. Console adds one to the truncated counter for those pairs,
+DK's paired capture wait and [four grab continuations](#grab-to-pull).
+None of these 19 pairs has packaged frame rows or phase samples.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
 
@@ -133,7 +134,40 @@ At frames 149 and 2849, Marth 221/219 and DK 241/239 enter near 0.877193,
 not zero. Keep the existing integer truncation for these throws and preserve
 negative counters. Do not infer a new origin from a nonpositive public value.
 
+### Grab to pull
+
+Marth and DK keep the grab's zero-based animation clock through standing
+pull (212→213) and running pull (214→215). Console adds one on both sides.
+In `test_game_2.slp` each pull lasts one observed tick before wait (216)
+starts at raw 0, public 1.
+
+| Fighter, port | Replay frames | Actions | Raw counters | Public counters |
+| --- | --- | --- | --- | --- |
+| Marth P3 | 146–148 | 212→213→216 | 6→7→0 | 7→8→1 |
+| DK P2 | 913–915 | 214→215→216 | 9→10→0 | 10→11→1 |
+| DK P2 | 1117–1119 | 212→213→216 | 7→8→0 | 8→9→1 |
+| Marth P3 | 2817–2819 | 214→215→216 | 9→10→0 | 10→11→1 |
+
+In [pinned ftCommon][common], `ftCo_Catch.c:103–113` starts the grab at
+zero and registers `fn_800D9CE8`. [CatchPull lines 27–43 and 64–66][pull]
+pass `cur_anim_frame` to `Fighter_ChangeMotionState` at rate one for these
+fighters. [The motion table][motions] retains `Catch` or `CatchDash` for
+the corresponding pull. `ftCo_CatchPull.c:103–122` can then enter
+`ftCo_CatchWait.c:15–22` at zero. The victim uses a separate callback
+(`ftCo_CapturePulled.c:67–68,108–124`). No victim or throw counter changes.
+
+`actiondata.csv` marks 212 and 214 zero-based for 25 roster IDs, with
+Peach and Zelda both `False`. The only pull row is Samus `13:213=False`;
+there is no 215 row. Preserve those decisions. Yoshi can remap standing
+pull time through `x12C` (lines 32–39); Link, Young Link and Samus use
+item-dependent pull and exit logic (45–58, 77–102). Neither replay supplies
+pull evidence for any other fighter. The four corrections are per pair;
+Console cannot distinguish alternate entry paths within one pair. No
+additional path or capsule timing is verified here.
+
 [common]: https://github.com/doldecomp/melee/tree/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon
+[pull]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_CatchPull.c#L27-L66
+[motions]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ftmotionstates.c#L2470-L2522
 
 ## Prediction limitations
 

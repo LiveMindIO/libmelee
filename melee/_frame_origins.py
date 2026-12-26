@@ -2,10 +2,11 @@
 
 from melee.enums import Action, Character
 
-# Missing from actiondata.csv. See docs/hitbox-phases.md#replay-counter-witnesses.
+# Missing from actiondata.csv. Pulls 213/215 inherit the grab's zero origin
+# even though they enter mid-animation. See docs/hitbox-phases.md#grab-to-pull.
 POST_FRAME_ZERO_STARTS = (
-    (Character.DK, (35, 43, 71, 72, 74, 180, 181, 216, 224, 227, 351, 356, 358)),
-    (Character.MARTH, (72, 216)),
+    (Character.DK, (35, 43, 71, 72, 74, 180, 181, 213, 215, 216, 224, 227, 351, 356, 358)),
+    (Character.MARTH, (72, 213, 215, 216)),
 )
 
 # DESNOTE(jbarber, 2026-11-16): Both packaged sources retain raw frame keys
