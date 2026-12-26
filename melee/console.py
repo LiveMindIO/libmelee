@@ -1090,7 +1090,7 @@ class Console:
                 self.__pre_frame(gamestate, event_bytes)
 
             elif event_type == EventType.POST_FRAME:
-                self.__post_frame(gamestate, event_bytes)
+                self.__post_frame(gamestate, event_bytes[:event_size])
 
             elif event_type == EventType.GECKO_CODES:
                 pass

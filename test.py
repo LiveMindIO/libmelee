@@ -18,6 +18,7 @@ from typing_extensions import get_overloads
 
 import melee
 from test_attack_variants import AttackVariantTests as AttackVariantTests
+from test_contact import ContactTrackerTests as ContactTrackerTests
 from test_framedata_resolution import FramedataResolutionTests as FramedataResolutionTests
 from test_hitbox_phases import HitboxPhaseTests as HitboxPhaseTests
 from test_hitbox_phases import PhaseLabelCsvTests as PhaseLabelCsvTests
@@ -1016,6 +1017,16 @@ class PostFrameParsingTests(unittest.TestCase):
 
         self.assertFalse(game_state.players[1].is_defender_in_hitlag)
         self.assertIsNone(game_state.players[1].is_in_hitlag)
+
+    def test_batched_legacy_post_frame_cannot_read_hitlag_from_next_command(self):
+        game = melee.GameState(frame=0)
+        payload = self.post_frame_payload()[:0x27]
+        payload[0] = EventType.POST_FRAME.value
+        self.console._events_this_frame = []
+        self.console.eventsize = {EventType.POST_FRAME.value: len(payload), EventType.GAME_END.value: 2}
+        self.console._Console__handle_slippstream_events(payload + bytes([EventType.GAME_END.value, 0]), game)
+        self.assertIsNone(game.players[1].is_in_hitlag)
+        self.assertFalse(game.players[1].is_defender_in_hitlag)
 
     def test_post_frame_hitter_port_and_hitlag_roles(self):
         game = melee.GameState(frame=0)

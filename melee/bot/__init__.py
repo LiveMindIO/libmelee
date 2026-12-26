@@ -41,6 +41,7 @@ from melee.bot.character_state import (
     neutral_b_is_chargeable,
     z_air_is_supported,
 )
+from melee.bot.contact import ContactEvidence, ContactOutcome, ContactResult, ContactTracker
 from melee.bot.ice_climbers_controls import (
     NANA_INPUT_DELAY_FRAMES,
     IceClimbersControls,
@@ -124,6 +125,10 @@ __all__ = [
     "CharacterState",
     "CharacterStatus",
     "ChargeStoreInput",
+    "ContactEvidence",
+    "ContactOutcome",
+    "ContactResult",
+    "ContactTracker",
     "Continue",
     "ControllerPacket",
     "CrowdControl",

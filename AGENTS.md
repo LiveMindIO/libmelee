@@ -294,6 +294,12 @@ uv pip install --python .venv/bin/python .
 
 ## Simple Controls
 
+- [`ContactTracker`](docs/attack-contact.md) observes one direct opener against
+  one target. Seed before input and pass consecutive game ticks, match identity
+  and the actual selected target port. A probable hit requires a fresh paired
+  hitlag edge, defender evidence, new damage and matching port attribution.
+  Startup, a completed montage and restored actionability do not imply contact.
+
 - `resolve_attack_variants(state, attack_type)` returns input eligibility,
   horizontal intent, candidate `start_actions` and broader `family_actions`.
   Empty starts mean ineligible or unresolved. Family membership includes later
