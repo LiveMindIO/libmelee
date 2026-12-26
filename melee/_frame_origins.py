@@ -2,20 +2,18 @@
 
 from melee.enums import Action, Character
 
-# Ordinary pulls inherit grab time. Yoshi can remap standing pull, and the
-# tether callbacks depend on items. Peach and Zelda's grab entries override
-# historical False flags. See docs/hitbox-phases.md#grab-to-pull.
+# Pulls reuse the grab animation, even when Yoshi seeks to a new time.
+# Wait and pummel restart at zero. Only Samus's wait already has a True
+# flag. See docs/hitbox-phases.md#grab-to-pull.
 POST_FRAME_ZERO_STARTS = (
-    (Character.DK, (35, 43, 71, 72, 74, 180, 181, 213, 215, 216, 224, 227, 351, 356, 358)),
-    (Character.MARTH, (72, 213, 215, 216)),
-    (Character.PEACH, (212, 213, 214, 215)),
-    (Character.ZELDA, (212, 213, 214, 215)),
-    (Character.YOSHI, (215,)),
-    (Character.CPTFALCON, (213, 215, 350)),
-    (Character.GANONDORF, (213, 215, 350)),
-    *((Character(fighter), (213, 215)) for fighter in (
-        0, 1, 4, 5, 7, 8, 10, 11, 12, 15, 16, 17, 21, 22, 23, 24, 26,
-    )),
+    (Character.DK, (35, 43, 71, 72, 74, 180, 181, 224, 227, 351, 356, 358)),
+    (Character.MARTH, (72,)),
+    (Character.PEACH, (212, 214)),
+    (Character.ZELDA, (212, 214)),
+    (Character.CPTFALCON, (350,)),
+    (Character.GANONDORF, (350,)),
+    *((Character(fighter), (213, 215, 216, 217)) for fighter in range(27) if fighter != Character.SAMUS.value),
+    (Character.SAMUS, (213, 215, 217)),
     # LandingAir sets the rate after entry. Supply only the remaining
     # dispatches missing from the True rows and replay-backed pairs above.
     *((Character(fighter), (70, 71, 72, 73, 74)) for fighter in (
@@ -36,6 +34,8 @@ POST_FRAME_ZERO_STARTS = (
 # this mapping from actiondata.csv alone; it only describes the Console counter.
 # See docs/sweetspot-roster-audit/timing-conflicts.md and branch-frame-origins.md.
 PACKAGED_FRAME_OFFSETS = {
+    (Character.DK, Action.DK_SPECIAL_LW_LOOP): 1,
+    (Character.LUIGI, Action.TAUNT_RIGHT): 1,
     (Character.CPTFALCON, Action.CPTFALCON_SPECIAL_S): 1,
     (Character.GANONDORF, Action.GANONDORF_SPECIAL_S): 1,
     **{
@@ -62,10 +62,15 @@ PACKAGED_FRAME_OFFSETS = {
     },
 }
 
-# AirCatch has historical fighter slots but no catalog poses. Do not
-# assume the origin of any future article-aware extraction.
+# Tether attacks have historical fighter slots but no catalog poses.
+# Do not assume the origin of any future article-aware extraction.
 CSV_FRAME_OFFSETS = {
     **PACKAGED_FRAME_OFFSETS,
+    **{
+        (character, action): 1
+        for character in (Character.LINK, Character.YLINK, Character.SAMUS)
+        for action in (Action.GRAB, Action.GRAB_RUNNING)
+    },
     (Character.LINK, Action(360)): 1,
     (Character.YLINK, Action(360)): 1,
     (Character.SAMUS, Action(357)): 1,
