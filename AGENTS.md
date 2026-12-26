@@ -21,7 +21,15 @@ uv pip install --python .venv/bin/python .
   version manifest during every matrix job.
 - Forgejo is the `origin` remote. The LiveMindIO GitHub fork is `mirror`.
 
-## Player Invulnerability Telemetry
+## Post-frame telemetry
+
+- `last_hit_by_port` converts Slippi's zero-based `0x20` player index to a port;
+  non-player values yield `None`. This field can be stale. `is_in_hitlag` reads
+  bit `0x20` of byte `0x27` even on replays predating the 3.8 remaining counter.
+  Defender bit `0x10` excludes shield hitlag. See the
+  [post-frame spec](https://github.com/project-slippi/slippi-wiki/blob/master/SPEC.md#post-frame-update).
+  This fork uses the extended packet tail for ECB, so do not assume stock 3.16
+  instance ID offsets apply.
 
 - Slippi post-frame offset `0x34` exposes the current hurtbox collision state:
   vulnerable, invulnerable, or intangible. `PlayerState.invulnerable` maps the

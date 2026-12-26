@@ -1296,6 +1296,8 @@ class Console:
 
         playerstate.percent = np.ndarray((1,), ">f", event_bytes, 0x16)[0]
         playerstate.shield_strength = np.ndarray((1,), ">f", event_bytes, 0x1A)[0]
+        hitter_index = event_bytes[0x20]
+        playerstate.last_hit_by_port = int(hitter_index) + 1 if 0 <= hitter_index < 4 else None
         playerstate.stock = np.ndarray((1,), ">B", event_bytes, 0x21)[0]
         playerstate.action_frame = int(np.ndarray((1,), ">f", event_bytes, 0x22)[0])
 
@@ -1304,8 +1306,10 @@ class Console:
         # See https://github.com/project-slippi/slippi-wiki/blob/master/SPEC.md#state-bit-flags-2
         try:
             sb2 = int(np.ndarray((1,), ">B", event_bytes, 0x27)[0])
+            playerstate.is_in_hitlag = (sb2 & 0x20) == 0x20
             playerstate.is_defender_in_hitlag = (sb2 & 0x10) == 0x10
         except (TypeError, ValueError):
+            playerstate.is_in_hitlag = None
             playerstate.is_defender_in_hitlag = False
 
         try:

@@ -1008,12 +1008,27 @@ class PostFrameParsingTests(unittest.TestCase):
     def test_legacy_post_frame_resets_defender_hitlag_flag(self):
         game_state = melee.GameState(
             frame=0,
-            players={1: melee.PlayerState(is_defender_in_hitlag=True)},
+            players={1: melee.PlayerState(is_defender_in_hitlag=True, is_in_hitlag=True)},
         )
 
         self.parse_post_frame(game_state, self.post_frame_payload()[:0x27])
 
         self.assertFalse(game_state.players[1].is_defender_in_hitlag)
+        self.assertIsNone(game_state.players[1].is_in_hitlag)
+
+    def test_post_frame_hitter_port_and_hitlag_roles(self):
+        game = melee.GameState(frame=0)
+        payload = self.post_frame_payload()
+        for index, port in ((0, 1), (1, 2), (2, 3), (3, 4), (4, None), (6, None), (255, None)):
+            payload[0x20] = index
+            for flags in (0x30, 0x20, 0):
+                with self.subTest(index=index, flags=flags):
+                    payload[0x27] = flags
+                    self.parse_post_frame(game, payload)
+                    player = game.players[1]
+                    self.assertEqual(player.last_hit_by_port, port)
+                    self.assertIs(player.is_in_hitlag, flags != 0)
+                    self.assertIs(player.is_defender_in_hitlag, flags == 0x30)
 
     def test_hurtbox_state_sets_boolean_without_countdown(self):
         for hurtbox_state, expected_invulnerable in ((0, False), (1, True), (2, True)):
@@ -1320,6 +1335,15 @@ class SLPFile(unittest.TestCase):
                 self.assertEqual(gamestate.players[2].action.value, 27)
                 self.assertEqual(int(gamestate.players[1].percent), 17)
                 self.assertEqual(gamestate.players[2].percent, 0)
+            if gamestate.frame == 666:
+                victim, attacker = gamestate.players[1], gamestate.players[2]
+                self.assertEqual(victim.last_hit_by_port, 2)
+                self.assertIsNone(attacker.last_hit_by_port)
+                self.assertTrue(victim.is_defender_in_hitlag)
+                self.assertFalse(attacker.is_defender_in_hitlag)
+                for player in (attacker, victim):
+                    self.assertTrue(player.is_in_hitlag)
+                    self.assertEqual(player.hitlag_left, 0)
 
     def test_read_old_file(self):
         """

@@ -397,6 +397,10 @@ class PlayerState:
     """(string): The Slippi Online display name for the play. Might be blank"""
     team_id: int = 0
     """(int): The team ID of the player. This is different than costume, and only relevant during teams."""
+    last_hit_by_port: int | None = None
+    """Last hitter's 1-based port, or None for non-player values. Can persist across ticks."""
+    is_in_hitlag: bool | None = None
+    """Post-frame hitlag flag for either role, or None if the packet lacks state flags."""
 
     def facing_left(self) -> bool:
         """Return whether the character faces left, toward negative world X."""
