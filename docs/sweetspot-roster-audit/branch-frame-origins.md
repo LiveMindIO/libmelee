@@ -1,4 +1,4 @@
-# Roy Double-Edge Dance and Link Spin Attack frame origins
+# Marth Dancing Blade, Roy Double-Edge Dance and Link Spin Attack frame origins
 
 The pinned [`d255abe` extractor](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/d255abefd162cfb63aabe875fb99aec4b62726ef)
 and NTSC-U 1.02 disc reproduce all 376 Roy and 136 Link stored pose samples,
@@ -34,6 +34,38 @@ agrees with the pinned move table, but the ground/air trajectory difference
 remains and no label is implied. Air/ground transitions that carry animation
 time, hitlag and actual collision evaluation were not tested live.
 
+## Marth
+
+The same [native code][dance] handles Marth `18:349–366`. The pinned disc
+extractor applies no compatibility offset. All 376 pose samples reproduce,
+and all 18 CSV and catalog active sets agree. No action uses an animation
+timer command. The table above applies except **354/363**: Marth creates at
+14 and clears at 18 (source 14–17, public 15–18), not four isolated pulses.
+Both openers retain 6–8. Only the 16 chained branches receive `+1`.
+
+An independent [historical capture][capture] uses fighter ID **23** for
+Marth, not today's 18. Group active CSV `(x, y, size)` triples by frame,
+then minimize maximum absolute component error across slot permutations
+against the catalog `(x, y, radius)` triples. All 352 chained samples on 88
+active frames agree at source key + 1 (maximum error < 0.000023). None of
+the 64 comparisons to an adjacent active pose agrees within 0.001.
+Jab 1 and both openers instead agree without shifting. This tests pose
+identity without assuming a slot is an engine hitbox ID.
+
+### Limits of the first row and IASA
+
+All 33 shifted CSV actions first report a parsed sample at **2**, not 1.
+Do not synthesize frame 1. The [old recorder][recorder] promoted zero but
+tested the new row's flag rather than the remembered origin on later frames.
+Raw 0 and 1 could collide at key 1. For Marth 352 the historical horizontal
+deltas start `0, 0.365349, 0.912338`; the packaged rows start
+`0, 0.912338, 1.183769`. No key shift can recover the missing displacement.
+The translated IASA flag is also not proof of interruptibility: Marth jab 2
+reports 22, not the [script-derived 27](timing-conflicts.md). Commits
+`82bbee5` and `a560b97` edited historical interrupt flags. Neither duration
+nor exact movement, hit confirmation or cancel timing follows from the
+active-pose comparison.
+
 ## Link
 
 Grounded Spin Attack `6:356` creates IDs 0–3 at script time 8, recreates only
@@ -51,7 +83,7 @@ for the stated raw IDs. Compare `record.frame(key)` and `posed_frame` to each
 stored combat and geometry sample at its original key. Compare active CSV
 slots and catalog phases as sets of active keys, never by assigning slot IDs.
 The offline phase regression then verifies the public keys and round-trips
-each Roy phase to the unchanged source samples without an ISO.
+each Marth and Roy phase to the unchanged source samples without an ISO.
 
 [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61) remains open
 for full public timing agreement. Source equality and `zeroindex` alone
@@ -65,10 +97,12 @@ Across the 790 catalog actions, 134 are marked zero-indexed by `actiondata.csv`,
 for prioritizing evidence, but both resources can have the same raw origin.
 Independently audit identity mappings and already-offset sources before
 changing additional cases. Of 1,592 historical CSV pairs, 21 lack a Console
-origin entry. Yoshi `14:342` has only an all-inactive frame `-1` and no DAT
+origin entry. Yoshi GuardHold `14:342` has only an all-inactive frame `-1` and no DAT
 animation. Raw output preserves that sentinel; structured timing emits no
 interval and retains `-1` as the unknown action length.
 
 [dance]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftMars/ftMs_SpecialS.c
+[capture]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/70691aaf9f72db9ed59ddb29358b9af0adaa05d5/melee/framedata.csv#L660
+[recorder]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/1a5c45567e101d58f9677bdd2626266eb4aaaad0/melee/framedata.py#L354
 [roy]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftEmblem/ftFe_Init.c
 [link]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftLink/ftLk_SpecialHi.c

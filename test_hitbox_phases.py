@@ -587,20 +587,32 @@ class HitboxPhaseTests(unittest.TestCase):
                     )
                 )
 
-    def test_roy_dance_public_frames_keep_opener_origins_and_followup_poses(self):
+    def test_dance_public_frames_keep_opener_origins_and_followup_poses(self):
+        for character, third_down in ((melee.Character.MARTH, (15, 18)), (melee.Character.ROY, (16, 22))):
+            self.check_dance_branches(character, third_down)
+
+    def check_dance_branches(self, character, third_down):
         expected_bounds = (
             (6, 8), (12, 15), (14, 16), (13, 17), (11, 14),
-            (16, 22), (20, 25), (23, 26), (13, 38),
+            third_down, (20, 25), (23, 26), (13, 38),
         )
         for start_action in (349, 358):
             for branch, bounds in enumerate(expected_bounds):
                 action_id = start_action + branch
-                with self.subTest(action=action_id):
-                    source = _action_hitboxes(melee.Character.ROY, melee.Action(action_id))
-                    result = query.get_framedata("roy", action_id)
+                with self.subTest(character=character, action=action_id):
+                    source = _action_hitboxes(character, melee.Action(action_id))
+                    result = query.get_framedata(character.value, action_id)
                     summary, = result.resolved_actions
                     self.assertEqual((summary.first_hitbox_frame, summary.last_hitbox_frame), bounds)
                     shift = int(branch != 0)
+                    self.assertEqual(result.segments[0].start_frame, 1 + shift)
+                    self.assertEqual(
+                        [row["frame"] for row in query.get_raw_framedata_csv(
+                            character.value, action_id, frame_start=bounds[0] - shift - 1,
+                            frame_end=bounds[0] - shift, attack_state="attacking",
+                        ).rows],
+                        [str(bounds[0] - shift)],
+                    )
                     for public_group, source_group in zip(result.phase_hitboxes, source, strict=True):
                         for public, raw in zip(public_group.phases, source_group.phases, strict=True):
                             self.assertEqual(
