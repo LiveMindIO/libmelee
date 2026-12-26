@@ -110,8 +110,35 @@ are already 7–8 and 12–13. Popo and Nana share the common entry.
 [`a69a5b7`][nana] copied all 2,518 Popo rows and 111 flags to Nana
 with matching values after the ID column. Their matching public keys
 check package consistency; they supply no independent follower trace.
-Keep the item-dependent grabs for 6, 13 and 20 unchanged, including the
-gap in Samus running-grab activity at 28. Their normal jabs are separate.
+The [six tether grabs](#grounded-tether-recordings) have no catalog
+projection. Their normal jabs are separate.
+
+### Grounded tether recordings
+
+For both Links and Samus, project the **CSV only** by `+1`. All six
+recordings mark article creation at raw 7. At the historical keys, all
+56 active rows (77 enabled slots) match the corresponding DAT script's
+enabled count and radius multiset. Shifting by either adjacent tick fails
+for every pair. Slot index is not engine ID. The [public windows](../hitbox-phases.md#grounded-tether-grabs)
+keep every recorded sample, even when article state changes the live end.
+
+| Internal ID | Raw launch 212 / 214 | Script clear 212 / 214 | Last CSV key 212 / 214 |
+| --- | --- | --- | --- |
+| Link 6 | 10 / 11 | 18 / 18 | 84 / 94 |
+| Young Link 20 | 10 / 13 | 18 / 21 | 84 / 94 |
+| Samus 13 | 17 / 17 | 41 / 33 | 93 / 73 |
+
+Young Link's running script replaces two volumes with one at 15,
+not Link's 12. Neither script clear supplies a missing observation.
+None of the 522 rows marks IASA. The last parsed sample is a fallback.
+
+Compare [the earlier recorder](https://git.jacoby6000.com/LiveMindIO/libmelee/commit/1a5c45567e101d58f9677bdd2626266eb4aaaad0),
+[Samus](https://git.jacoby6000.com/LiveMindIO/libmelee/commit/9353d7cb62d830728891f7f8e293c7669cc09a83),
+[the ID remap](https://git.jacoby6000.com/LiveMindIO/libmelee/commit/41a9a7096ff396a90e399907c3667090ddf6231c)
+and [both Links](https://git.jacoby6000.com/LiveMindIO/libmelee/commit/c981b48022796b058cb1ca495f057aa20f33c7f6).
+[A later edit](https://git.jacoby6000.com/LiveMindIO/libmelee/commit/062ed4f6cbbbb66a33150636794d11b4551229a9)
+zeroed standing third-slot X at raw 10–12 for both Links. Preserve these
+six cells. Timing alignment does not repair [geometry](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/63).
 
 ### Already adjusted captures
 
@@ -169,11 +196,50 @@ keys. CSV samples span public 2–25. Neither script nor CSV specifies IASA;
 different CSV and catalog search bounds. Aerial activation 352 has neither
 CSV rows nor catalog phases. Leave its counter alone.
 
+## Hand Slap and Luigi's taunt
+
+Console already adds one for `3:384` and `17:264`. Both packaged sources
+keep raw keys. The extractor applies no adjustment. Project the keys
+once and leave controller input, source samples and combat data intact.
+
+| Action | DAT | Source active | Public active | Public inactive neighbors | Parsed CSV |
+| --- | --- | --- | --- | --- | --- |
+| DK Hand Slap loop | 334 | 5–6, 16–17 | 6–7, 17–18 | 5, 8, 16, 19 | 2–27 |
+| Luigi taunt | 239 | 45 | 46 | 45, 47 | 2–70 |
+
+[DK's startup][slap] advances 383 immediately. Both the first and repeated
+384 enter at zero, rate 1, without that advance. The script waits until
+5, creates four 11-damage grounded-only hitboxes, clears after two ticks,
+waits nine more and repeats the two-tick pulse. In the [#72][verification]
+whiff, startup exposed 1–13, then each loop exposed 0–26 (ticks 164–190
+and 191–217). All 54 collision passes agreed with those windows. The
+first loop's active frames are 19–20 and 30–31 **from startup**.
+End 385 started at zero. Neither adjacent action has fighter slots;
+this correction does not establish the origin of the inactive 385 recording.
+
+[Floor placement][floor] moves the centers before collision. At the
+observed position, relative X was about −11.8, 0.2, 12.2 and 0, Y about 2.
+The catalog's bone-0 centers are all zero. The [historical cleanup][zero-x]
+replaced the corrupt third CSV X with zero, not with a measured location.
+The aggregate `ATTACKING` interval spans the inactive gap. Check individual
+slots; neither timing nor the sphere estimate verifies reach or contact.
+
+[Luigi's common taunt][taunt] enters at zero, rate 1, without an extra
+advance. Both facings select 264: DAT 240 for 265 has no animation.
+Absolute waits in DAT 239 create ID 0 (bone 51, damage 1) at 45 and clear
+at 46. The pose matches CSV XY and radius within 0.000001 at source 45.
+This is entry, script and recording evidence, not a live Luigi capture.
+
+The [DK][dk-record] and [Luigi][luigi-record] recordings each introduced
+the origin flag and CSV rows together. Their recorder could collide at
+key 1 as described below. Neither script nor CSV has an IASA flag;
+27 and 70 are last-sample fallbacks.
+
 ## Limits of the first row and IASA
 
-All 110 shifted CSV actions first report a parsed sample at **2**.
+All 118 shifted CSV actions first report a parsed sample at **2**.
 This includes the [five rapid loops](../hitbox-phases.md#rapid-jab-loops)
-and [three CSV-only tether aerials](../hitbox-phases.md#tether-aerials).
+and all nine CSV-only tethers.
 Do not synthesize frame 1. The [old recorder][recorder] promoted zero but
 tested the new row's flag rather than the remembered origin on later frames.
 Raw 0 and 1 could collide at key 1. For Marth 352 the historical horizontal
@@ -230,6 +296,12 @@ interval and retains `-1` as the unknown action length.
 [reader]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/df9c510eba5fef99f11edbd6452044634316cb16/melee/gamestate.py#L185
 [rerecord]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/df9c510eba5fef99f11edbd6452044634316cb16/melee/framedata.py#L430-L448
 [verification]: https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/72
+[slap]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftDonkey/ftDk_SpecialLw.c#L26-L145
+[floor]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftDonkey/ftDk_Init.c#L656-L681
+[taunt]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_AppealS.c#L53-L105
+[zero-x]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/062ed4f6cbbbb66a33150636794d11b4551229a9
+[dk-record]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/e3f0d32c4e6068a4451e2a60014a88f5fe98527c
+[luigi-record]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/756f3aadd0d41e448b9ad7bfcdf34def748dc508
 [dispatch]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ftdata.c#L324-L350
 [falcon]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCaptain/ftCa_Init.c#L109-L130
 [ganon]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftGanon/ftGn_Init.c#L109-L130
