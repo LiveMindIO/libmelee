@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `d76739f8cc9440b63631063832b651c9358583c9`. The checks below verify
+at `60a40c72c239b398240de8df5a6dcf59d0dc91dd`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -23,8 +23,9 @@ specific paths, not roster-wide live timing.
   Tests derive expected shifts independently of `actiondata.csv` and the runtime map.
 - Checked all 64,717 historical CSV rows across 1,592 pairs. Parsed rows use
   the last observation at a duplicate key (49 repeats, six changed values).
-  Three [tether aerials](#tether-aerials) shift only the CSV. All 110 shifted
-  pairs (3,960 rows) lack parsed frame 1. A range or contact query cannot
+  Three [tether aerials](#tether-aerials) and six [grounded grabs](../hitbox-phases.md#grounded-tether-grabs)
+  shift only the CSV. All 116 shifted pairs (4,482 rows) lack parsed frame 1.
+  A range or contact query cannot
   restore the lost movement. The [recorder and IASA limits](branch-frame-origins.md#limits-of-the-first-row-and-iasa)
   apply even when active poses match.
 - Checked active boundaries and predictions for **625**
@@ -57,6 +58,11 @@ sections. Source and installed-wheel reports match byte-for-byte.
 From `683f8d3` to `d76739f`, only five rapid-jab and three tether
 contexts change. All 93 new Console supplements are landing dispatches
 without packaged samples. Neither replay section changes.
+
+From `d76739f` to `60a40c7`, only the six grounded tether grabs change in
+the paired and disc-free context tables. The all-row test against the
+previous wheel fails for exactly those six pairs. Another 58 Console supplements cover seven
+pulls, 24 waits and 27 pummels. Both replay sections remain unchanged.
 
 ## Grab and jab checks
 
@@ -100,9 +106,9 @@ samples in `test_game_1.slp` matched. Exactly four of 7,678 changed in
 
 The [pinned callbacks and motion table](../hitbox-phases.md#grab-to-pull)
 carry ordinary grab time into pull. Wait starts at zero on these paths.
-Keep Samus `13:213=False`,
-the only explicit pull entry. Neither fixture covers Yoshi's standing
-remap, item-dependent tether pulls or another fighter's pull origin.
+Neither replay covers Yoshi's standing remap, item-dependent tether
+pulls or another fighter's pull origin. The native callback evidence
+supersedes Samus `13:213=False` for Console, not for the historical file.
 
 ## Script and entry controls
 
@@ -138,9 +144,10 @@ For the [five absolute-wait loops](../hitbox-phases.md#rapid-jab-loops),
 check synthetic Console counters through the wrap, the start and end of
 each two-frame pulse, and the historical CSV independently. The
 [collision samples](collision-witnesses.md#loop-landing-and-tether-runs)
-cover Fox, Falcon, Kirby and Sheik, not Falco. Neither the initial relative
-wait nor later traversals of Mewtwo `16:48` or Game & Watch `24:343`
-are established by these tests.
+cover Fox, Falcon, Kirby and Sheik, not Falco. The [independent timer replay](rapid-loop-timers.md)
+predicts a one-tick difference between fresh and resumed relative waits
+for Mewtwo `16:48` and Game & Watch `24:343`. Neither has a live witness.
+Do not apply a constant shift to either recording.
 
 ### Landing attack clocks
 
@@ -230,9 +237,9 @@ These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
 entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
-outside `actiondata.csv`. The 161 Console supplements include those 14,
-47 pull continuations, four grab overrides, two grounded side-B activations,
-93 additional aerial landings
+outside `actiondata.csv`. The 219 Console supplements include those 14,
+54 pulls, four grab overrides, 24 additional waits, 27 pummels,
+two grounded side-B activations, 93 additional aerial landings
 and DK 227, which shares DK 224's clock but is absent from the fixture.
 Twelve public zeros remain: eight action-91 wraps
 across DK and Marth, and four fractional throw entries (`18:219,221`,
@@ -271,7 +278,7 @@ PYTHONPATH="$PWD" python scripts/audit-frame-origins.py \
   --disc-report disc-report.json --replay test_artifacts/test_game_1.slp \
   --replay test_artifacts/test_game_2.slp > origins.json
 python -m unittest test_hitbox_phases test_collision_witnesses
-python -m unittest test.PostFrameParsingTests.test_grab_pull_origin_is_limited_to_reviewed_continuations \
+python -m unittest test.PostFrameParsingTests.test_grab_clocks_keep_pull_time_and_restart_wait_and_pummel \
   test.SLPFile.test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction
 ```
 
@@ -288,8 +295,8 @@ or eligible activity after generator offsets (except explicit pose failures).
 Reference SHA-256, using the commands and replay order above:
 
 - `disc-report.json`: `16dcdf471d2cb802f92f26fc83506016a8ada8bc8515443e042ba7d57dd404b8`
-- `origins.json`: `86030d636cea95ecc43f689a742d3318392c63c2945f8e29ea2275e147126a91`
-- `origins.json` without `--disc-report`: `763f3ffe23d828b0a86fc1cfe7748e797fd63d62dd01a5ede7656ed152168793`
+- `origins.json`: `6e491128deb6a3392f1761a18fd4e237afa9f2fb4d779f80739b57dd6090466a`
+- `origins.json` without `--disc-report`: `169ef74d7321011b749530a49974546545c65cc5cd6b33ac08cdbc76a6c2f789`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.

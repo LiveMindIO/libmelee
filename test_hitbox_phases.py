@@ -1752,8 +1752,10 @@ class HitboxPhaseTests(unittest.TestCase):
             for row in csv.DictReader(source):
                 character_id, action_id, source_frame = (int(row.pop(key)) for key in ("character", "action", "frame"))
                 character, action = melee.Character(character_id), melee.Action(action_id)
-                air_catch = (character_id, action_id) in ((6, 360), (20, 360), (13, 357))
-                frame = source_frame + (1 if air_catch else _expected_public_shift(character_id, action_id))
+                tether = (character_id, action_id) in ((6, 360), (20, 360), (13, 357)) or (
+                    character_id in (6, 13, 20) and action_id in (212, 214)
+                )
+                frame = source_frame + (1 if tether else _expected_public_shift(character_id, action_id))
                 values = {
                     key: value == "True" if value in ("True", "False") else float(value) for key, value in row.items()
                 }
