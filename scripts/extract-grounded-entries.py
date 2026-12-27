@@ -1,4 +1,4 @@
-"""Reduce finalized Slippi recordings to grounded sword dance entry counters and positions."""
+"""Reduce finalized Slippi recordings to grounded dance or running-grab entries."""
 
 import argparse
 import json
@@ -9,7 +9,8 @@ from pathlib import Path
 from recording_witness import DOLPHIN, SETTINGS, UNLOCK, archive_hashes, packets, recording
 
 RECORD = "b17a1800c53a844cbab72206f2fd92d38b51e8d0197fcfc57da7cf9d39b02d9a"
-MANIFEST = "978697d0073040a154152603c8f8420752cb772995336668efb3b639568bc8eb"
+DANCES = "978697d0073040a154152603c8f8420752cb772995336668efb3b639568bc8eb"
+GRABS = "4673b60166eb5358b59fc9705155ebad4e6b69e38cbc80f73609ac567bac0849"
 
 
 def verify_sample(pre: bytes, post: bytes, sample):
@@ -106,7 +107,7 @@ def verify(rows, events, fighter, trial, hashes):
     return posts
 
 
-def reduce_port(posts, port: int, offset: int):
+def reduce_dance(posts, port: int, offset: int):
     samples = [r for (p, _), r in sorted(posts.items()) if p == port]
     spans = [list(g) for m, g in groupby(samples, key=lambda r: r["motion"]) if 349 <= m <= 366]
     starts = [(s[0]["frame"], s[0]["motion"]) for s in spans]
@@ -146,8 +147,51 @@ def reduce_port(posts, port: int, offset: int):
             }
 
 
-def extract(root: Path):
-    hashes = archive_hashes(root, MANIFEST)
+def reduce_grab(posts, port: int):
+    facing = 1 if port == 1 else -1
+    forward = 0x80000 if port == 1 else 0x40000
+    dash = [facing, 0, 0, 0, 0, forward, 0]
+    grab = [facing, 0, 0, 0, struct.unpack(">f", struct.pack(">f", 0.35))[0], forward | 0x80000110, 0x10]
+    for frame in range(27, 75):
+        row = posts[port, frame]
+        if row["hitlag"] or row["percent"] or row["airborne"] or row["stock"] != 4:
+            raise ValueError("interrupted grounded grab")
+        if row["facing"] != facing or abs(row["y"]) > 0.001 or not -61 < row["x"] * facing < -12:
+            raise ValueError("expected inward movement away from edges and the opponent")
+        pad = dash if 28 <= frame < 34 else grab if frame == 34 else [0] * 7
+        if row["pad"] != pad:
+            raise ValueError(f"unexpected grab input at {frame}")
+        if frame == 27:
+            if row["motion"] != 14:
+                raise ValueError("expected standing start")
+            continue
+        if frame <= 33:
+            expected = 20, frame - 27, frame - 27
+        elif frame <= 73:
+            expected = 214, frame - 34, frame - 33
+        else:
+            expected = 14, 0, 1
+        if (row["motion"], row["raw"], row["parsed"]) != expected:
+            raise ValueError(f"wrong grab sequence at {frame}")
+    return {
+        "fighter": posts[port, 34]["kind"],
+        "facing": facing,
+        "frame": 34,
+        "raw": [int(posts[port, i]["raw"]) for i in range(34, 74)],
+        "x": [posts[port, i]["x"] for i in range(33, 74)],
+    }
+
+
+def extract(root: Path, grabs: bool):
+    hashes = archive_hashes(root, GRABS if grabs else DANCES)
+    if grabs:
+        for fighter, name in ((0, "mario"), (4, "kirby"), (8, "ness"), (17, "luigi"), (21, "doc"), (23, "pichu")):
+            rows = recording(root, f"{name}-grab.jsonl", hashes)
+            events = recording(root, f"{name}-grab.packets.jsonl", hashes)
+            posts = verify(rows, events, fighter, "grab", hashes)
+            for port in (1, 2):
+                yield reduce_grab(posts, port)
+        return
     for fighter, stem in ((18, "marth"), (26, "roy")):
         for offset, trial in enumerate(("up", "side", "down")):
             name = f"{stem}-{trial}"
@@ -155,11 +199,13 @@ def extract(root: Path):
             events = recording(root, f"{name}.packets.jsonl", hashes)
             posts = verify(rows, events, fighter, trial, hashes)
             for port in (1, 2):
-                yield from reduce_port(posts, port, offset)
+                yield from reduce_dance(posts, port, offset)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
-    for record in list(extract(parser.parse_args().archive)):
+    parser.add_argument("--grabs", action="store_true", help="reduce running grabs instead of sword dances")
+    args = parser.parse_args()
+    for record in list(extract(args.archive, args.grabs)):
         print(json.dumps(record, separators=(",", ":"), allow_nan=False))

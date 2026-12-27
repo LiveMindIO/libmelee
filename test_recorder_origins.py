@@ -1,11 +1,13 @@
 """Independent checks for the historical recorder's raw 0 / raw 1 collision at CSV key 1."""
 
 import csv
+import hashlib
 import json
 import math
 import struct
 import unittest
 from importlib.resources import files
+from itertools import pairwise, product
 from pathlib import Path
 
 import melee
@@ -51,6 +53,33 @@ class RecorderOriginTests(unittest.TestCase):
                 self.assertGreater(friction[fighter], 0)
                 self.assertAlmostEqual(x[1] - x[2], ticks * friction[fighter], delta=3e-6)
                 self.assertAlmostEqual(x[2] - x[3], friction[fighter], delta=3e-6)
+
+    def test_running_grab_root_motion_retains_entry_but_not_the_next_displacement(self) -> None:
+        data = (ARTIFACTS / "grab_entries.jsonl").read_bytes()
+        self.assertEqual(
+            hashlib.sha256(data).hexdigest(),
+            "2865fba877397c332988afc2670627ca6bdd5db5ae6e33629a5692ccb1b4bc18",
+        )
+        entries = list(map(json.loads, data.splitlines()))
+        self.assertCountEqual([(r["fighter"], r["facing"]) for r in entries], product((0, 4, 8, 17, 21, 23), (-1, 1)))
+        stream = CounterStream()
+        for row in entries:
+            fighter, facing = row["fighter"], row["facing"]
+            with self.subTest(fighter=fighter, facing=facing):
+                self.assertEqual(row["frame"], 34)
+                self.assertEqual(row["raw"], list(range(40)))
+                self.assertEqual(stream.step(fighter, 20, 6).action_frame, 6)
+                counters = [stream.step(fighter, 214, raw).action_frame for raw in row["raw"]]
+                self.assertEqual(counters, list(range(1, 41)))
+                dx = [facing * (b - a) for a, b in pairwise(row["x"])]
+                self.assertEqual(len(dx), 40)
+                self.assertEqual(dx[0], 0)
+                recorded = self.movement(fighter, 214)
+                self.assertEqual(list(recorded), list(range(1, 40)))
+                self.assertEqual(recorded[1], dx[0])
+                self.assertGreater(min(abs(dx[1] - x) for x in recorded.values()), 0.01)
+                for raw in range(2, 40):
+                    self.assertAlmostEqual(dx[raw], recorded[raw], delta=2e-6)
 
     def test_marth_running_grab_retains_raw_zero_and_skips_raw_one(self) -> None:
         stream = SLPFileStreamer(str(ARTIFACTS / "test_game_2.slp"))
