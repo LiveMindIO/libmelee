@@ -350,7 +350,8 @@ uv pip install --python .venv/bin/python .
   [Rollout](docs/hitbox-phases.md#rollout) freezes at public 1 from
   charge through release, turn and hit. Only the air release CSV key
   moves (2→1). Keep both static pose sets; lack of future movement
-  does not establish a clear. Startup and end counters advance.
+  does not establish a clear. Startup and end counters advance. Puff
+  platform drop and helpless fall restart at 1 on their own clocks.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

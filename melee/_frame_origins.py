@@ -34,6 +34,8 @@ POST_FRAME_ZERO_STARTS = (
     # Rollout freezes at zero until the end animation. Startup advances
     # on entry; the two charge loops (348/356) already have True flags.
     (Character.JIGGLYPUFF, (349, 350, 351, 352, 353, 357, 358, 359, 360, 361, 362)),
+    # Separate fresh entries around Rollout: FallSpecial and platform drop.
+    (Character.JIGGLYPUFF, (35, 244)),
     *((Character(fighter), (213, 215, 216, 217)) for fighter in range(27) if fighter != Character.SAMUS.value),
     (Character.SAMUS, (213, 215, 217)),
     # LandingAir sets the rate after entry. Supply only the remaining

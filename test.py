@@ -1179,6 +1179,15 @@ class PostFrameParsingTests(unittest.TestCase):
                 self.assertEqual(stream.step(4, start + 1, raw, air=air).action_frame, raw + 1)
         self.assertEqual(stream.step(4, 354, 3).action_frame, 4)
 
+    def test_puff_platform_drop_and_helpless_fall_use_their_own_clocks(self) -> None:
+        stream = CounterStream()
+        for raw in range(22):
+            self.assertEqual(stream.step(15, 244, raw, air=True).action_frame, raw + 1)
+        for end in (360, 361):
+            self.assertEqual(stream.step(15, end, 31, air=True).action_frame, 32)
+            for raw in (0, 1, 2, 7, 0, 1):
+                self.assertEqual(stream.step(15, 35, raw, air=True).action_frame, raw + 1)
+
     def test_rollout_freezes_at_one_and_advances_only_on_startup_and_end(self) -> None:
         stream = CounterStream()
         for motion in (346, 347, 354, 355):
