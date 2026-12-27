@@ -7,6 +7,11 @@ source preservation and reviewed conversions. The [collision witnesses](collisio
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
 
+Start with the [per-action ledger](action-dispositions.md). Each of the
+1,592 CSV contexts has a source comparison, conversion decision and
+evidence limits. Console-only corrections outside that inventory are
+listed [separately](#remaining-inventory).
+
 ## Verified
 
 - Regenerated the catalog from NTSC-U 1.02 with the clean `d255abe` extractor
@@ -26,6 +31,14 @@ specific paths, not roster-wide live timing.
   and [two Inhale loops](inhale-clocks.md).
   These cover 526 phases and 1,715 poses. All four dance openers stay at 6–8.
   Tests derive expected shifts independently of `actiondata.csv` and the runtime map.
+- For each of the 3,916 phases, select its exact ID and compare both
+  directional ranges with the original pose coordinates before and at
+  the first and last keys, then after the last key. Only strictly future
+  keys contribute. This tests lookup boundaries, not live collision.
+  Independently expand structured segments across all 1,592 contexts
+  and compare every recorded slot's status, size and XY coordinates
+  against the CSV, including inactive rows and gaps. The untimed Yoshi
+  sentinel remains raw only. Do not equate slot numbers with catalog IDs.
 - Checked all 64,717 historical CSV rows across 1,592 pairs. Parsed rows use
   the last observation at a duplicate key (49 repeats, six changed values).
   **138** pairs use a CSV projection (5,050 rows, 4,967 changed keys).
@@ -1151,6 +1164,8 @@ PYTHONPATH="$EXTRACTOR" python scripts/audit-disc-frame-origins.py \
 PYTHONPATH="$PWD" python scripts/audit-frame-origins.py \
   --disc-report disc-report.json --replay test_artifacts/test_game_1.slp \
   --replay test_artifacts/test_game_2.slp > origins.json
+python scripts/action_dispositions.py origins.json | cmp - docs/sweetspot-roster-audit/action-dispositions.md
+python -m unittest test_action_dispositions
 PYTHONPATH="$PWD" python scripts/audit-prediction-coverage.py
 python -m unittest test_hitbox_phases test_collision_witnesses test_grab_witnesses
 python -m unittest test_hand_slap_witnesses test_game_watch_clocks test_plumber_clocks test_sword_special_clocks

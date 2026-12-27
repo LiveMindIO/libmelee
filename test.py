@@ -18,6 +18,7 @@ from typing_extensions import get_overloads
 
 import melee
 from frame_witness import CounterStream
+from test_action_dispositions import ActionDispositionTests as ActionDispositionTests
 from test_bowser_clocks import BowserClockTests as BowserClockTests
 from test_cargo_clocks import CargoClockTests as CargoClockTests
 from test_charge_witnesses import ChargeWitnessTests as ChargeWitnessTests
