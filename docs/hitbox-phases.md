@@ -442,7 +442,7 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console supplements 300 pairs: these 14 starts, DK's
+`actiondata.csv`. Console adds 305 zero-origin pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
 [Fox 355](#up-special-launches), [three carried flights](#carried-launches),
@@ -451,9 +451,11 @@ special clocks](#charge-loops-and-cutter), [Peach Bomber](#peach-bomber),
 [two full-charge loops](#shadow-ball), [11 Rollout motions and two
 adjacent movement clocks](#rollout), [five halo clocks](#halo-clocks),
 [five entry and movement clocks](#entry-and-movement),
-[27 jump and fall clocks](#jump-clocks) and
-[six run, ledge and tumble clocks](#running-and-ledge-timeouts).
-Only 22 supplements have CSV rows.
+[27 jump and fall clocks](#jump-clocks),
+[six run, ledge and tumble clocks](#running-and-ledge-timeouts) and
+[five missed-tech bounces](#missed-tech-and-getup-wait).
+Only 27 additions have CSV rows. Separately, Console removes the
+historical increment for Falco's face-up wait.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
 
@@ -572,28 +574,63 @@ dispatch totals.
 ### Running and ledge timeouts
 
 [Run][run-start] normally starts at raw 0, rate 1 and then varies with
-speed. [RunDirect][run-carry] can pass the current time and rate into Run.
+speed. The [RunDirect][run-carry] callback can pass the current time and
+rate into Run, but entry into RunDirect itself has not been demonstrated.
 Project the supplied time; never reset on motion change. Five Peach and
 Zelda runs entered from dash at raw 0. One Peach wrap was
 19.57143 → 0.04762 → 0.52381, public 20 → 1 → 1. The dash itself
 already started at raw 1.
 
 [CliffWait][cliff-start] starts at raw 0. Its timeout is independent
-of animation wraps. On two Zelda paths, CliffCatch ended at 7, then
+of animation wraps. On two Zelda and two Peach paths, CliffCatch ended at 7, then
 CliffWait cycled four times through raw 0–159. Only the first 30 of
 640 samples reported hurtbox state 2. Timeout entered ordinary
 [DamageFall][tumble-start] at raw 0. It wrapped twice through 0–29
-without another hit. This is not a damage-launch recording.
+without a hit. In both Peach recordings the remaining timeout at each
+public 1 was 640, 480, 320 and 160. The seven CliffCatch samples before
+the wait had raw 1–7 and already reported hurtbox state 2. Do not add a
+second offset to the catch or renew protection when the wait wraps.
 
 Run 21, DamageFall 38 and CliffWait 253 dispatch DAT 13, 29 and 217
 for all 27 fighters. Only Peach and Zelda lack the historical `True`
-flags. Peach 38 and 253 rely on the same native callbacks and dispatch,
-not a direct capture. The parasol branch does not enter 38.
+flags. The parasol branch does not enter 38.
 
 [run-start]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Run.c#L25-L102
 [run-carry]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_RunDirect.c#L23-L48
 [cliff-start]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_CliffWait.c#L22-L74
 [tumble-start]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_DamageFall.c#L98-L114
+
+### Missed tech and getup wait
+
+[DownBound][down-bound] (183/191) starts at raw 0. Both orientations
+use non-looping 26-frame animations across all 27 internal fighter IDs.
+Console adds one for Peach and Zelda on both, and for Samus on 191.
+The other 49 already have `True` flags. The bounce can be interrupted.
+
+[DownWait][down-wait] (184/192) advances once on entry. Keep raw 1 as
+public 1 and preserve zero on a wrap. Falco 184 is the only erroneous
+`True` flag here. On 12 mirrored Fox up-smash trials the bounce ran
+0–25, the wait started at 1 and the automatic stand (186/194) restarted
+at 0. Wait loops lasted 70 frames for Peach, Zelda and Falco, 100 for
+Samus. A loop did not restart the wait.
+
+During either wait, Slippi `hitstun_frames_left` reads the [automatic
+getup timer][down-timer], not hitstun. It counted from 220 to 1 with
+the stun bit clear. A [return from damage][down-damage] can retain a
+shorter timer. Use `CharacterState.in_hitstun()`; hitlag still takes
+precedence. Getup options are not ordinary attack or grab permissions.
+Taking damage while down (185/193) remains distinct.
+
+The historical bounce rows have no activity or movement discriminator.
+Peach and Zelda have keys 1–26. The others end at 25, including Samus
+191 despite a live public 26. Neither wait has CSV rows. Do not shift
+the recordings or invent the missing tail. `roll_end_position()` falls
+back to the current X without changing `last_roll_frame()` or `frame_count()`.
+
+[down-bound]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_DownBound.c#L123-L200
+[down-wait]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_DownBound.c#L263-L327
+[down-timer]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/types.h#L203-L205
+[down-damage]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_DownDamage.c#L48-L70
 
 ### Aerial landings
 

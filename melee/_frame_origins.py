@@ -2,6 +2,10 @@
 
 from melee.enums import Action, Character
 
+# DownWait advances once on entry. Falco's historical flag also shifts
+# its loop wraps. See docs/hitbox-phases.md#missed-tech-and-getup-wait.
+POST_FRAME_ONE_STARTS = ((Character.FALCO, Action.LYING_GROUND_UP),)
+
 # Pulls reuse the grab animation, even when Yoshi seeks to a new time.
 # Wait and pummel restart at zero. Only Samus's wait already has a True
 # flag. See docs/hitbox-phases.md#grab-to-pull.
@@ -18,6 +22,10 @@ POST_FRAME_ZERO_STARTS = (
     (Character.FOX, (355,)),
     # PK Thunder 2 carries the same clock as the already flagged air launch.
     (Character.NESS, (361,)),
+    # Both DownBound orientations start at zero, unlike DownWait.
+    (Character.PEACH, (183, 191)),
+    (Character.ZELDA, (183, 191)),
+    (Character.SAMUS, (191,)),
     # Both DownStand orientations share the same entry. The other 47
     # fighter/orientation pairs already have True flags.
     (Character.FOX, (194,)),

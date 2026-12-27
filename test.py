@@ -1236,6 +1236,18 @@ class PostFrameParsingTests(unittest.TestCase):
                         observed.append(player.action_frame)
                     self.assertEqual(tuple(observed), expected)
 
+    def test_missed_tech_bounces_and_waits_have_different_origins(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for bounce, wait in ((183, 184), (191, 192)):
+                with self.subTest(fighter=fighter, bounce=bounce):
+                    self.assertEqual(
+                        [stream.step(fighter, bounce, raw).action_frame for raw in (0, 1, 25)], [1, 2, 26]
+                    )
+                    self.assertEqual(
+                        [stream.step(fighter, wait, raw).action_frame for raw in (1, 2, 0, 1)], [1, 2, 0, 1]
+                    )
+
     def test_common_down_stand_starts_at_one_for_both_orientations(self) -> None:
         stream = CounterStream()
         for fighter in range(27):
@@ -5475,6 +5487,28 @@ class SimpleControlsInputTests(unittest.TestCase):
         self.assertFalse(can_airdodge(hitlag, self.frame_data))
         absent = CharacterState(melee.GameState(), 1, frame_data=self.frame_data)
         self.assertFalse(absent.can_airdodge())
+
+    def test_down_wait_timer_is_not_hitstun_or_permission_to_attack(self) -> None:
+        for action in (melee.Action.LYING_GROUND_UP, melee.Action.LYING_GROUND_DOWN):
+            for timer in (220, 22, 2, 1, 0):
+                with self.subTest(action=action, timer=timer):
+                    player = melee.PlayerState(action=action, on_ground=True, hitstun_frames_left=timer)
+                    controls, _ = self.controls(player)
+                    state = controls.character_state
+                    self.assertIs(state.get_state(), CharacterStatus.Downed)
+                    self.assertFalse(state.in_hitstun())
+                    self.assertFalse(state.can_attack(AttackType.JAB))
+                    self.assertFalse(state.can_attack(AttackType.GRAB))
+                    self.assertEqual(player.hitstun_frames_left, timer)
+                    player.hitlag_left = 1
+                    self.assertIs(state.get_state(), CharacterStatus.HitLag)
+                    self.assertTrue(state.in_hitstun())
+
+        for action in (melee.Action.LYING_GROUND_UP_HIT, melee.Action.DAMAGE_GROUND, melee.Action.DAMAGE_FLY_TOP):
+            with self.subTest(action=action):
+                controls, _ = self.controls(melee.PlayerState(action=action, hitstun_frames_left=22))
+                self.assertIs(controls.character_state.get_state(), CharacterStatus.Hitstun)
+                self.assertTrue(controls.character_state.in_hitstun())
 
     def test_airdodge_classifies_as_dodging_with_stale_hitstun(self) -> None:
         for hitstun_frames_left in (0, 5):

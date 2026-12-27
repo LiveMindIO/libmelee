@@ -25,7 +25,7 @@ import shutil
 import tempfile
 
 from melee import enums
-from melee._frame_origins import POST_FRAME_ZERO_STARTS
+from melee._frame_origins import POST_FRAME_ONE_STARTS, POST_FRAME_ZERO_STARTS
 from melee.enums import Action
 import melee.gamestate as gamestate_lib
 from melee.gamestate import GameState, Projectile, PlayerState
@@ -580,6 +580,8 @@ class Console:
                     self.zero_indices[int(line["character"])].add(int(line["action"]))
             for character, actions in POST_FRAME_ZERO_STARTS:
                 self.zero_indices[character.value].update(actions)
+            for character, action in POST_FRAME_ONE_STARTS:
+                self.zero_indices[character.value].discard(action.value)
 
         # Read the character data csv
         self.characterdata = dict()

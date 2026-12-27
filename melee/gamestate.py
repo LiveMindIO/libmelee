@@ -345,7 +345,9 @@ class PlayerState:
     hitlag_left: int = 0
     """(bool): How many more frames of hitlag there is"""
     hitstun_frames_left: int = 0
-    """(int): How many more frames of hitstun there is"""
+    """(int): Reported state counter. During DownWait this counts down to
+    automatic getup, not the end of hitstun. Use CharacterState.in_hitstun()
+    for classification."""
     jumps_left: int = 0
     """(int): Number of jumps available. Including ground jump. Will be 2 for most characters on ground."""
     on_ground: bool = True

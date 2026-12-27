@@ -445,9 +445,8 @@ class CharacterStatus(Enum):
     :func:`_stale_hitstun_is_actionable`). The character cannot act.
     Distinct from :attr:`HitLag` (frozen on hit connect) and from
     :attr:`Downed` (lying on the ground after knockdown but able to choose a
-    getup). When ``hitstun_frames_left > 1`` on a knockdown action, the state
-    is reported as :attr:`Hitstun` (real knockdown hitstun) rather than
-    :attr:`Downed`."""
+    getup). During DownWait the reported counter times automatic getup,
+    not hitstun."""
 
     HitLag = auto()
     """Hitlag: ``hitlag_left > 0``. Both attacker and defender freeze briefly
@@ -499,14 +498,13 @@ class CharacterStatus(Enum):
 
     Downed = auto()
     """On the ground after a knockdown, in a vulnerable or recovering state:
-    lying idle (``LYING_GROUND_UP`` / ``LYING_GROUND_UP_HIT`` /
-    ``LYING_GROUND_DOWN``), taking damage while down (``DAMAGE_GROUND``),
+    lying idle (``LYING_GROUND_UP`` / ``LYING_GROUND_DOWN``), taking
+    damage while down (``LYING_GROUND_UP_HIT`` / ``DAMAGE_GROUND``),
     missed-tech bounce (``TECH_MISS_UP`` / ``TECH_MISS_DOWN``), or a committed
     passive getup animation (``GROUND_GETUP`` / ``NEUTRAL_GETUP`` /
-    ``GETUP_ATTACK`` / ``GROUND_ATTACK_UP`` / ``GROUND_SPOT_UP``). When
-    ``hitstun_frames_left > 1`` on one of these, :meth:`get_state` reports
-    :attr:`Hitstun` instead (real knockdown hitstun); when stale (=1) the
-    character is actionable and reported as :attr:`Downed`. Blocks attack and
+    ``GETUP_ATTACK`` / ``GROUND_ATTACK_UP`` / ``GROUND_SPOT_UP``).
+    During ``LYING_GROUND_UP`` and ``LYING_GROUND_DOWN``, the reported
+    counter is a getup timer. Hitlag still takes precedence. Blocks attack and
     grab input so naive bots release inputs; bots with explicit getup
     dispatch should check :meth:`is_downed` / :meth:`is_getting_up` first.
     Distinct from :attr:`Dodging` (successful techs classify as Dodging, not
@@ -2134,9 +2132,10 @@ def _stale_hitstun_is_actionable(player: LibPlayerState, frame_data: FrameData) 
         return True
     if action in _GRABBER_ACTIONS:
         return True
-    # Knockdown / getup family: Slippi leaves a stale
-    # ``hitstun_frames_left=1`` here, but the character is actionable (can
-    # pick a getup option). Real knockdown hitstun (>1) still counts.
+    # DownWait uses fp+0x2340 for automatic getup, not hitstun.
+    # See docs/hitbox-phases.md#missed-tech-and-getup-wait.
+    if action in (Action.LYING_GROUND_UP, Action.LYING_GROUND_DOWN):
+        return True
     if action in _KNOCKDOWN_ACTIONS:
         return player.hitstun_frames_left <= 1
     return False

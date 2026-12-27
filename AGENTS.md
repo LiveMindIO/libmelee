@@ -357,8 +357,8 @@ uv pip install --python .venv/bin/python .
   keys once without resampling geometry. See [the frame-origin contract](docs/hitbox-phases.md#frame-origins)
   and [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61) before changing
   timing, prediction, or catalog generation.
-- Console supplements `actiondata.csv` only for reviewed zero-based clocks.
-  Keep `POST_FRAME_ZERO_STARTS` separate from packaged offsets. Preserve
+- Keep Console's reviewed `POST_FRAME_ZERO_STARTS` additions and
+  `POST_FRAME_ONE_STARTS` removals separate from packaged offsets. Preserve
   the origin across DK 224/227 and [grab → pull](docs/hitbox-phases.md#grab-to-pull)
   (212→213, 214→215). Tether pulls retain grab time; Yoshi's standing
   pull can seek. Wait 216 and pummel 217 start fresh, including the
@@ -534,6 +534,10 @@ uv pip install --python .venv/bin/python .
 - [Run, CliffWait and DamageFall](docs/hitbox-phases.md#running-and-ledge-timeouts)
   can wrap to public 1 without a new action. A ledge wait wrap does not
   reset intangibility or the timeout.
+- [Missed tech](docs/hitbox-phases.md#missed-tech-and-getup-wait) starts
+  at raw 0. DownWait starts at 1 and can wrap to zero, including Falco 184.
+  Its reported stun counter times automatic getup. Do not treat it as
+  hitstun or extend the exemption to damage while down.
 - `CharacterState.can_shield()` uses direct Guard-transition actions rather than
   the broader ground bucket. It rejects `KNEE_BEND`, turn-run, run brake, and
   landing states; an airborne shoulder input is an air dodge, not a shield.
