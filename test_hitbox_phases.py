@@ -2177,6 +2177,60 @@ class HitboxPhaseTests(unittest.TestCase):
             with self.subTest(character=character, action=action):
                 self.assertEqual(actual[character][action], frames)
 
+    def test_exact_phase_ranges_exclude_the_current_key_at_every_boundary(self):
+        data = melee.FrameData()
+        checked = 0
+        for key, groups in _catalog()["actions"].items():
+            fighter, motion = map(int, key.split(":"))
+            character, action = melee.Character(fighter), melee.Action(motion)
+            shift = _expected_public_shift(fighter, motion)
+            for group in groups:
+                for phase in group["phases"]:
+                    phase_id = phase["phase_id"]
+                    first = phase["start_frame"] + shift
+                    last = phase["end_frame"] + shift
+                    with self.subTest(key=key, phase=phase_id):
+                        (selected,) = select_hitbox_phases(character, action, phase_id=phase_id)
+                        (match,) = selected.phases
+                        self.assertEqual((selected.hitbox_id, match.phase_id), (group["hitbox_id"], phase_id))
+                        for current in (first - 1, first, last - 1, last, last + 1):
+                            future = [(x, r) for t, x, _, _, r in phase["frames"] if t + shift > current]
+                            for direction, query_range in ((1, data.range_forward), (-1, data.range_backward)):
+                                expected = max([0.0, *(r + direction * x for x, r in future)])
+                                self.assertEqual(query_range(character, action, current, phase_id=phase_id), expected)
+                    checked += 1
+        self.assertEqual(checked, 3916)
+
+    def test_every_segment_preserves_csv_slot_geometry_and_missing_keys(self):
+        expected = {}
+        with files("melee").joinpath("framedata.csv").open(encoding="utf-8") as source:
+            for row in csv.DictReader(source):
+                fighter, motion, raw = (int(row[name]) for name in ("character", "action", "frame"))
+                frame = _expected_csv_key(fighter, motion, raw)
+                frames = expected.setdefault((fighter, motion), {})
+                if frame < 1:
+                    self.assertEqual((fighter, motion, raw), (14, 342, -1))
+                    continue
+                frames[frame] = tuple(
+                    (
+                        i,
+                        row[f"hitbox_{i}_status"] == "True",
+                        *(float(row[f"hitbox_{i}_{k}"]) for k in ("size", "x", "y")),
+                    )
+                    for i in range(1, 5)
+                )
+        self.assertEqual(len(expected), 1592)
+        for (fighter, motion), frames in expected.items():
+            with self.subTest(fighter=fighter, motion=motion):
+                segments = query._action_segments(melee.Character(fighter), melee.Action(motion))
+                actual = {}
+                for segment in segments:
+                    slots = tuple((h.index, h.active, h.size, h.x, h.y) for h in segment.hitboxes)
+                    for frame in range(segment.start_frame, segment.end_frame + 1):
+                        self.assertNotIn(frame, actual)
+                        actual[frame] = slots
+                self.assertEqual(actual, frames)
+
     def test_public_activity_and_adjacent_inactive_samples(self):
         cases = {
             (1, 44): [(2, 3)], (1, 45): [(3, 4)], (22, 45): [(3, 4)],
