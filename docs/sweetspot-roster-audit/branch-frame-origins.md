@@ -267,13 +267,40 @@ the origin flag and CSV rows together. Their recorder could collide at
 key 1 as described below. Neither script nor CSV has an IASA flag;
 27 and 70 are last-sample fallbacks.
 
+## Running grabs with animation-driven movement
+
+Six more running grabs (`214`) can be checked without assuming a
+friction rate. The [first three recordings](https://git.jacoby6000.com/LiveMindIO/libmelee/commit/6822fcb751087de4b59aef2dfb2a2ec6a41e9d2a)
+for 0, 17 and 21 and [the other three](https://git.jacoby6000.com/LiveMindIO/libmelee/commit/c981b48022796b058cb1ca495f057aa20f33c7f6)
+for 4, 8 and 23 retain all 234 original horizontal deltas.
+
+On Final Destination, hold forward from standing for six frames, then
+press Z with forward for one frame and release both. The two fighters
+face inward and never touch. The last dash frame is raw 6. Measure
+displacement from that frame, multiplying each X difference by facing:
+
+| Fighter | Raw 0 / CSV 1 | Raw 1 (missing) | Raw 2 |
+| --- | ---: | ---: | ---: |
+| Mario 0 | 0 | 0.859840 | 0.847038 |
+| Kirby 4 | 0 | 0.994095 | 1.004200 |
+| Ness 8 | 0 | 0.360947 | 0.339127 |
+| Luigi 17 | 0 | 0.977093 | 0.962540 |
+| Dr. Mario 21 | 0 | 0.860653 | 0.849266 |
+| Pichu 23 | 0 | 0.524216 | 0.624905 |
+
+Both facings match CSV keys 1–39 at raw 0 and 2–39 within 0.000002.
+No row comes within 0.01 of that fighter's raw-1 displacement. Keep
+key 1 at public 1 and map 2–39 to 3–40. These are whiffs, not pull or
+collision tests. Peach and Zelda already have consecutive opening rows.
+No standing-grab decision follows from a running grab.
+
 ## Limits of the first row and IASA
 
 The [old recorder][recorder] promoted zero but
 tested the new row's flag rather than the remembered origin on later frames.
 Raw 0 and 1 collided at key 1; the recorder kept the **first** row.
 The previous blanket +1 projection at `3e73812` misplaced that row.
-For **65 of those 118** pairs, retain key 1 and shift only subsequent
+For **71 of those 118** pairs, retain key 1 and shift only subsequent
 rows. Public 2 is absent. The following evidence uses current fighter IDs:
 
 - **45 recorder-backed pairs.** [Initial capture][recorder], [Sheik][sheik-code]
@@ -300,8 +327,10 @@ rows. Public 2 is absent. The following evidence uses current fighter IDs:
   retains the inactive row.
 - **Six grounded Roy follow-ups.** [Displacement](#grounded-movement-at-entry)
   distinguishes raw 0 from raw 1 on each third and fourth move.
+- **Six more running grabs.** [Mirrored movement](#running-grabs-with-animation-driven-movement)
+  distinguishes the stationary entry from the missing second sample.
 
-The other **53** retain the previous first parsed key 2 provisionally.
+The other **47** retain the previous first parsed key 2 provisionally.
 No raw-1 ownership is established. In particular, identical inactive
 samples for Hand Slap and Luigi's taunt cannot disambiguate the collision.
 Some later flags predate their rows; the [later recorder][later-code]
