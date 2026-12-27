@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `4445d68dd19e9e7573835b4d1e0cfb43602435a5`. The checks below verify
+at `097173c0910fd9e9b04eb67b691c04ba7e84bfc5`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -247,6 +247,25 @@ grounded Fox at X=12, unfiltered `in_range` returns 0, while `hitbox_id=0`
 returns 4. The boundary test places the target on each dataset's own side.
 It verifies the returned **frame**, not equivalent reach. Preserve the
 historical samples; track geometry separately under [#63](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/63).
+
+The [grab](#running-grab-recordings) and [dance](#grounded-dance-recordings)
+whiffs also show opposite world X displacement on the two ports.
+`in_range` mirrors hitbox X but adds the same recorded `locomotion_x`
+in both directions. To reproduce, use grounded, stationary players on
+Final Destination. Start the attacker at (0, 0) on public 2 and a Fox at
+(±X, 0) in front. Use positive X for a right-facing attacker, negative
+for left. Both the unfiltered and `hitbox_id=0` queries give:
+
+| Fighter:motion | X magnitude | Facing right | Facing left |
+| --- | ---: | ---: | ---: |
+| Mario `0:214` | 14 | 11 | 0 |
+| Roy `26:354` | 19 | 16 | 0 |
+
+These results match on `ac57e9f` and `4445d68`. Both predictions start
+with row 3, bypassing the disputed first two keys. Negating only the
+recorded X deltas through the first active key in an isolated left-facing
+control restores 11 and 16. Neither whiff tests actual contact. Do not
+apply that sign change globally or mutate shared data.
 
 ## Repeated, skipped and article-dependent counters
 
