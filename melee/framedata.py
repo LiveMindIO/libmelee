@@ -207,7 +207,7 @@ class FrameData:
             action (enums.Action): The action we're interested in
         """
         # For each frame...
-        for _, frame in self.framedata[character][action].items():
+        for frame in self._action_frames(character, action).values():
             if frame:
                 if frame['hitbox_1_status'] or frame['hitbox_2_status'] or frame['hitbox_3_status'] or \
                         frame['hitbox_4_status'] or frame['projectile']:
@@ -582,12 +582,7 @@ class FrameData:
          """
         if not self.is_roll(character, action):
             return -1
-        frames = []
-        for action_frame in self.framedata[character][action]:
-            frames.append(action_frame)
-        if not frames:
-            return -1
-        return max(frames)
+        return max(self._action_frames(character, action), default=-1)
 
     def roll_end_position(self, character_state, stage):
         """Returns the x coordinate that the current roll will end in
@@ -599,17 +594,19 @@ class FrameData:
         distance = 0
         try:
             #TODO: Take current momentum into account
-            # Loop through each frame in the attack
-            for action_frame in self.framedata[character_state.character][character_state.action]:
-                # Only care about frames that haven't happened yet
+            frames = self._action_frames(character_state.character, character_state.action)
+            current = frames.get(character_state.action_frame)
+            if not current:
+                return character_state.position.x
+            for action_frame, frame in frames.items():
                 if action_frame > character_state.action_frame:
-                    distance += self.framedata[character_state.character][character_state.action][action_frame]["locomotion_x"]
+                    distance += frame["locomotion_x"]
 
             # We can derive the direction we're supposed to be moving by xor'ing a few things together...
             #   1) Current facing
             #   2) Facing changed in the frame data
             #   3) Is backwards roll
-            facingchanged = self.framedata[character_state.character][character_state.action][character_state.action_frame]["facing_changed"]
+            facingchanged = current["facing_changed"]
             backroll = character_state.action in [Action.ROLL_BACKWARD, Action.GROUND_ROLL_BACKWARD_UP, \
                 Action.GROUND_ROLL_BACKWARD_DOWN, Action.BACKWARD_TECH]
             if not (character_state.facing_right() ^ facingchanged ^ backroll):
@@ -644,7 +641,7 @@ class FrameData:
         """
         # Grab only the subset that have a hitbox
         hitboxes = []
-        for action_frame, frame in self.framedata[character][action].items():
+        for action_frame, frame in self._action_frames(character, action).items():
             if frame:
                 #Does this frame have a hitbox?
                 if frame['hitbox_1_status'] or frame['hitbox_2_status'] \
@@ -700,7 +697,7 @@ class FrameData:
             return -1
         iasaframes = []
         allframes = []
-        for action_frame, frame in self.framedata[character][action].items():
+        for action_frame, frame in self._action_frames(character, action).items():
             if frame:
                 #Does this frame have a hitbox?
                 allframes.append(action_frame)
@@ -720,7 +717,7 @@ class FrameData:
         """
         # Grab only the subset that have a hitbox
         hitboxes = []
-        for action_frame, frame in self.framedata[character][action].items():
+        for action_frame, frame in self._action_frames(character, action).items():
             if frame:
                 #Does this frame have a hitbox?
                 if frame['hitbox_1_status'] or frame['hitbox_2_status'] \
@@ -738,12 +735,7 @@ class FrameData:
             character (enums.Character): The character we're interested in
             action (enums.Action): The action we're interested in
         """
-        frames = []
-        for action_frame, _ in self.framedata[character][action].items():
-            frames.append(action_frame)
-        if not frames:
-            return -1
-        return max(frames)
+        return max(self._action_frames(character, action), default=-1)
 
     def _cleanupcsv(self):
         """ Helper function to remove all the non-attacking, non-rolling, non-B move actions """

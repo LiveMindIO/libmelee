@@ -624,7 +624,8 @@ Taking damage while down (185/193) remains distinct.
 The historical bounce rows have no activity or movement discriminator.
 Peach and Zelda have keys 1–26. The others end at 25, including Samus
 191 despite a live public 26. Neither wait has CSV rows. Do not shift
-the recordings or invent the missing tail.
+the recordings or invent the missing tail. `roll_end_position()` falls
+back to the current X without changing `last_roll_frame()` or `frame_count()`.
 
 [down-bound]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_DownBound.c#L123-L200
 [down-wait]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_DownBound.c#L263-L327

@@ -1998,6 +1998,31 @@ class HitboxPhaseTests(unittest.TestCase):
         self.assertEqual([r["frame"] for r in raw.rows], ["2"])
         self.assertEqual(result.segments[0].locomotion_y, float(raw.rows[0]["locomotion_y"]))
 
+    def test_roll_prediction_does_not_extend_a_short_bounce_or_create_wait_rows(self):
+        data = melee.FrameData()
+        fighter = melee.Character.SAMUS
+        bounce = melee.Action.TECH_MISS_DOWN
+        wait = melee.Action.LYING_GROUND_DOWN
+        player = melee.PlayerState(character=fighter, action=bounce, action_frame=26)
+        player.position.x = np.float32(-12.5)
+        frames = data.framedata[fighter]
+        self.assertEqual(set(frames[bounce]), set(range(1, 26)))
+        self.assertNotIn(wait, frames)
+        for action, last in ((bounce, 25), (wait, -1)):
+            player.action = action
+            for _ in range(2):
+                self.assertEqual(data.roll_end_position(player, melee.Stage.FINAL_DESTINATION), -12.5)
+                self.assertEqual(data.last_roll_frame(fighter, action), last)
+                self.assertEqual(data.frame_count(fighter, action), last)
+                self.assertFalse(data.is_attack(fighter, action))
+                self.assertEqual(data.first_hitbox_frame(fighter, action), -1)
+                self.assertEqual(data.last_hitbox_frame(fighter, action), -1)
+                self.assertEqual(data.iasa(fighter, action), -1)
+        self.assertNotIn(26, frames[bounce])
+        self.assertNotIn(wait, frames)
+        player.action, player.action_frame, player.facing = melee.Action.ROLL_FORWARD, 1, True
+        self.assertAlmostEqual(float(data.roll_end_position(player, melee.Stage.FINAL_DESTINATION)), 25.30623, places=4)
+
     def test_predictions_do_not_fill_missing_samples(self):
         from melee._frame_origins import CSV_FRAME_OFFSETS
 
