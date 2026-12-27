@@ -340,6 +340,13 @@ uv pip install --python .venv/bin/python .
   `CSV_FRAME_OFFSETS` also projects six tether grabs and three aerials without catalog
   poses. Keep projectile markers distinct from enabled fighter slots and
   script clears distinct from article-driven disables.
+  Use `csv_public_frame` for recorded rows, not addition. [Thunder](docs/hitbox-phases.md#recorder-collisions)
+  kept raw zero at key 1, lost raw 1 and wraps without reactivation.
+  A missing row is not an observed clear. [Fox and Falco 356](docs/hitbox-phases.md#up-special-launches)
+  have the same static pose keys but different movement coverage and travel limits.
+  [Skull Bash and Green Missile](docs/hitbox-phases.md#carried-launches)
+  carry release time into flight at public 5. Static release poses are
+  not flight recordings or proof of same-action collision.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

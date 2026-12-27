@@ -34,7 +34,9 @@ _SPOTS: tuple[Spot, Spot] = ("sweet", "sour")
 
 # See docs/sweetspot-roster-audit/normal-frame-origins.md. Retained keys
 # outside the reviewed set are not a verified mapping to live counters.
-def _expected_public_shift(character_id: int, action_id: int) -> int:
+def _expected_shared_shift(character_id: int, action_id: int) -> int:
+    if (character_id, action_id) == (1, 356):
+        return 1
     if (character_id, action_id) in ((3, 384), (17, 264)):
         return 1
     if action_id == 45:
@@ -48,6 +50,33 @@ def _expected_public_shift(character_id: int, action_id: int) -> int:
     if character_id in (2, 25):
         return int(action_id == 350)
     return int(character_id in (18, 26) and 349 <= action_id <= 366 and action_id not in (349, 358))
+
+
+def _expected_public_shift(character_id: int, action_id: int) -> int:
+    if (character_id, action_id) == (22, 356):
+        return 1
+    if (character_id == 17 and action_id in (347, 348, 353, 354)) or (character_id == 23 and action_id in (347, 352)):
+        return 1
+    return _expected_shared_shift(character_id, action_id)
+
+
+def _expected_csv_key(fighter: int, motion: int, key: int) -> int:
+    if key == 1 and (
+        (motion == 45 and fighter in (1, 2, 7, 13, 15, 18, 22))
+        or (motion == 48 and fighter in (1, 2, 4, 7, 22))
+        or (motion == 212 and fighter in (1, 2, 7, 12, 13, 15, 18, 22))
+        or (motion == 214 and fighter in (1, 2, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 25, 26))
+        or (fighter == 18 and 350 <= motion <= 366 and motion != 358)
+        or (fighter, motion) in ((2, 46), (13, 357), (2, 350), (25, 350), (1, 356))
+    ):
+        return 1
+    if fighter in (12, 23) and motion in (361, 365):
+        return 1 if key == 1 else key + 1
+    if (fighter, motion) in ((12, 350), (23, 350), (17, 351), (6, 360), (20, 360), (13, 357)):
+        return key + 1
+    if fighter in (6, 13, 20) and motion in (212, 214):
+        return key + 1
+    return key + _expected_shared_shift(fighter, motion)
 
 
 # Independently reviewed engine IDs and inclusive phase windows, not damage ranks.
@@ -623,7 +652,8 @@ class HitboxPhaseTests(unittest.TestCase):
                     summary, = result.resolved_actions
                     self.assertEqual((summary.first_hitbox_frame, summary.last_hitbox_frame), bounds)
                     shift = int(branch != 0)
-                    self.assertEqual(result.segments[0].start_frame, 1 + shift)
+                    first = 2 if branch and character == melee.Character.ROY else 1
+                    self.assertEqual(result.segments[0].start_frame, first)
                     self.assertEqual(
                         [row["frame"] for row in query.get_raw_framedata_csv(
                             character.value, action_id, frame_start=bounds[0] - shift - 1,
@@ -1563,7 +1593,13 @@ class HitboxPhaseTests(unittest.TestCase):
         result = query.get_framedata(fighter, action)
         summary, = result.resolved_actions
         self.assertEqual((summary.first_hitbox_frame, summary.last_hitbox_frame), (first, last))
-        self.assertEqual(result.segments[0].start_frame, 1 + shift)
+        promoted = (
+            (action == 45 and fighter in (1, 2, 7, 13, 15, 18, 22)) or (action == 46 and fighter == 2)
+            or (action == 212 and fighter in (1, 2, 7, 12, 15, 18, 22))
+            or (action == 214 and fighter not in (0, 3, 4, 8, 17, 21, 23))
+            or action == 350
+        )
+        self.assertEqual(result.segments[0].start_frame, 1 if promoted else 1 + shift)
         active = set(range(first, last + 1))
         self.assertEqual(
             {pose.frame for g in result.phase_hitboxes for phase in g.phases for pose in phase.frames}, active
@@ -1665,7 +1701,7 @@ class HitboxPhaseTests(unittest.TestCase):
             with self.subTest(fighter=fighter, action=action):
                 result = query.get_framedata(fighter, action)
                 self.assertFalse(result.phase_hitboxes)
-                self.assertEqual(result.segments[0].start_frame, 2)
+                self.assertEqual(result.segments[0].start_frame, 1 if action == 214 or fighter == 13 else 2)
                 self.assertEqual([s.start_frame for s in result.segments if s.projectile], [8])
                 self.assertEqual(result.resolved_actions[0].first_hitbox_frame, 8)
                 active = {
@@ -1703,7 +1739,8 @@ class HitboxPhaseTests(unittest.TestCase):
                     {p.frame for group in result.phase_hitboxes for phase in group.phases for p in phase.frames},
                     expected,
                 )
-                self.assertEqual(result.segments[0].start_frame, 2)
+                self.assertEqual((result.segments[0].start_frame, result.segments[0].end_frame), (1, 1))
+                self.assertEqual(result.segments[1].start_frame, 3)
                 recorded = {
                     f for s in result.segments if any(h.active for h in s.hitboxes)
                     for f in range(s.start_frame, s.end_frame + 1)
@@ -1722,7 +1759,7 @@ class HitboxPhaseTests(unittest.TestCase):
             with self.subTest(fighter=fighter):
                 result = query.get_framedata(fighter, action)
                 self.assertFalse(result.phase_hitboxes)
-                self.assertEqual(result.segments[0].start_frame, 2)
+                self.assertEqual(result.segments[0].start_frame, 1 if fighter == 13 else 2)
                 self.assertEqual([s.start_frame for s in result.segments if s.projectile], markers)
                 recorded = {
                     f: any(h.active for h in s.hitboxes)
@@ -1735,7 +1772,103 @@ class HitboxPhaseTests(unittest.TestCase):
                 self.assertEqual([row["frame"] for row in raw.rows], [str(first - 1)])
                 self.assertEqual(raw.rows[0]["hitbox_1_status"], "True")
 
-    def test_predictions_do_not_fill_missing_first_sample(self):
+    def test_launch_pose_time_is_distinct_from_recorded_travel(self):
+        data = melee.FrameData()
+        for fighter, last in ((1, 30), (22, 22)):
+            with self.subTest(fighter=fighter):
+                result = query.get_framedata(fighter, 356)
+                character, action = melee.Character(fighter), melee.Action(356)
+                self.check_source_phases(result.phase_hitboxes, _action_hitboxes(character, action), 1)
+                phase, = result.phase_hitboxes[0].phases
+                self.assertEqual([p.frame for p in phase.frames], list(range(2, 31)))
+                summary, = result.resolved_actions
+                self.assertEqual((summary.first_hitbox_frame, summary.last_hitbox_frame), (1, last))
+                self.assertEqual(data.hitbox_count(character, action), 1)
+                observed = set(range(1, last + 1))
+                if fighter == 1:
+                    observed.remove(2)
+                self.assertEqual(set(data.framedata[character][action]), observed)
+                raw = query.get_raw_framedata_csv(fighter, 356, frame_start=2, frame_end=2)
+                self.assertEqual([r["frame"] for r in raw.rows], ["2"])
+                second = result.segments[1]
+                self.assertEqual(second.start_frame, 3 if fighter == 1 else 2)
+                self.assertEqual(second.hitboxes[0].x, float(raw.rows[0]["hitbox_1_x"]))
+
+    def test_kirby_rapid_jab_prediction_skips_the_unrecorded_active_pose(self):
+        data = melee.FrameData()
+        actor = melee.PlayerState(
+            character=melee.Character.KIRBY, action=melee.Action(48), on_ground=True, facing=True, action_frame=1,
+        )
+        target = melee.PlayerState(character=melee.Character.FOX, on_ground=True)
+        phase = get_hitbox_phases(4, 48)[0].phases[0]
+        self.assertEqual(phase.start_frame, 2)
+        target.position.x = np.float32(phase.frames[0].x)
+        target.position.y = np.float32(phase.frames[0].y - data.characterdata[target.character]["size"])
+        stage = melee.Stage.FINAL_DESTINATION
+        self.assertEqual(data.in_range(actor, target, stage), 3)
+        self.assertEqual(data.in_range(actor, target, stage, phase_id=phase.phase_id), 3)
+        self.assertNotIn(2, data.framedata[actor.character][actor.action])
+
+    def test_launch_scripts_and_flight_rows_keep_separate_action_ownership(self):
+        data = melee.FrameData()
+        for fighter, releases, flight, last in (
+            (12, (), 350, 40), (23, (347, 352), 350, 40), (17, (347, 348, 353, 354), 351, 44),
+        ):
+            with self.subTest(fighter=fighter):
+                character = melee.Character(fighter)
+                for release in releases:
+                    action = melee.Action(release)
+                    result = query.get_framedata(fighter, release)
+                    self.check_source_phases(result.phase_hitboxes, _action_hitboxes(character, action), 1)
+                    self.assertEqual(
+                        [(p.start_frame, p.end_frame) for g in result.phase_hitboxes for p in g.phases], [(5, last)]
+                    )
+                    self.assertEqual(result.resolved_actions[0].first_hitbox_frame, -1)
+                    self.assertEqual(set(data.framedata[character][action]), {1, 2, 3})
+                result = query.get_framedata(fighter, flight)
+                self.assertFalse(result.phase_hitboxes)
+                summary, = result.resolved_actions
+                self.assertEqual((summary.first_hitbox_frame, summary.last_hitbox_frame), (5, last))
+                self.assertEqual(sorted(data.framedata[character][melee.Action(flight)]), list(range(5, last + 1)))
+                raw = query.get_raw_framedata_csv(fighter, flight, attack_state="attacking", frame_end=4)
+                self.assertEqual([r["frame"] for r in raw.rows], ["4"])
+
+    def test_thunder_preserves_first_sample_and_missing_second_without_an_extra_hit(self):
+        data = melee.FrameData()
+        for character in (melee.Character.PIKACHU, melee.Character.PICHU):
+            for motion in (361, 365):
+                with self.subTest(character=character, motion=motion):
+                    action = melee.Action(motion)
+                    result = query.get_framedata(character.value, motion)
+                    summary, = result.resolved_actions
+                    self.assertEqual((summary.first_hitbox_frame, summary.last_hitbox_frame), (1, 9))
+                    self.assertEqual(summary.total_frames, 10)
+                    self.assertEqual(
+                        [(r.hitbox_index, r.start_frame, r.end_frame) for r in summary.hitbox_active_ranges],
+                        [(1, 1, 1), (1, 3, 9)],
+                    )
+                    self.assertEqual(data.hitbox_count(character, action), 1)
+                    samples = {
+                        n: segment for segment in result.segments
+                        for n in range(segment.start_frame, segment.end_frame + 1)
+                    }
+                    self.assertEqual(list(samples), [1, *range(3, 11)])
+                    self.assertEqual(set(data.framedata[character][action]), set(samples))
+                    self.assertEqual([n for n, s in samples.items() if s.hitboxes[0].active], [1, *range(3, 10)])
+                    if motion == 365:
+                        for n, s in samples.items():
+                            self.assertAlmostEqual(s.locomotion_y, 0.644 - (n - 1) * 0.016, places=5)
+                    self.assertEqual(result.phase_hitboxes, _action_hitboxes(character, action))
+                    self.assertEqual(
+                        [p.frame for g in result.phase_hitboxes for phase in g.phases for p in phase.frames],
+                        list(range(1, 10)),
+                    )
+                    raw = query.get_raw_framedata_csv(character.value, motion, attack_state="attacking")
+                    self.assertEqual([row["frame"] for row in raw.rows], list(map(str, range(1, 9))))
+                    clear = query.get_raw_framedata_csv(character.value, motion, frame_start=9, attack_state="cooldown")
+                    self.assertEqual([row["frame"] for row in clear.rows], ["9"])
+
+    def test_predictions_do_not_fill_missing_samples(self):
         from melee._frame_origins import CSV_FRAME_OFFSETS
 
         data = melee.FrameData()
@@ -1748,7 +1881,7 @@ class HitboxPhaseTests(unittest.TestCase):
                 attacker.character, attacker.action = character, action
                 frames = data.framedata[character][action]
                 before = set(frames)
-                self.assertNotIn(1, before)
+                self.assertFalse({1, 2} <= before)
                 for _ in range(2):
                     data.range_forward(character, action, 0)
                     data.range_backward(character, action, 0)
@@ -1808,10 +1941,7 @@ class HitboxPhaseTests(unittest.TestCase):
             for row in csv.DictReader(source):
                 character_id, action_id, source_frame = (int(row.pop(key)) for key in ("character", "action", "frame"))
                 character, action = melee.Character(character_id), melee.Action(action_id)
-                tether = (character_id, action_id) in ((6, 360), (20, 360), (13, 357)) or (
-                    character_id in (6, 13, 20) and action_id in (212, 214)
-                )
-                frame = source_frame + (1 if tether else _expected_public_shift(character_id, action_id))
+                frame = _expected_csv_key(character_id, action_id, source_frame)
                 values = {
                     key: value == "True" if value in ("True", "False") else float(value) for key, value in row.items()
                 }
@@ -1857,7 +1987,7 @@ class HitboxPhaseTests(unittest.TestCase):
                     for segment in result.segments for f in range(segment.start_frame, segment.end_frame + 1)
                 }
                 self.assertEqual({f for f, active in observed.items() if active}, expected)
-                self.assertEqual(min(observed), 1 + _expected_public_shift(fighter, action))
+                self.assertEqual(min(observed), _expected_csv_key(fighter, action, 1))
                 groups = result.phase_hitboxes
                 self.assertEqual({p.frame for g in groups for phase in g.phases for p in phase.frames}, expected)
                 if fighter in (2, 25) and action == 350:
@@ -1873,7 +2003,10 @@ class HitboxPhaseTests(unittest.TestCase):
                 for frame in range(min(expected) - 1, check_through + 1):
                     player = stream.step(fighter, action, frame - int(zero_start))
                     self.assertEqual(player.action_frame, frame)
-                    self.assertEqual(observed[frame], frame in expected)
+                    if frame == 2 and min(observed) == 1 and _expected_csv_key(fighter, action, 2) == 3:
+                        self.assertNotIn(frame, observed)
+                    else:
+                        self.assertEqual(observed[frame], frame in expected)
                 self.check_boundary_predictions(data, melee.Character(fighter), melee.Action(action), groups)
                 if (fighter, action) == (2, 46):
                     self.assertNotIn(13, data.framedata[melee.Character(fighter)][melee.Action(action)])
@@ -1914,7 +2047,10 @@ class HitboxPhaseTests(unittest.TestCase):
                     for frame in range(segment.start_frame, segment.end_frame + 1)
                 }
                 self.assertEqual({frame for frame, active in recorded.items() if active}, expected)
-                self.assertEqual(min(recorded), 2 if first_raw == 0 and row["extractor_offset"] == "0" else 1)
+                first = _expected_csv_key(fighter, action, 1)
+                self.assertEqual(min(recorded), first)
+                missing_second = first == 1 and first_raw == 0 and row["extractor_offset"] == "0"
+                self.assertEqual(2 not in recorded, missing_second)
                 self.assertEqual(
                     {
                         (pose.frame, group.hitbox_id)
@@ -1927,7 +2063,10 @@ class HitboxPhaseTests(unittest.TestCase):
                 samples = data.framedata[character][move]
                 self.assertEqual(recorded.keys(), samples.keys())
                 for start, end in windows:
-                    self.assertFalse(recorded[start - 1])
+                    if start == 3 and missing_second:
+                        self.assertFalse(recorded[1])
+                    else:
+                        self.assertFalse(recorded[start - 1])
                     if (fighter, action) in ((2, 46), (6, 65), (24, 56)) and end == max(expected):
                         self.assertNotIn(end + 1, recorded)
                     else:

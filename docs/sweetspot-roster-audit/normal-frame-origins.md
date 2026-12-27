@@ -24,7 +24,7 @@ counter on these paths. Without it, the first counter is **0**.
 Use `public = raw + 1 - first_raw` here, not as a general rule for
 carried, frozen, wrapped or fractional counters.
 
-| First raw | Generator adjustment | Pairs | Console adds | Parsed CSV and phase keys add |
+| First raw | Generator adjustment | Pairs | Console adds | Active CSV and phase keys add |
 | ---: | ---: | ---: | ---: | ---: |
 | 1 | 0 | 507 | 0 | 0 |
 | 0 | 0 | 68 | 1 | 1 |
@@ -36,7 +36,10 @@ Peach jab 2 and both grabs for Peach and Zelda are already adjusted in
 the packaged sources. Samus forward air is the last row. Its historical
 adjustment accounts for the first **relative** wait, not a zero start.
 Preserve raw filters, source label signatures, damage and pose samples.
-No missing first row can be reconstructed from the script.
+The [recorder](branch-frame-origins.md#limits-of-the-first-row-and-iasa)
+kept the initial zero at key 1 in 30 of the 68 projections (eight jabs,
+seven standing grabs, fifteen running grabs). Those lack public 2.
+The other 38 still lack public 1 provisionally. Do not fill either gap.
 
 ## Entry evidence
 
@@ -138,7 +141,8 @@ tests were unforced: 699 for startup, one for 350. The reducer omits
 Ganondorf's 350 shares the [ground detection path](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCaptain/ftCa_SpecialS.c#L133-L210)
 and DAT index 304. It creates at 3, waits until 5 and clears at 8;
 base damage is 17. No live Ganondorf run is implied. Both use `+1`
-for Console and packaged keys. Do not shift 349/351 or infer a packaged
+for Console and active keys. Both retain inactive CSV key 1 at public 1;
+public 2 is absent. Do not shift 349/351 or infer a packaged
 352. The shared numbers are not global: Peach 350 is a forward smash.
 
 ### Aerial clocks and the Samus pose discrepancy

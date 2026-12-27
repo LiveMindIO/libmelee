@@ -23,7 +23,9 @@ Console already adds one to 384 and 385. Synthetic `Console.step()` packets
 check that conversion and the unshifted 383 counter. Actual Slippi sampling
 time remains unverified. Counting startup as frame 1 puts the first loop's
 pulses at 19–20 and 30–31. Use the fresh local counter after every restart.
-CSV keys 1–26 map to public 2–27; frame 1 has no recording. Public 5, 8,
+CSV keys 1–26 map to public 2–27. The first mapping is provisional:
+[the recorder](branch-frame-origins.md#limits-of-the-first-row-and-iasa)
+could have retained raw 0 instead of raw 1. Public 5, 8,
 16 and 19 are inactive. `attack_state` still reports `ATTACKING` across
 8–16. The trace establishes neither an interrupt window nor full end timing.
 

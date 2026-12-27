@@ -288,12 +288,14 @@ class GrabWitnessTests(unittest.TestCase):
                 active = {n: ids for first, last, ids in windows[kind, motion] for n in range(first, last + 1)}
                 self.assertEqual(span["frames"], [[n, *active.get(n, [])] for n in range(count)])
                 recorded = self.recorded_slots(kind, motion)
+                missing = 1 if (kind, motion) == (6, 212) else 2
+                self.assertEqual({1, 2} - recorded.keys(), {missing})
                 differences = {
-                    n: (ids, recorded.get(n + 1)) for n, *ids in span["frames"] if n and ids != recorded.get(n + 1)
+                    n: (ids, recorded.get(n + 1))
+                    for n, *ids in span["frames"] if n + 1 != missing and ids != recorded.get(n + 1)
                 }
                 extra = 36 if motion == 212 else 27
                 self.assertEqual(differences, {extra: ([], [0])} if kind == 13 else {})
-                self.assertNotIn(1, recorded)
                 with self.assertRaises(HitboxPhaseError):
                     get_hitbox_phases(kind, motion)
 

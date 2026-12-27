@@ -60,7 +60,8 @@ compare first jab (lines 114–129, immediate advance) to normal second
 and third jabs (185–209, 259–274, no extra advance). The [timer path](timing-conflicts.md#native-timer-branch-check)
 and NTSC-U 1.02 DAT commands agree with each **source** window below;
 the extractor applies no offset. `actiondata.csv` already shifts the raw
-post-frame counter. Only parsed keys and public pose keys need `+1`.
+post-frame counter. Add one to recorded active keys and public pose keys.
+Treat the [first inactive row](#limits-of-the-first-row-and-iasa) separately.
 
 | Internal fighter:action | Source | Public | Independent clock evidence |
 | --- | --- | --- | --- |
@@ -115,7 +116,8 @@ projection. Their normal jabs are separate.
 
 ### Grounded tether recordings
 
-For both Links and Samus, project the **CSV only** by `+1`. All six
+For both Links and Samus, project the **CSV only**. Keep key 1 for
+all three running grabs and Samus's standing grab; otherwise add one. All six
 recordings mark article creation at raw 7. At the historical keys, all
 56 active rows (77 enabled slots) match the corresponding DAT script's
 enabled count and radius multiset. Shifting by either adjacent tick fails
@@ -190,8 +192,11 @@ The three zero-damage search volumes belong to a separate action.
   on the shared callback and his own script and captures. A live Ganondorf
   collision remains unverified.
 
-Add one to each 350 post-frame counter and to the parsed CSV and phase
-keys. CSV samples span public 2–25. Neither script nor CSV specifies IASA;
+Add one to each 350 post-frame counter and phase key. CSV samples span
+public **1, 3–25**. The initial X displacement matches startup 349 key 25
+within 0.000001 for both fighters (2.7373753 and 2.555006 respectively),
+not the short subsequent movement. The initial row records the transfer
+tick, not raw 1. Neither script nor CSV specifies IASA;
 25 is the last-sample fallback. Preserve 349 and 351, including the
 different CSV and catalog search bounds. Aerial activation 352 has neither
 CSV rows nor catalog phases. Leave its counter alone.
@@ -237,19 +242,48 @@ key 1 as described below. Neither script nor CSV has an IASA flag;
 
 ## Limits of the first row and IASA
 
-All 118 shifted CSV actions first report a parsed sample at **2**.
-This includes the [five rapid loops](../hitbox-phases.md#rapid-jab-loops)
-and all nine CSV-only tethers.
-Do not synthesize frame 1. The [old recorder][recorder] promoted zero but
+The [old recorder][recorder] promoted zero but
 tested the new row's flag rather than the remembered origin on later frames.
-Raw 0 and 1 could collide at key 1. For Marth 352 the historical horizontal
+Raw 0 and 1 collided at key 1; the recorder kept the **first** row.
+The previous blanket +1 projection at `3e73812` misplaced that row.
+For **58 of those 118** pairs, retain key 1 and shift only subsequent
+rows. Public 2 is absent. The following evidence uses current fighter IDs:
+
+- **45 recorder-backed pairs.** [Initial capture][recorder], [Sheik][sheik-code]
+  and [Samus][samus-code] added zero-based flags and samples together
+  in first-observation order. These cover grabs 212/214 for 1, 2, 7, 12,
+  13, 15, 18, 22; jab 45 for the same set except 12; Falcon 46; rapid
+  loops 48 for 1, 2, 7, 22; Samus 357 and all 16 Marth dance continuations.
+- **Ten more running grabs.** For 5, 6, 10, 11, 16, 20, 24, 25 and 26 the
+  first X drop is twice friction and the next is one friction step
+  (tolerance 0.000002). This pattern also holds on six earlier grabs.
+  Marth's replay at 2808–2810 has deltas 1.71750, 1.65750, 1.59750;
+  the CSV keeps the first and third. Nana copies Popo. Yoshi's captured
+  0, 0.9608, 0.9837 matches the recorded 0, 0.98374 with raw 1 omitted.
+- **Three transitions.** Both [grounded activations](#grounded-side-b-activation)
+  retain startup movement. Kirby's [rapid loop](../hitbox-phases.md#rapid-jab-loops)
+  enters inactive at raw 0 with both slots enabled at raw 1; the CSV
+  retains the inactive row.
+
+The other **60** retain the previous first parsed key 2 provisionally.
+No raw-1 ownership is established. In particular, identical inactive
+samples for Hand Slap and Luigi's taunt cannot disambiguate the collision.
+Some later flags predate their rows; the [later recorder][later-code]
+also depends on fields absent from its checked-in game state. Do not
+infer the capture process from a `True` flag or a matching clone.
+
+For Marth 352 the historical horizontal
 deltas start `0, 0.365349, 0.912338`; the packaged rows start
 `0, 0.912338, 1.183769`. No key shift can recover the missing displacement.
 The translated IASA flag is also not proof of interruptibility: Marth jab 2
 reports 22, not the [script-derived 27](timing-conflicts.md). Commits
 `82bbee5` and `a560b97` edited historical interrupt flags. Neither duration
 nor exact movement, hit confirmation or cancel timing follows from the
-active-pose comparison.
+active-pose comparison. See also [Thunder and Fox's launch](../hitbox-phases.md#recorder-collisions).
+
+[sheik-code]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/5ac03ac1384d45bcde2b8ca977585be28a2defdc/melee/framedata.py#L430-L559
+[samus-code]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/9353d7cb62d830728891f7f8e293c7669cc09a83/melee/framedata.py#L501-L630
+[later-code]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/c981b48022796b058cb1ca495f057aa20f33c7f6/melee/framedata.py#L702-L751
 
 ## Link
 

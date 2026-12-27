@@ -73,6 +73,9 @@ Samus and Yoshi. Observation ended after tick 303.
 (standing, raw 0–46) and 260–305 (running, raw 0–45). These are sampled
 windows. The older capture lacks grab scans, DAT IDs and mode telemetry.
 Neither fighter transitioned to pull during the windows.
+For these four recordings, [recorder evidence](branch-frame-origins.md#limits-of-the-first-row-and-iasa)
+places the first sample at public 1 except for Link standing, provisionally
+at 2. Compare enabled slots only where a sample exists.
 
 | Fighter:motion | Enabled slots at the later pass, raw counters | Extra `FrameData` activity, raw → public |
 | --- | --- | --- |

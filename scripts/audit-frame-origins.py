@@ -13,8 +13,8 @@ from collections import defaultdict
 from importlib.resources import files
 from pathlib import Path
 
-from melee import Console
-from melee._frame_origins import CSV_FRAME_OFFSETS, PACKAGED_FRAME_OFFSETS, POST_FRAME_ZERO_STARTS
+from melee import Action, Character, Console
+from melee._frame_origins import CSV_FRAME_OFFSETS, PACKAGED_FRAME_OFFSETS, POST_FRAME_ZERO_STARTS, csv_public_frame
 from melee.slippstream import EventType
 from melee.slpfilestreamer import SLPFileStreamer
 
@@ -88,7 +88,7 @@ def main():
     args = parser.parse_args()
     resource = files("melee")
     origins = {}
-    with resource.joinpath("actiondata.csv").open(newline="") as source:
+    with resource.joinpath("actiondata.csv").open("r", encoding="utf-8") as source:
         for row in csv.DictReader(source):
             key = f"{row['character']}:{row['action']}"
             origin = row["zeroindex"]
@@ -98,7 +98,7 @@ def main():
     csv_frames = defaultdict(set)
     csv_active = defaultdict(set)
     csv_iasa = defaultdict(set)
-    with resource.joinpath("framedata.csv").open(newline="") as source:
+    with resource.joinpath("framedata.csv").open("r", encoding="utf-8") as source:
         for row in csv.DictReader(source):
             key = f"{row['character']}:{row['action']}"
             frame = int(row["frame"])
@@ -145,6 +145,11 @@ def main():
             catalog_contexts[f"{origins.get(key, 'missing')},active_keys_{agreement}"].append(key)
         shift = offsets.get(key, 0)
         csv_shift = csv_offsets.get(key, 0)
+        fighter, motion = map(int, key.split(":"))
+        parsed = {f: csv_public_frame(Character(fighter), Action(motion), f) for f in frames}
+        exceptions = {str(f): public for f, public in parsed.items() if public != f + csv_shift}
+        if len(set(parsed.values())) != len(frames):
+            raise ValueError(f"{key}: public projection lost a recorded key")
         table[key] = {
             "console_zeroindex": origins[key] == "True" if key in origins else None,
             "csv_key_bounds": [min(frames), max(frames)],
@@ -154,8 +159,9 @@ def main():
             "extraction_failure": catalog["unavailable"].get(key),
             "packaged_shift": shift,
             **({"csv_only_shift": csv_shift} if csv_shift != shift else {}),
-            "parsed_csv_active": sorted(f + csv_shift for f in csv_active[key]),
-            "parsed_first_positive_key": min((f + csv_shift for f in frames if f + csv_shift > 0), default=None),
+            **({"csv_key_overrides": exceptions} if exceptions else {}),
+            "parsed_csv_active": sorted(parsed[f] for f in csv_active[key]),
+            "parsed_first_positive_key": min((f for f in parsed.values() if f > 0), default=None),
             "public_catalog_active": sorted(f + shift for f in phase_frames),
             "disc": disc.get(key),
         }

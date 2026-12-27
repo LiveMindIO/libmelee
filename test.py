@@ -17,15 +17,24 @@ import numpy as np
 from typing_extensions import get_overloads
 
 import melee
+from frame_witness import CounterStream
+from test_climber_clocks import ClimberClockTests as ClimberClockTests
 from test_collision_witnesses import CollisionWitnessTests as CollisionWitnessTests
+from test_dk_clocks import DonkeyKongClockTests as DonkeyKongClockTests
+from test_falcon_clocks import FalconClockTests as FalconClockTests
 from test_framedata_resolution import FramedataResolutionTests as FramedataResolutionTests
 from test_game_watch_clocks import GameWatchClockTests as GameWatchClockTests
 from test_grab_witnesses import GrabWitnessTests as GrabWitnessTests
 from test_hand_slap_witnesses import HandSlapWitnessTests as HandSlapWitnessTests
 from test_hitbox_phases import HitboxPhaseTests as HitboxPhaseTests
 from test_hitbox_phases import PhaseLabelCsvTests as PhaseLabelCsvTests
+from test_luigi_clocks import LuigiClockTests as LuigiClockTests
+from test_pikachu_witnesses import PikachuWitnessTests as PikachuWitnessTests
 from test_plumber_clocks import PlumberClockTests as PlumberClockTests
+from test_recorder_origins import RecorderOriginTests as RecorderOriginTests
+from test_space_animal_clocks import SpaceAnimalClockTests as SpaceAnimalClockTests
 from test_sword_special_clocks import SwordSpecialClockTests as SwordSpecialClockTests
+from test_zelda_clocks import ZeldaClockTests as ZeldaClockTests
 from melee.bot import (
     MIN_SHIELD,
     NANA_INPUT_DELAY_FRAMES,
@@ -1141,6 +1150,28 @@ class PostFrameParsingTests(unittest.TestCase):
                         console._Console__fixframeindexing(state)
                         observed.append(player.action_frame)
                     self.assertEqual(tuple(observed), expected)
+
+    def test_fox_and_falco_launch_clocks_continue_off_the_ground(self) -> None:
+        stream = CounterStream()
+        for character, duration in ((melee.Character.FOX, 30), (melee.Character.FALCO, 22)):
+            for ground_frames in (0, 6, duration):
+                with self.subTest(character=character, ground_frames=ground_frames):
+                    for raw in range(duration):
+                        air = raw >= ground_frames
+                        player = stream.step(character.value, 356 if air else 355, raw, air=air)
+                        self.assertEqual(player.action_frame, raw + 1)
+
+    def test_skull_bash_and_green_missile_keep_release_time_in_flight(self) -> None:
+        stream = CounterStream()
+        for fighter, releases, flight, last in (
+            (12, (347, 352), 350, 39), (23, (347, 352), 350, 39), (17, (347, 348, 353, 354), 351, 43),
+        ):
+            for release in releases:
+                with self.subTest(fighter=fighter, release=release):
+                    for raw in range(last + 1):
+                        action = release if raw < 4 else flight
+                        player = stream.step(fighter, action, raw, air=raw >= 4 or release >= 352)
+                        self.assertEqual(player.action_frame, raw + 1)
 
     def test_packaged_action_frame_origins_start_at_one(self) -> None:
         console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
