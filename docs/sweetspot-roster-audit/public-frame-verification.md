@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `bd0210489647fb984ec096d1807e1b43a57e67be`. The checks below verify
+at `37b0807780073bb59c4035b2bcf909cb344c8dd4`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -14,32 +14,35 @@ specific paths, not roster-wide live timing.
   SHA-256 `ad1c7a27d10da8c0ad0b4fd3d558ba104dabca634e5353077d84a8fb998a6940`.
   This covers 790 catalog actions and the same nine explicit pose failures.
 - Compared all 3,916 public phases, 17,330 pose samples and 620 source-key
-  label signatures with the packaged JSON and CSV. **118** pairs change
+  label signatures with the packaged JSON and CSV. **120** pairs change
   coordinates: [24 jabs and 44 grabs](normal-frame-origins.md),
   [16 follow-ups each for Marth and Roy](branch-frame-origins.md),
   [two grounded side-B activations](branch-frame-origins.md#grounded-side-b-activation),
   [five rapid jabs](../hitbox-phases.md#rapid-jab-loops),
   [Hand Slap and Luigi's taunt](branch-frame-origins.md#hand-slap-and-luigis-taunt),
   [six release tails](../hitbox-phases.md#carried-launches),
-  [two launches](space-animal-clocks.md) and [Zelda's air neutral](zelda-clocks.md).
-  These cover 515 phases and 1,641 poses. All four dance openers stay at 6–8.
+  [two launches](space-animal-clocks.md), [Zelda's air neutral](zelda-clocks.md),
+  [Final Cutter](special-witnesses.md) and [Peach Bomber](peach-clocks.md).
+  These cover 523 phases and 1,664 poses. All four dance openers stay at 6–8.
   Tests derive expected shifts independently of `actiondata.csv` and the runtime map.
 - Checked all 64,717 historical CSV rows across 1,592 pairs. Parsed rows use
   the last observation at a duplicate key (49 repeats, six changed values).
-  **128** pairs use a CSV projection (4,874 rows, 4,810 changed keys).
-  Of these, 111 also project the catalog. The 17 CSV-only corrections
-  cover nine tethers, four Thunder recordings, three flights and Zelda 354.
-  The six release tails and Falco 356 change only the catalog.
+  **131** pairs use a CSV projection (4,987 rows, 4,920 changed keys).
+  Of these, 112 also project the catalog. The 19 CSV-only corrections
+  cover nine tethers, four Thunder recordings, three flights, Zelda 354,
+  [DK 375](special-witnesses.md) and [Ness 365](ness-clocks.md).
+  The six release tails, Falco 356 and Peach 360 change only the catalog.
 - [Recorder collisions](branch-frame-origins.md#limits-of-the-first-row-and-iasa)
-  preserved raw 0 at key 1 in **64** recordings. Do not invent public 2.
+  preserved raw 0 at key 1 in **67** recordings. Do not invent public 2.
   Another 59 provisionally start at 2, three flights start at 5, and
   two Zelda recordings subtract one to start at 1. Kirby `4:48` has
   inactive raw 0, **missing** movement at public 2 despite live and
   catalog activity, and a first positive prediction at 3.
-- **722/790** pairs have a positive offline phase prediction from a
-  public counter of at least 1 to the next key. This includes two
-  synthetic frozen-travel probes and partial DK coverage, not 722
-  verified live paths. The first 671 cover 581 normals and grabs, 36
+- **747/790** pairs have a positive offline phase prediction from a
+  public counter of at least 1 to the next key. **742** remain after
+  excluding five synthetic frozen-counter checks (Pikachu travel, Kirby
+  Stone and Yoshi Egg Roll). This includes partial DK coverage and is
+  not a count of live paths. The first 671 cover 581 normals and grabs, 36
   dance actions, two activations, grounded Spin Attack, five rapid jabs,
   Hand Slap, Luigi's taunt and [44 specials](#special-actions-retaining-their-keys).
   For normals, compare individual slot activity as well as the union of
@@ -61,6 +64,14 @@ specific paths, not roster-wide live timing.
 | [Pikachu and Pichu](pikachu-witnesses.md) | 8 | Four Thunder recordings and Pikachu 353/354/356/357. Travel 354/357 freezes at 14; the synthetic 13→14 query has no recorded travel predecessor. |
 | [Luigi](luigi-clocks.md) | 4 | 355–358, 200 next-pose checks. Keep the misfire recording separate from other trajectories. |
 | [Zelda](zelda-clocks.md) | 4 | 341/342/349/352, 52 next-pose checks. Neither teleport window verifies a future hit. |
+| [Kirby](special-witnesses.md) | 2 | 390 descent at 25–34. The opening poses at public 2 have no recorded movement. Stone 397 stays at 1; the 1→2 lookup is synthetic. |
+| [Bowser](bowser-clocks.md) | 5 | 347/353/359/360/362, 151 selected poses. Landing 363 has no in-motion predecessor. |
+| [Link and Young Link](link-clocks.md) | 3 | Link 357 and Young Link 356/357, 380 selected poses. Grounded Link is in the original 671. |
+| [Ness](ness-clocks.md) | 1 | 365 keys 3–36, both target states. The static pose ignores launch rotation. |
+| [Samus](samus-clocks.md) | 2 | 353/354, 188 selected poses. Ground launch goes airborne at raw 4, before rising. |
+| [Sing](sing-clocks.md) | 2 | 365/366, 98 and 70 predictions against grounded targets. Not the right-facing scripts. |
+| [Peach](peach-clocks.md) | 4 | 360/361/363/369, 111 selected poses. Bomber has a recorded detector at 1 but its first static pose is at 2. |
+| [Yoshi](yoshi-clocks.md) | 6 | 346/351/366/368, 24 selected poses. Egg Roll 357/362 keeps public 1; both 1→2 lookups are synthetic. |
 
 ### Checks against earlier wheels
 
@@ -95,9 +106,16 @@ show activity at public 6–7 and 17–18 **within each loop**. Luigi's public
 From `3e73812` to `0c95243`, 73 context records change and four Console
 supplements are added. From `0c95243` to `bd02104`, only DK `3:214` and
 Zelda `19:342,354` change. Both replay sections stay identical throughout.
-Against `3e73812`, the current projection tests fail on nine catalog and
+At `bd02104`, projection tests against `3e73812` failed on nine catalog and
 69 CSV pairs. Against `0c95243`, they fail on one catalog and three CSV
-pairs. Both reports match byte-for-byte across source and installed wheel.
+pairs.
+
+From `bd02104` to `12afcec` both reports add 18 Console supplements and
+change only `3:375`, `4:390` and `8:365` in the context table. The Peach
+correction adds one supplement and changes only `9:360`. The `bd02104`
+wheel fails the three CSV checks and the Cutter and Peach catalog checks.
+Replay sections did not change. Both reports match byte-for-byte across
+source and installed wheel.
 
 ### Special actions retaining their keys
 
@@ -255,10 +273,10 @@ offset again; see [the paired control](collision-witnesses.md#loop-landing-and-t
 
 ### Remaining inventory
 
-The **68** catalog pairs outside the 722 positive checks include 499
-phases, 2,167 poses and 2,680 CSV rows. Of these, 28 have different source
-activity sets (13 `True`, 13 `False`, two missing). Equality on the
-other 40 (seven `True`, 31 `False`, two missing) is not identity-clock
+The **43** catalog pairs outside the 747 positive checks include 195
+phases, 919 poses and 1,440 CSV rows. Of these, 21 have different source
+activity sets (10 `True`, 11 `False`). Equality on the
+other 22 (seven `True`, 15 `False`) is not identity-clock
 evidence. Ten lack active CSV slots: both Climbers' 343, four Luigi and
 two Pichu release tails, and Zelda 353/354. Do not translate a script
 tail into the separate flight action to make a prediction pass.
@@ -272,22 +290,16 @@ by internal fighter ID, not enum aliases or a list of offsets to apply.
 | Fighter | Different source keys | Same source keys |
 | ---: | --- | --- |
 | 1 | — | 360, 365 |
-| 4 | 74, 397 | 353, 354, 371, 372, 390 |
-| 5 | — | 347, 353, 359, 360, 362, 363 |
-| 6 | — | 357 |
+| 4 | 74 | 353, 354, 371, 372 |
+| 5 | — | 363 |
 | 7 | 349, 352 | — |
-| 8 | 365 | — |
-| 9 | 360 | 361, 363, 369 |
 | 10 | 343 | — |
 | 11 | 343 | 344, 345, 346 |
 | 12 | 74 | 72 |
-| 13 | — | 353, 354 |
-| 14 | 357, 362, 368 | 346, 351, 366 |
-| 15 | 350, 358, 366, 368 | 363, 364, 365, 367, 371 |
+| 15 | 350, 358, 368 | 363, 364, 367, 371 |
 | 16 | 343, 347, 348 | 48, 342, 351, 352 |
 | 17 | 347, 348, 353, 354 | — |
 | 19 | 353, 354 | — |
-| 20 | — | 356, 357 |
 | 22 | — | 360, 365 |
 | 23 | 347, 352 | — |
 | 24 | 343 | 351 |
@@ -306,10 +318,22 @@ can reflect missing samples, conditional ownership or runtime behavior
 rather than a uniform offset. The 21 CSV pairs missing Console metadata
 **include** the 13 catalog pairs. Of the 134 historical `True` catalog
 entries, 115 are projected and 19 retain their keys. Among the latter,
-three have generator adjustments. Two projections lack metadata and one
-(`19:342`) has `False`. The 42 source disagreements become 43 after
-projection: Fox `1:356` lacks movement at public 2. Do not apply another
-offset based on this partition.
+three have generator adjustments. Three catalog projections lack metadata
+and two (`19:342`, `9:360`) have `False`. The 42 source disagreements become 44
+after projection: Fox `1:356` and Kirby `4:390` lack movement at public
+2 despite a catalog pose. Do not apply another offset based on this partition.
+
+The 21 missing historical flags break down as follows. This table concerns
+**Console only**. It does not turn identical inactive rows into evidence
+for a recorder gap.
+
+| Fresh raw | Fighter:motions | Evidence |
+| --- | --- | --- |
+| 0 | `2:350`, `25:350` | [Ground activation](branch-frame-origins.md#grounded-side-b-activation) |
+| 0 | `1:194`, `3:370,375`, `4:388,390,397` | [Common getup entry and native whiffs](../hitbox-phases.md#charge-loops-and-cutter) |
+| 1 | `3:369,372–374,377,378` | [Charge startup](special-witnesses.md), [releases](dk-clocks.md) |
+| 1 | `4:389,396`, `15:365,366` | [Kirby startups](special-witnesses.md), [Sing](sing-clocks.md) |
+| 1 | `20:187`, `21:50`, `25:50` | [Getup and dash attacks](normal-frame-origins.md) |
 
 The generator adds one for `9:45,212,214`, `12:354,357`, `19:212,214,342`
 and subtracts one for `13:66`, `16:48,342`. Of 1,592 pairs, only Yoshi
@@ -322,11 +346,12 @@ These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
 entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
-outside `actiondata.csv`. The 223 Console supplements include those 14,
+outside `actiondata.csv`. The 242 Console supplements include those 14,
 54 pulls, four grab overrides, 24 additional waits, 27 pummels,
 two grounded side-B activations, 93 additional aerial landings,
-three carried flights, Fox 355
-and DK 227, which shares DK 224's clock but is absent from the fixture.
+three carried flights, Fox 355, DK 227, seven DownStand entries, four
+Giant Punch loop/cancel entries, six Kirby Cutter/Stone motions, Ness
+361 and Peach 360. DK 227 shares DK 224's clock but is absent from the fixture.
 Twelve public zeros remain: eight action-91 wraps
 across DK and Marth, and four fractional throw entries (`18:219,221`,
 `3:239,241`). Both fixtures contain negative counters outside the catalog.
@@ -368,6 +393,8 @@ python -m unittest test_hitbox_phases test_collision_witnesses test_grab_witness
 python -m unittest test_hand_slap_witnesses test_game_watch_clocks test_plumber_clocks test_sword_special_clocks
 python -m unittest test_recorder_origins test_pikachu_witnesses test_space_animal_clocks test_zelda_clocks
 python -m unittest test_climber_clocks test_luigi_clocks test_dk_clocks test_falcon_clocks
+python -m unittest test_special_witnesses test_bowser_clocks test_ness_clocks test_link_clocks test_samus_clocks test_sing_clocks
+python -m unittest test_peach_clocks test_yoshi_clocks
 python -m unittest test.PostFrameParsingTests.test_grab_clocks_keep_pull_time_and_restart_wait_and_pummel \
   test.SLPFile.test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction
 ```
@@ -391,8 +418,9 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/grab_passes.jsonl`: `3baee71f108f4c9dbb5218580c9da8f2f8659b02c3f7e12269e8c516237b2962`
 - `test_artifacts/hand_slap_passes.jsonl`: `52f0e73b10226836dec81d2c3493d92c9158b0d4dee04024ffad8056877e1725`
 - `test_artifacts/pikachu_passes.jsonl`: `09ca05fddc649dea83429bcaa99f7dea81b6af5f015f790348ac7a004b7615c4`
-- `origins.json`: `f180bd305caca967ec23d2907ca89ec7e51d586b71f1906bbd5fcf5c8458eb38`
-- `origins.json` without `--disc-report`: `116906ff458fec89906189b760941bb1d7962b903efe12c18fd9966179ab22da`
+- `test_artifacts/special_passes.jsonl`: `4782805ef26bb39d2da9e237af41e727206b3d3282eb31e51b825efbe609adb6`
+- `origins.json`: `a642a2e2848e87a19c437bebbfa4f4249eb53539f69ba6648a21f41879243c1b`
+- `origins.json` without `--disc-report`: `7da941b4362b77dd6b8827605029f137617846fb927478511f7112dc031698b0`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.

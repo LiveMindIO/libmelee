@@ -11,6 +11,15 @@ regeneration, roster-wide projection checks and remaining replay gaps.
 See [Pikachu](pikachu-witnesses.md) for frozen travel, Thunder loops and
 carried flight, [Fox and Falco](space-animal-clocks.md) for launch clocks,
 and [Zelda](zelda-clocks.md) for extra recording ticks and carried reappearance.
+See [Spin Attack](link-clocks.md), [Screw Attack](samus-clocks.md) and
+[Sing](sing-clocks.md) for repeated or resized slots, ground/air switches
+and the distinction between recorded movement and active phases.
+The [five whiff traces](special-witnesses.md) cover Kirby, DK, Samus and
+Link. [Bowser](bowser-clocks.md) separates fresh starts, seeks and landing.
+[Ness](ness-clocks.md) compares PK Thunder 2 movement with the launch clock.
+[Yoshi](yoshi-clocks.md) separates Egg Lay and Yoshi Bomb from frozen Egg Roll.
+[Peach](peach-clocks.md) distinguishes Bomber's recorded opener from
+its first static pose and Parasol's early projectile marker from fighter slots.
 The [live collision witnesses](collision-witnesses.md) separate Link's
 replacement at 14 from Zelda's create-and-clear within one tick.
 The [counter runs](collision-witnesses.md#loop-landing-and-tether-runs)

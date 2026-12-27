@@ -25,7 +25,19 @@ PROBES = (
     "test_space_animal_clocks.SpaceAnimalClockTests.test_selected_pulses_and_packaged_launch_predictions",
     "test_pikachu_witnesses.PikachuWitnessTests.test_prediction_uses_recorded_keys_only",
     "test_zelda_clocks.ZeldaClockTests.test_predictions_from_native_counters",
+    "test_link_clocks.LinkClockTests.test_selected_next_keys_against_fixed_target",
+    "test_samus_clocks.SamusClockTests.test_overlapping_target_distinguishes_adjacent_phases",
+    "test_sing_clocks.SingClockTests.test_ground_only_next_key_predictions",
+    "test_bowser_clocks.BowserClockTests.test_selected_next_keys",
+    "test_special_witnesses.SpecialWitnessTests.test_cutter_descent_predictions",
+    "test_ness_clocks.NessClockTests.test_selected_next_keys_with_recorded_movement",
+    "test_peach_clocks.PeachClockTests.test_selected_next_keys",
+    "test_yoshi_clocks.YoshiClockTests.test_selected_next_keys",
+    "test_yoshi_clocks.YoshiClockTests.test_frozen_roll_lookup_is_synthetic",
+    "test_special_witnesses.SpecialWitnessTests.test_stone_second_key_is_a_package_lookup_not_a_live_advance",
 )
+
+FROZEN = frozenset(("4:397", "12:354", "12:357", "14:357", "14:362"))
 
 
 def positive_pairs() -> set[str]:
@@ -81,7 +93,10 @@ def main() -> None:
         keys = {pose[0] for group in catalog[key] for phase in group["phases"] for pose in phase["frames"]}
         (same if active[key] == keys else different).append(motion)
 
-    print(f"Positive pairs: {len(covered)}/{len(catalog)} (includes frozen travel and partial DK)")
+    if FROZEN - covered:
+        raise SystemExit("Missing frozen-counter control")
+    print(f"Positive pairs: {len(covered)}/{len(catalog)} (includes {len(FROZEN)} frozen clocks and partial DK)")
+    print(f"Excluding frozen clocks: {len(covered - FROZEN)}")
     print(
         f"Remaining {len(missing)}: {len(phases)} phases, {poses} poses, "
         f"{recordings} rows, {empty} without active CSV slots"
