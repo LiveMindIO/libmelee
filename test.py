@@ -12113,15 +12113,10 @@ class TechniqueMontageTests(unittest.TestCase):
 
     def test_sword_dance_supports_every_directional_route(self):
         second_steps = (
-            (StickReferenceAxis.UP, melee.Action(350), 15),
-            (StickReferenceAxis.LEFT, melee.Action(351), 15),
-            (StickReferenceAxis.RIGHT, melee.Action(351), 15),
-            (StickReferenceAxis.DOWN, melee.Action(351), 15),
-        )
-        third_steps = (
-            (StickReferenceAxis.UP, melee.Action(352), 16),
-            (StickReferenceAxis.RIGHT, melee.Action(353), 14),
-            (StickReferenceAxis.DOWN, melee.Action(354), 17),
+            (StickReferenceAxis.UP, melee.Action(350)),
+            (StickReferenceAxis.LEFT, melee.Action(351)),
+            (StickReferenceAxis.RIGHT, melee.Action(351)),
+            (StickReferenceAxis.DOWN, melee.Action(351)),
         )
         fourth_steps = (
             (StickReferenceAxis.UP, melee.Action(355)),
@@ -12129,9 +12124,12 @@ class TechniqueMontageTests(unittest.TestCase):
             (StickReferenceAxis.DOWN, melee.Action(357)),
         )
         for character in (melee.Character.MARTH, melee.Character.ROY):
-            first_start_offset = 0 if character is melee.Character.MARTH else 1
-            later_start_offset = 0 if character is melee.Character.MARTH else 1
-            for second_direction, second_action, second_start in second_steps:
+            third_steps = (
+                (StickReferenceAxis.UP, melee.Action(352), 17),
+                (StickReferenceAxis.RIGHT, melee.Action(353), 15),
+                (StickReferenceAxis.DOWN, melee.Action(354), 18 if character is melee.Character.MARTH else 22),
+            )
+            for second_direction, second_action in second_steps:
                 for third_direction, third_action, third_start in third_steps:
                     for fourth_direction, fourth_action in fourth_steps:
                         with self.subTest(
@@ -12152,7 +12150,7 @@ class TechniqueMontageTests(unittest.TestCase):
                                     montage,
                                     melee.Action(349),
                                     character=character,
-                                    action_frame=6 + first_start_offset,
+                                    action_frame=7,
                                 ),
                                 montage,
                             )
@@ -12175,7 +12173,7 @@ class TechniqueMontageTests(unittest.TestCase):
                                     montage,
                                     second_action,
                                     character=character,
-                                    action_frame=second_start + later_start_offset,
+                                    action_frame=16,
                                 ),
                                 montage,
                             )
@@ -12193,15 +12191,12 @@ class TechniqueMontageTests(unittest.TestCase):
                             )
                             self.assertEqual(self.controls.take_calls(), [("release_all",)])
 
-                            third_offset = later_start_offset
-                            if character is melee.Character.ROY and third_direction is StickReferenceAxis.DOWN:
-                                third_offset = 5
                             self.assertIs(
                                 self.tick(
                                     montage,
                                     third_action,
                                     character=character,
-                                    action_frame=third_start + third_offset,
+                                    action_frame=third_start,
                                 ),
                                 montage,
                             )
@@ -12232,7 +12227,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(349),
                 character=melee.Character.MARTH,
-                action_frame=6,
+                action_frame=7,
             ),
             montage,
         )
@@ -12252,7 +12247,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(359),
                 character=melee.Character.MARTH,
-                action_frame=15,
+                action_frame=16,
                 on_ground=False,
             ),
             montage,
@@ -12272,7 +12267,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(354),
                 character=melee.Character.MARTH,
-                action_frame=17,
+                action_frame=18,
             ),
             montage,
         )
@@ -12295,7 +12290,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(349),
                 character=melee.Character.MARTH,
-                action_frame=5,
+                action_frame=6,
             ),
             montage,
         )
@@ -12306,7 +12301,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(349),
                 character=melee.Character.MARTH,
-                action_frame=6,
+                action_frame=7,
             ),
             montage,
         )
@@ -12329,7 +12324,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(350),
                 character=melee.Character.MARTH,
-                action_frame=15,
+                action_frame=16,
             ),
             montage,
         )
@@ -12352,57 +12347,78 @@ class TechniqueMontageTests(unittest.TestCase):
         )
         self.assertFalse(closed.add_segment(StickReferenceAxis.UP))
 
-    def test_sword_dance_pre_tick_listener_observes_exact_window_boundary(self):
-        for character, last_request_frame in (
-            (melee.Character.MARTH, 24),
-            (melee.Character.ROY, 25),
-        ):
-            with self.subTest(character=character, boundary="last"):
-                self.setUp()
-                montage = SwordDanceMontage(StickReferenceAxis.RIGHT)
-                self.start_sword_dance(montage, character=character)
-                observed_windows = []
-                self.add_sword_dance_segment_on_pre_tick(
+    def sword_dance_at_step(self, character, motion, air):
+        montage = SwordDanceMontage(StickReferenceAxis.RIGHT)
+        self.start_sword_dance(montage, character=character, on_ground=not air)
+        route = {
+            350: StickReferenceAxis.UP,
+            351: StickReferenceAxis.RIGHT,
+            352: StickReferenceAxis.UP,
+            353: StickReferenceAxis.RIGHT,
+            354: StickReferenceAxis.DOWN,
+        }
+        steps = [351] if motion >= 352 else []
+        if motion != 349:
+            steps.append(motion)
+        current = 349
+        for target in steps:
+            self.assertTrue(montage.add_segment(route[target]))
+            for action, frame in ((current, 20), (target, 1)):
+                result = self.tick(
                     montage,
-                    StickReferenceAxis.UP,
-                    observed_windows,
+                    melee.Action(action + (9 if air else 0)),
+                    character=character,
+                    action_frame=frame,
+                    on_ground=not air,
                 )
-                self.assertIs(
-                    self.tick(
-                        montage,
-                        melee.Action(349),
-                        character=character,
-                        action_frame=last_request_frame,
-                    ),
-                    montage,
-                )
-                self.assertEqual(observed_windows, [True])
-                self.assertEqual(
-                    self.controls.take_calls(),
-                    self.sword_dance_input_calls(StickReferenceAxis.UP),
-                )
+                self.assertIs(result, montage)
+            self.assertEqual(
+                self.controls.take_calls(), [*self.sword_dance_input_calls(route[target]), ("release_all",)]
+            )
+            current = target
+        return montage
 
-            with self.subTest(character=character, boundary="closed"):
-                self.setUp()
-                montage = SwordDanceMontage(StickReferenceAxis.RIGHT)
-                self.start_sword_dance(montage, character=character)
-                observed_windows = []
-                self.add_sword_dance_segment_on_pre_tick(
-                    montage,
-                    StickReferenceAxis.UP,
-                    observed_windows,
-                )
-                self.assertIs(
-                    self.tick(
-                        montage,
-                        melee.Action(349),
-                        character=character,
-                        action_frame=last_request_frame + 1,
-                    ),
-                    True,
-                )
-                self.assertEqual(observed_windows, [False])
-                self.assertEqual(self.controls.take_calls(), [("release_all",)])
+    def test_sword_dance_request_boundaries(self):
+        side = StickReferenceAxis.RIGHT
+        neutral = [("release_all",)]
+        for character in (melee.Character.MARTH, melee.Character.ROY):
+            down = 18 if character is melee.Character.MARTH else 22
+            windows = ((7, 25), (16, 31), (16, 32), (17, 37), (15, 36), (down, 34))
+            for motion, (first, last) in enumerate(windows, 349):
+                for air in (False, True):
+                    action = melee.Action(motion + (9 if air else 0))
+                    with self.subTest(character=character, action=action, boundary="queued"):
+                        self.setUp()
+                        montage = self.sword_dance_at_step(character, motion, air)
+                        self.assertTrue(montage.add_segment(side))
+                        for frame in (first - 1, first):
+                            result = self.tick(
+                                montage,
+                                action,
+                                character=character,
+                                action_frame=frame,
+                                on_ground=not air,
+                            )
+                            self.assertIs(result, montage)
+                            expected = neutral if frame < first else self.sword_dance_input_calls(side)
+                            self.assertEqual(self.controls.take_calls(), expected)
+                    for frame in (last, last + 1):
+                        with self.subTest(character=character, action=action, boundary="reactive", frame=frame):
+                            self.setUp()
+                            montage = self.sword_dance_at_step(character, motion, air)
+                            observed = []
+                            self.add_sword_dance_segment_on_pre_tick(montage, side, observed)
+                            result = self.tick(
+                                montage,
+                                action,
+                                character=character,
+                                action_frame=frame,
+                                on_ground=not air,
+                            )
+                            self.assertEqual(observed, [frame == last])
+                            self.assertIs(result, montage if frame == last else True)
+                            expected = self.sword_dance_input_calls(side) if frame == last else neutral
+                            self.assertEqual(self.controls.take_calls(), expected)
 
     def test_sword_dance_delays_followup_during_hitlag(self):
         montage = SwordDanceMontage(StickReferenceAxis.RIGHT)
@@ -12413,7 +12429,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(349),
                 character=melee.Character.MARTH,
-                action_frame=6,
+                action_frame=7,
                 hitlag_left=2,
             ),
             montage,
@@ -12424,7 +12440,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(349),
                 character=melee.Character.MARTH,
-                action_frame=6,
+                action_frame=7,
             ),
             montage,
         )
@@ -12434,6 +12450,22 @@ class TechniqueMontageTests(unittest.TestCase):
         )
 
     def test_sword_dance_aborts_missed_or_wrong_transitions(self):
+        interrupted = SwordDanceMontage(StickReferenceAxis.RIGHT)
+        self.assertTrue(interrupted.add_segment(StickReferenceAxis.UP))
+        self.start_sword_dance(interrupted)
+        self.assertEqual(
+            self.tick(
+                interrupted,
+                melee.Action.DAMAGE_HIGH_1,
+                character=melee.Character.MARTH,
+                hitstun_frames_left=8,
+            ),
+            Abort("player was interrupted"),
+        )
+        self.assertEqual(self.controls.take_calls(), [("release_all",)])
+        self.assertFalse(interrupted.add_segment(StickReferenceAxis.RIGHT))
+
+        self.setUp()
         missed = SwordDanceMontage(StickReferenceAxis.RIGHT)
         self.assertTrue(missed.add_segment(StickReferenceAxis.UP))
         self.start_sword_dance(missed)
@@ -12442,7 +12474,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 missed,
                 melee.Action(349),
                 character=melee.Character.MARTH,
-                action_frame=25,
+                action_frame=26,
             ),
             Abort("queued Sword Dance segment missed its input window"),
         )
@@ -12456,7 +12488,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 wrong,
                 melee.Action(349),
                 character=melee.Character.MARTH,
-                action_frame=6,
+                action_frame=7,
             ),
             wrong,
         )
