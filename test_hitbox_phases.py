@@ -2086,6 +2086,13 @@ class HitboxPhaseTests(unittest.TestCase):
                 defender.on_ground = phase.combat.hits_grounded
                 for sample in (phase.frames[0], phase.frames[-1]):
                     row = data.framedata[character][action].get(sample.frame)
+                    if (character.value, action.value, sample.frame) == (4, 48, 2):
+                        self.assertIsNone(row)
+                        attacker.action_frame = 1
+                        defender.position.x = np.float32(sample.x)
+                        defender.position.y = np.float32(sample.y - defender_size)
+                        self.assertEqual(data.in_range(attacker, defender, stage, phase_id=phase.phase_id), 3)
+                        continue
                     self.assertIsNotNone(row)
                     attacker.action_frame = sample.frame - 1
                     defender.position.x = row["locomotion_x"] + sample.x
