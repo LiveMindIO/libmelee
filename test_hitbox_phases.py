@@ -1545,10 +1545,15 @@ class HitboxPhaseTests(unittest.TestCase):
         promoted = (
             (action == 45 and fighter in (1, 2, 7, 13, 15, 18, 22)) or (action == 46 and fighter == 2)
             or (action == 212 and fighter in (1, 2, 7, 12, 15, 18, 22))
-            or (action == 214 and fighter not in (0, 4, 8, 17, 21, 23))
-            or action == 350
+            or action in (214, 350)
         )
         self.assertEqual(result.segments[0].start_frame, 1 if promoted else 1 + shift)
+        if action == 214:
+            opening = {
+                key for segment in result.segments
+                for key in range(segment.start_frame, min(segment.end_frame, 3) + 1)
+            }
+            self.assertEqual(opening, {1, 3} if shift else {1, 2, 3})
         active = set(range(first, last + 1))
         self.assertEqual(
             {pose.frame for g in result.phase_hitboxes for phase in g.phases for pose in phase.frames}, active

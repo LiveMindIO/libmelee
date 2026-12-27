@@ -329,6 +329,8 @@ uv pip install --python .venv/bin/python .
   kept raw zero at key 1, lost raw 1 and wraps without reactivation.
   [Roy 352–357](docs/sweetspot-roster-audit/branch-frame-origins.md#grounded-movement-at-entry)
   also lack public 2. Only compare grounded displacement away from edges.
+  [Running grabs](docs/sweetspot-roster-audit/branch-frame-origins.md#running-grabs-with-animation-driven-movement)
+  retain public 1 for all 27 IDs. Only Peach and Zelda also retain 2.
   A missing row is not an observed clear. [Fox and Falco 356](docs/hitbox-phases.md#up-special-launches)
   have the same static pose keys but different movement coverage and travel limits.
   [Skull Bash and Green Missile](docs/hitbox-phases.md#carried-launches)
