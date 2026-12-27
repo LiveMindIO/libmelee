@@ -147,6 +147,19 @@ The capture includes both final clears before exit, outside the loop
 collision counts above. A [separate Slippi recording](public-frame-verification.md#separate-slippi-recordings)
 matches the late counters across the whole input window.
 
+The [prediction controls](../../test_relative_witnesses.py) use a stationary
+target at the first stored X of each selected phase, not observed damage.
+
+- Mewtwo: for all 26 pulse starts × two slots, `in_range` returns the stored
+  key `k = 5, 12, …, 47` from public `k−1`. The observed start is `k+1`
+  fresh or `k+2` resumed. From its actual predecessor, selecting that phase
+  returns zero even though the movement key exists.
+- Game & Watch: at elapsed ticks 4, 16, 40, 76 and 88 the public counter
+  advances 5 → 6. The next pass creates pulse one, has no slots, creates
+  pulse five, has no slots or continues pulse two, respectively. Selecting
+  the first phase returns 6 in all five cases. Selecting the fifth returns
+  zero: it starts at key 42 and movement ends at 11.
+
 The [600 earlier passes](collision-witnesses.md#loop-landing-and-tether-runs)
 cover four absolute-wait controls. None of these whiffs establishes
 pose accuracy, article behavior, intersection or accepted damage.
