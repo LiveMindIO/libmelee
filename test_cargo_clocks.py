@@ -30,7 +30,7 @@ class CargoClockTests(unittest.TestCase):
                 for span in spans:
                     start, _, motion, air, *_, raw, archived = span
                     self.assertEqual(start, frame)
-                    shift = fighter == 3 and motion in (357, 359)
+                    shift = (fighter == 3 and motion in (357, 359)) or (fighter == 1 and motion in (267, 268, 270))
                     with self.subTest(port=port, fighter=fighter, motion=motion, start=start):
                         actual = [stream.step(fighter, motion, value, air=bool(air)).action_frame for value in raw]
                         self.assertEqual(actual, [value + shift for value in archived])
@@ -38,7 +38,28 @@ class CargoClockTests(unittest.TestCase):
                         changed[motion] += len(raw)
                     frame += len(raw)
                 self.assertEqual(frame, 827)
-        self.assertEqual(changed, {357: 196, 359: 128})
+        self.assertEqual(changed, {357: 196, 359: 128, 267: 52, 268: 114, 270: 22})
+
+    def test_walk_and_turn_restart_but_wait_depends_on_order(self) -> None:
+        stream = CounterStream()
+        for port, _, victim in recordings():
+            entries = []
+            for span in victim:
+                start, _, motion = span[:3]
+                if motion < 266:
+                    continue
+                animation, rates, _, raw, archived = span[9:]
+                self.assertEqual(animation, motion + 1)
+                self.assertEqual(raw, archived)
+                if motion == 266:
+                    first = int(port == 1 and start in (405, 668))
+                    self.assertEqual(raw, [(first + i) % 50 for i in range(len(raw))])
+                    continue
+                entries.append((start, motion))
+                self.assertEqual(rates, [1] * len(raw))
+                expected = [i % 35 + 1 if motion == 268 else i + 1 for i in range(len(raw))]
+                self.assertEqual([stream.step(1, motion, t).action_frame for t in raw], expected)
+            self.assertEqual(entries, [(592, 267), (605, 268), (657, 270), (707, 267), (720, 268)])
 
     def test_separate_lag_and_native_coverage(self) -> None:
         frozen = Counter()

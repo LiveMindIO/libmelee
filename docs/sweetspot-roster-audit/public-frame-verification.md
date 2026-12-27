@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `9c1f8cdc2a05be502c1d95c18016700331c1f486`. The checks below verify
+at `984b49294b12ee2abbcce3f3529d6447450cb86a`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -179,6 +179,8 @@ releases and 22 stuns. Neither bundled replay changes. The corrected
 counters; they do not shift Reflector timing or change Multishine.
 
 From `459d8b8` to `9c1f8cd`, both reports add only [DK 357 and 359](#cargo-recordings).
+From `9c1f8cd` to `984b492` they add only [victim 267, 268 and 270](#shouldered-recordings)
+for 27 internal IDs. Neither change shifts a packaged key.
 
 ### Special actions retaining their keys
 
@@ -460,7 +462,7 @@ These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
 entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
-outside `actiondata.csv`. The 345 Console additions include those 14,
+outside `actiondata.csv`. The 426 Console additions include those 14,
 54 pulls, four grab overrides, 24 additional waits, 27 pummels,
 two grounded side-B activations, 93 additional aerial landings,
 three carried flights, Fox 355, DK 227, seven DownStand entries, four
@@ -470,9 +472,10 @@ Giant Punch loop/cancel entries, six Kirby Cutter/Stone motions, Ness
 [27 jump and fall clocks](#jump-recordings),
 [six run, ledge and tumble clocks](#movement-recordings),
 [five missed-tech bounces](#knockdown-recordings),
-[two special landings](#wavedash-recordings) and
-[36 additional shield clocks](#shield-recordings) and
-[two frozen cargo clocks](#cargo-recordings). Of the 345, 27 have
+[two special landings](#wavedash-recordings),
+[36 additional shield clocks](#shield-recordings),
+[two frozen cargo clocks](#cargo-recordings) and
+[81 shouldered clocks](#shouldered-recordings). Of the 426, 27 have
 CSV rows. Separately, Console removes one historical increment on
 Falco 184, a wait with no CSV rows.
 DK 227 shares DK 224's clock but is absent from the fixture.
@@ -761,7 +764,7 @@ keeps both players on frames 380–826. Frames 785–826 have replay evidence on
 All 424 aligned samples have an animation tree, time zero and rate zero.
 Squat and landing count down separately from 3 and 15. Jump can land
 directly without passing through fall. [Console](../hitbox-phases.md#cargo-clocks)
-now reports 1 throughout all four motions. Only fall and landing change
+now reports 1 throughout all four motions. Only DK's fall and landing change on the carrier
 from the recorded `459d8b8` parse. Neither 360 nor a cargo release occurred.
 Fox did not mash. The 266 clock differs on 226 frames between port orders;
 do not apply DK's correction to the victim. No 269 was observed.
@@ -770,6 +773,30 @@ do not apply DK's correction to the victim. No 269 was observed.
 python -B scripts/extract-grounded-entries.py --cargo "$TRACE_ROOT/cargo" | cmp - test_artifacts/cargo_clocks.jsonl
 python -m unittest test_cargo_clocks
 ```
+
+### Shouldered recordings
+
+The [same two games](#cargo-recordings) cover Fox as victim. All ten
+entries below start at raw 0, rate 1. All 188 samples have native and
+finalized packet evidence. [Tests](../../test_cargo_clocks.py) compare
+current Console values with the unchanged `459d8b8` fixture.
+
+| DK | Fox | Starts per game | Both games |
+| --- | --- | --- | ---: |
+| 353 | 267 | 592, 707 | 52 |
+| 354 | 268 | 605, 720 | 114 |
+| 355 | 270 | 657 | 22 |
+
+Motion 268 wraps at 755 in both games, raw 34→0 and public 35→1.
+At 405 and 668, Fox first reports 266 at raw 1 with DK on port 1,
+but 0 with DK on port 2. At 612 and 770 both report 0. Repeated
+wait requests preserve the running clock. No one mashed.
+
+The [shared dispatch](../hitbox-phases.md#shouldered-clocks) and DK-supplied
+animations justify the other 26 contexts per motion. Those controls are
+synthetic, not additional recordings. The walk selector adds 0–2 to
+266; neither its fastest path nor the turn requests 269. Leave 266,
+269 and releases unchanged. No CSV row or pose was added.
 
 ### Shield recordings
 
@@ -1134,7 +1161,7 @@ python -m unittest test_peach_clocks test_yoshi_clocks
 python -m unittest test_charge_witnesses test_relative_witnesses
 python -m unittest test_rollout_witnesses test_launch_witnesses test_respawn_witnesses test_jump_witnesses
 python -m unittest test_dance_witnesses test_knockdown_clocks test_wavedash_clocks
-python -m unittest test_guard_clocks test_reflector_inputs test_wavedash_inputs
+python -m unittest test_cargo_clocks test_guard_clocks test_reflector_inputs test_wavedash_inputs
 python -m unittest test_loop_witnesses test_inhale_clocks test_sheik_clocks test_puff_clocks test_mewtwo_clocks test_landing_clocks
 python -m unittest test.PostFrameParsingTests.test_grab_clocks_keep_pull_time_and_restart_wait_and_pummel \
   test.SLPFile.test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction
@@ -1178,8 +1205,8 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/dance_thirds.jsonl`: `7a78797d600b73a1ed4c7d2aa50d10497268a3eb51ff26199ff7378a4adaec06`
 - `test_artifacts/dance_windows.jsonl`: `9d378f6b08e5b24dda1061a12118fc36039a01aea9ced498977128aa276ed054`
 - `test_artifacts/grab_entries.jsonl`: `2865fba877397c332988afc2670627ca6bdd5db5ae6e33629a5692ccb1b4bc18`
-- `origins.json`: `3ae377a53c69ae3395c36f9feddaa2c3ca0ec2c6ee9f7433cafed7f6aadfff59`
-- `origins.json` without `--disc-report`: `2096d22e2cda171c4a365e2116fbbba7fedce63e6d59651e04ebc7f5100c3b83`
+- `origins.json`: `ac636fc2ff711f717e7e1e3eebaf98a719c84fbfbebf7fffd6ff67cfbaaf8a51`
+- `origins.json` without `--disc-report`: `da8249999c6deed9985f998618aae8f77ccb46adcdc7ba2d640b1477a2959acc`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.
