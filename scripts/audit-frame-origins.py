@@ -14,7 +14,13 @@ from importlib.resources import files
 from pathlib import Path
 
 from melee import Action, Character, Console
-from melee._frame_origins import CSV_FRAME_OFFSETS, PACKAGED_FRAME_OFFSETS, POST_FRAME_ZERO_STARTS, csv_public_frame
+from melee._frame_origins import (
+    CSV_FRAME_OFFSETS,
+    PACKAGED_FRAME_OFFSETS,
+    POST_FRAME_ONE_STARTS,
+    POST_FRAME_ZERO_STARTS,
+    csv_public_frame,
+)
 from melee.slippstream import EventType
 from melee.slpfilestreamer import SLPFileStreamer
 
@@ -172,6 +178,7 @@ def main():
                 "console_supplements": sorted(
                     f"{c.value}:{a}" for c, actions in POST_FRAME_ZERO_STARTS for a in actions
                 ),
+                "console_removed_increments": sorted(f"{c.value}:{a.value}" for c, a in POST_FRAME_ONE_STARTS),
                 "catalog_contexts_by_console_flag_and_source_key_agreement": {
                     name: {"count": len(keys), "contexts": sorted(keys)} for name, keys in catalog_contexts.items()
                 },

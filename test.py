@@ -33,6 +33,7 @@ from test_hitbox_phases import HitboxPhaseTests as HitboxPhaseTests
 from test_hitbox_phases import PhaseLabelCsvTests as PhaseLabelCsvTests
 from test_inhale_clocks import InhaleClockTests as InhaleClockTests
 from test_jump_witnesses import JumpWitnessTests as JumpWitnessTests
+from test_knockdown_clocks import KnockdownClockTests as KnockdownClockTests
 from test_landing_clocks import LandingClockTests as LandingClockTests
 from test_launch_witnesses import LaunchWitnessTests as LaunchWitnessTests
 from test_link_clocks import LinkClockTests as LinkClockTests

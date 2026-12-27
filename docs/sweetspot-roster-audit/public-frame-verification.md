@@ -160,6 +160,14 @@ one. The other 36,553 include all 3,100 negative sentinels. Public
 zeros fell from 160 to 133; all remaining zeros are fractional
 `WALK_FAST` samples, not fresh entries. See [movement recordings](#movement-recordings).
 
+From `f5dac67` to `51cfbe1`, both reports add five bounce increments
+and remove one wait increment. No context or bundled replay changed.
+Replaying the [twelve launches](#knockdown-recordings) through both
+installed wheels changed 700 animation counters and corrected 2,628 of
+2,640 wait classifications from Hitstun to Downed. The twelve samples
+at timer 1 already classified as Downed. Hitlag and the timer values
+were unchanged.
+
 ### Special actions retaining their keys
 
 | Reviewed contexts | Count | Limit |
@@ -440,15 +448,18 @@ These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
 entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
-outside `actiondata.csv`. The 300 Console supplements include those 14,
+outside `actiondata.csv`. The 305 Console additions include those 14,
 54 pulls, four grab overrides, 24 additional waits, 27 pummels,
 two grounded side-B activations, 93 additional aerial landings,
 three carried flights, Fox 355, DK 227, seven DownStand entries, four
 Giant Punch loop/cancel entries, six Kirby Cutter/Stone motions, Ness
 361, Peach 360, Mewtwo 343/348, [13 Jigglypuff motions](puff-clocks.md),
 [ten respawn and movement clocks](#respawn-recordings),
-[27 jump and fall clocks](#jump-recordings) and
-[six run, ledge and tumble clocks](#movement-recordings).
+[27 jump and fall clocks](#jump-recordings),
+[six run, ledge and tumble clocks](#movement-recordings) and
+[five missed-tech bounces](#knockdown-recordings). Of the 305, 27 have
+CSV rows. Separately, Console removes one historical increment on
+Falco 184, a wait with no CSV rows.
 DK 227 shares DK 224's clock but is absent from the fixture.
 Twelve public zeros remain: eight action-91 wraps
 across DK and Marth, and four fractional throw entries (`18:219,221`,
@@ -678,6 +689,62 @@ python -B scripts/extract-grounded-entries.py --cliff "$TRACE_ROOT/cliff" | cmp 
 python -m unittest test_jump_witnesses
 ```
 
+### Knockdown recordings
+
+Twelve finalized Final Destination games pair Fox with a neutral target
+on either port. Fox walks inward at processed X ±0.5 on frames 28–168,
+brakes on 169, presses up+A on 250 and holds A until the release below.
+The table uses Slippi game frames, **not** animation counters. Each row
+represents two games. In the first two rows the charge ends automatically
+before the button is released.
+
+| Target | Release | Impact | DamageFall 38 | Bounce (motion) | Wait | Stand |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Peach | 324 | 316 | 385 | 398 (183) | 424 | 644 |
+| Zelda | 324 | 316 | 385 | 402 (183) | 428 | 648 |
+| Peach | 289 | 294 | 362 | 365 (191) | 391 | 611 |
+| Zelda | 289 | 294 | 362 | 369 (191) | 395 | 615 |
+| Samus | 314 | 316 | 385 | 397 (191) | 423 | 643 |
+| Falco | 314 | 316 | — | 362 (183) | 388 | 608 |
+
+On impact, Fox's up-smash froze at raw 7 and DamageFlyTop at raw 1.
+The earlier hits froze for 10 samples, the others for 11. Falco entered
+the bounce directly, retaining a counter of 6 for all 26 samples with
+the native stun bit clear. The other paths entered DamageFall at raw 0.
+
+[DownBound, DownWait and DownStand](../hitbox-phases.md#missed-tech-and-getup-wait)
+began at raw **0, 1, 0** respectively. Each begins at public 1. The bounce
+lasted 26 samples, the wait 220 and the automatic getup 30. The wait
+counter at POST_FRAME `0x2B` counted down 220→1 independently of all 34
+animation wraps through zero. A return from DownDamage need not restart
+that timer. No wait granted an ordinary attack or grab.
+
+The [reducer](../../scripts/knockdown_clocks.py) checks the input history
+and 37,692 PRE/POST pairs. On frames 238–510, 6,552 native reads on both
+ports match motion, raw float bits and the hitstun flag (`fp+0x221c & 2`
+against POST_FRAME `0x29 & 2`). That window covers 1,234 wait samples
+and ten wraps; later samples have packet evidence only. As with the
+ledge trials, ten hash-only packets per game preclude rebuilding a
+complete replay digest.
+
+The [numeric fixture](../../test_artifacts/knockdown_clocks.jsonl) covers
+4,194 target samples from impact through getup in 150 spans. Each span
+stores `[first frame, motion, raw, parsed by f5dac67, state counter,
+hitlag, flags, airborne, hurtbox, length]`. During hitlag the animation
+and state counters freeze. Otherwise the animation advances by one;
+the launch and wait timers count down to zero. The [Console tests](../../test_knockdown_clocks.py)
+compare each expanded key. Compared with `f5dac67`, 260 bounce samples
+gain one and 440 Falco wait samples lose one. No packaged row changes:
+Samus 191 reaches public 26 but has no CSV key 26. The old wheel
+inserted a new key on each of 1,141 missing-key roll probes. The
+corrected wheel inserted none. Both returned identical predictions for
+23,788 recorded keys across two facings and four stage positions.
+
+```sh
+python -B scripts/extract-grounded-entries.py --knockdown "$TRACE_ROOT" | cmp - test_artifacts/knockdown_clocks.jsonl
+python -m unittest test_knockdown_clocks
+```
+
 ### Grounded dance recordings
 
 Twelve finalized Final Destination matches (**30,732 POST_FRAME packets**)
@@ -795,7 +862,7 @@ The first command needs the clean extractor and local disc described
 ```sh
 PYTHONPATH="$EXTRACTOR" python -B scripts/audit-dance-windows.py "$ISO"
 python -B scripts/extract-grounded-entries.py --windows "$TRACE_ROOT" | cmp - test_artifacts/dance_windows.jsonl
-python -m unittest test_dance_witnesses
+python -m unittest test_dance_witnesses test_knockdown_clocks
 ```
 
 ### Running grab recordings
@@ -886,7 +953,9 @@ python -m unittest test.PostFrameParsingTests.test_grab_clocks_keep_pull_time_an
 
 `contexts["fighter:action"]` joins source and public active keys, first
 observed sample, historical IASA flag, Console metadata and optional disc
-record. `packaged_shift` translates catalog keys; `csv_only_shift`, when
+record. `console_zeroindex` is the historical flag, not the effective
+Console rule. Apply `console_supplements` and `console_removed_increments`
+only to that flag. `packaged_shift` translates catalog keys; `csv_only_shift`, when
 present, replaces it for the CSV. `csv_key_overrides` maps individual
 source keys directly to public keys instead of adding the CSV shift.
 The audit rejects collisions between distinct source keys. `events`
@@ -911,12 +980,13 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/jump_passes.jsonl`: `ae8116a4d0367f3eeb5a694898d095f52d6c57821d01b9b4d0d88e2a012335c8`
 - `test_artifacts/movement_passes.jsonl`: `52426bd7a53a6dc726f834d90bd55c77ca2ae269603f4a08bd17e8a659d7ae00`
 - `test_artifacts/cliff_timeouts.jsonl`: `f6ecafe68a01ffdad1e7ae8f1077a178e9d24d2f4f246c35068d291603b37869`
+- `test_artifacts/knockdown_clocks.jsonl`: `71cd3cdc3f5cc57e4b253bec87c55ede1416e9180c028b58a12512a662749d58`
 - `test_artifacts/dance_entries.jsonl`: `9224bf8fe11dfbdd41d2dae9bb08066a1944d7f16d180f6027067cb83f7911d0`
 - `test_artifacts/dance_thirds.jsonl`: `7a78797d600b73a1ed4c7d2aa50d10497268a3eb51ff26199ff7378a4adaec06`
 - `test_artifacts/dance_windows.jsonl`: `9d378f6b08e5b24dda1061a12118fc36039a01aea9ced498977128aa276ed054`
 - `test_artifacts/grab_entries.jsonl`: `2865fba877397c332988afc2670627ca6bdd5db5ae6e33629a5692ccb1b4bc18`
-- `origins.json`: `0b30731ceaf539b03f656916c19c36982b2f3a7f20c0338770dea332421be698`
-- `origins.json` without `--disc-report`: `427951c2fe6b75ff904ca8f9d6e545601eef3c99399e828919188ca59abc8fd4`
+- `origins.json`: `04e321fcae0057e172e3dfd650aa821252ecaae5e3e5b9170bbaecaf07d60b15`
+- `origins.json` without `--disc-report`: `14fa686d2ffe17ea2e2bbdcf6e48c124c529a7700704b3aa9ba09d897f9b930b`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.
