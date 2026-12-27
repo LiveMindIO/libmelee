@@ -168,6 +168,11 @@ installed wheels changed 700 animation counters and corrected 2,628 of
 at timer 1 already classified as Downed. Hitlag and the timer values
 were unchanged.
 
+From `51cfbe1` to `d593582`, both reports add only `9:43` and `19:43`.
+Across [three mirrored recordings](#wavedash-recordings) these corrections
+raise 120 of 10,002 player counters by one. Neither the motion-236 clock
+nor the montage's final squat request changes.
+
 ### Special actions retaining their keys
 
 | Reviewed contexts | Count | Limit |
@@ -448,7 +453,7 @@ These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
 entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
-outside `actiondata.csv`. The 305 Console additions include those 14,
+outside `actiondata.csv`. The 307 Console additions include those 14,
 54 pulls, four grab overrides, 24 additional waits, 27 pummels,
 two grounded side-B activations, 93 additional aerial landings,
 three carried flights, Fox 355, DK 227, seven DownStand entries, four
@@ -456,8 +461,9 @@ Giant Punch loop/cancel entries, six Kirby Cutter/Stone motions, Ness
 361, Peach 360, Mewtwo 343/348, [13 Jigglypuff motions](puff-clocks.md),
 [ten respawn and movement clocks](#respawn-recordings),
 [27 jump and fall clocks](#jump-recordings),
-[six run, ledge and tumble clocks](#movement-recordings) and
-[five missed-tech bounces](#knockdown-recordings). Of the 305, 27 have
+[six run, ledge and tumble clocks](#movement-recordings),
+[five missed-tech bounces](#knockdown-recordings) and
+[two special landings](#wavedash-recordings). Of the 307, 27 have
 CSV rows. Separately, Console removes one historical increment on
 Falco 184, a wait with no CSV rows.
 DK 227 shares DK 224's clock but is absent from the fixture.
@@ -601,8 +607,8 @@ and Zelda, X after raw 2 leaves the fighter in landing at raw 3. After
 raw 3 it enters squat at raw 0. Reversing the port order and holding
 through takeoff gives the same boundary. `can_jump()` describes the
 current snapshot, not the next tick. The final public squat frames are
-5 and 6. The scheduling test checks when the montage requests L; these
-matches did not test wavedash execution.
+5 and 6. These matches test jump timing. The [separate L trials](#wavedash-recordings)
+check dodge delivery.
 
 Four more matches start the jump from standing. A fresh X edge after
 release gives both directions of aerial jump. Each starts at raw 0,
@@ -629,6 +635,54 @@ attempts are excluded. No recordings or game files ship with these tests.
 
 ```sh
 python -B scripts/extract-jump-witnesses.py "$TRACE_ROOT" | cmp - test_artifacts/jump_passes.jsonl
+```
+
+### Wavedash recordings
+
+Three finalized Final Destination games use Fox, Peach and Zelda on
+both ports. Each player taps Y on frames 50, 150, 250 and 350. The
+one-frame L request aims 30° down from horizontal, inward for the first
+three trials and outward for the last. The offsets below are relative
+to the first tick **after** the last public squat observation (Fox 3,
+Peach 5, Zelda 6). All frame numbers here are Slippi game frames.
+
+| L offset | Previous POST → PRE → POST motion on the L tick | Result |
+| ---: | --- | --- |
+| 0 | 24 → 25 → 43 | Direct special landing at frame 53, 55 or 56; no POST_FRAME dodge |
+| −1 | 24 → 24 → 24 | Jump then 30 samples of normal landing (42) |
+| +1 | 25 → 25 → 236 | One jump sample and one dodge sample before 43 |
+| +5 | 25 → 25 → 236 | Five jump samples and 32, 10 or 11 dodge samples respectively |
+
+[Air dodge](../hitbox-phases.md#special-landing) advances to raw 1 on
+entry. Special landing starts at raw 0. In these trials its ten samples
+advance by about 3.01, giving public 1, 4, …, 28. The packaged DK replay
+also has a slower landing that repeats 1. Do not count elapsed ticks by
+subtracting animation keys. Neither motion has a packaged CSV row or
+catalog pose. All 27 internal IDs map to DAT 36 for 43 and DAT 44 for
+236; that is not live coverage for all fighters.
+
+The [reducer](../../scripts/wavedash_clocks.py) checks the requests,
+releases, PRE_FRAME motion, buttons, sticks and triggers, and mirrored
+POST_FRAME movement through standing. The observed airborne Y range is
+within −7 to 19; these bounds are trial checks, not stage geometry.
+Each native read at tick `T` matches POST_FRAME `T−124` on motion,
+counter and position. Shifting by either adjacent frame mismatches all
+2,346 reads. The input sent at `T` reaches PRE_FRAME `T−122`. Compare
+it with **POST_FRAME `T−123`** for the preceding observation.
+
+The [fixture](../../test_artifacts/wavedash_clocks.jsonl) has 24 rows
+`[fighter, port, jump frame, L frame, offset, requested X, requested Y,
+samples]` and 888 samples `[frame, motion, raw, X, Y, airborne, jumps,
+physical buttons]`. Stick requests precede analog correction. The
+[offline tests](../../test_wavedash_clocks.py) check each public counter
+and compare the real montage's pending inputs against all six on-time
+trials through the first standing frame. The old wheel fails the twelve
+Peach/Zelda special landings but matches the input schedule. These are
+isolated controller trials, not a live Runner latency measurement.
+
+```sh
+python -B scripts/extract-grounded-entries.py --wavedash "$TRACE_ROOT/wavedash" | cmp - test_artifacts/wavedash_clocks.jsonl
+python -m unittest test_wavedash_clocks
 ```
 
 ### Movement recordings
@@ -862,7 +916,7 @@ The first command needs the clean extractor and local disc described
 ```sh
 PYTHONPATH="$EXTRACTOR" python -B scripts/audit-dance-windows.py "$ISO"
 python -B scripts/extract-grounded-entries.py --windows "$TRACE_ROOT" | cmp - test_artifacts/dance_windows.jsonl
-python -m unittest test_dance_witnesses test_knockdown_clocks
+python -m unittest test_dance_witnesses test_knockdown_clocks test_wavedash_clocks
 ```
 
 ### Running grab recordings
@@ -981,12 +1035,13 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/movement_passes.jsonl`: `52426bd7a53a6dc726f834d90bd55c77ca2ae269603f4a08bd17e8a659d7ae00`
 - `test_artifacts/cliff_timeouts.jsonl`: `f6ecafe68a01ffdad1e7ae8f1077a178e9d24d2f4f246c35068d291603b37869`
 - `test_artifacts/knockdown_clocks.jsonl`: `71cd3cdc3f5cc57e4b253bec87c55ede1416e9180c028b58a12512a662749d58`
+- `test_artifacts/wavedash_clocks.jsonl`: `02ef36cff4c80babaa4f42a6e93d4d1cc2085bc6a3cfbdee332b18affd07cfd3`
 - `test_artifacts/dance_entries.jsonl`: `9224bf8fe11dfbdd41d2dae9bb08066a1944d7f16d180f6027067cb83f7911d0`
 - `test_artifacts/dance_thirds.jsonl`: `7a78797d600b73a1ed4c7d2aa50d10497268a3eb51ff26199ff7378a4adaec06`
 - `test_artifacts/dance_windows.jsonl`: `9d378f6b08e5b24dda1061a12118fc36039a01aea9ced498977128aa276ed054`
 - `test_artifacts/grab_entries.jsonl`: `2865fba877397c332988afc2670627ca6bdd5db5ae6e33629a5692ccb1b4bc18`
-- `origins.json`: `04e321fcae0057e172e3dfd650aa821252ecaae5e3e5b9170bbaecaf07d60b15`
-- `origins.json` without `--disc-report`: `14fa686d2ffe17ea2e2bbdcf6e48c124c529a7700704b3aa9ba09d897f9b930b`
+- `origins.json`: `1835d83513649c71ecfd661931bc4fbe3aba6fb7ebf12f2ec83849239f8c8bf8`
+- `origins.json` without `--disc-report`: `a61c11eb83e84e68f9d761923c420bb049e4469555345216b62553ed789222fe`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.

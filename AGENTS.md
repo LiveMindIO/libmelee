@@ -311,6 +311,9 @@ uv pip install --python .venv/bin/python .
   [Peach's ledge timeout](docs/sweetspot-roster-audit/public-frame-verification.md#peach-ledge-timeout)
   uses a separate countdown. CliffCatch starts at raw 1, wait and tumble
   at raw 0. Never infer a new grab or fresh intangibility from a wrap.
+- Run `python -m unittest test_wavedash_clocks` for [mirrored Y/L trials](docs/sweetspot-roster-audit/public-frame-verification.md#wavedash-recordings).
+  Compare the last POST before L with the following PRE and POST: on
+  time, squat → jump → special landing can show no POST_FRAME dodge.
 - Run `python -m unittest test_knockdown_clocks` for [launch, bounce,
   wait and getup](docs/sweetspot-roster-audit/public-frame-verification.md#knockdown-recordings).
   `console_supplements` lists additions only. Check `console_removed_increments`

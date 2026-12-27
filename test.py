@@ -55,6 +55,7 @@ from test_sing_clocks import SingClockTests as SingClockTests
 from test_space_animal_clocks import SpaceAnimalClockTests as SpaceAnimalClockTests
 from test_special_witnesses import SpecialWitnessTests as SpecialWitnessTests
 from test_sword_special_clocks import SwordSpecialClockTests as SwordSpecialClockTests
+from test_wavedash_clocks import WavedashClockTests as WavedashClockTests
 from test_yoshi_clocks import YoshiClockTests as YoshiClockTests
 from test_zelda_clocks import ZeldaClockTests as ZeldaClockTests
 from melee.bot import (
