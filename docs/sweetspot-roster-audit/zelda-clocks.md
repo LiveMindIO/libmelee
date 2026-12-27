@@ -98,10 +98,63 @@ other one frame late. There is no live 342 witness here.
   skips the DAT 306 create at `0x3d48`, and adds 2 at `0x3d5c`.
   `1−n ≤ 0`, so it skips the clear at `0x3d60` too. Even `n = 1`
   can therefore have a different command history from fresh entry.
-  The incoming slot state survives this seek. **350 and 351 have no CSV,
-  catalog or report entries.** DAT 304 and a carried collision trace are
-  missing; actual source slots, contact and damage remain open. Landing
-  from 354 enters `LandingFallSpecial`, with no reverse carry to 351.
+  The seek preserves the empty source slots derived below. Landing from
+  354 enters `LandingFallSpecial`, with no reverse carry to 351.
+
+### Ground reappearance and floor loss
+
+The paired report omits 350 and 351. A direct NTSC-U 1.02 disc read
+resolves 351 to DAT 304. Both scripts have exactly two hitbox events:
+
+| Motion | DAT | Non-looping frames | Create ID 0, damage 4 | Relative wait 2 | Clear all |
+| --- | ---: | ---: | --- | --- | --- |
+| 351 | 304 | 22 | `0x3cb8` | `0x3ccc` | `0x3cd0` |
+| 354 | 306 | 62 | `0x3d48` | `0x3d5c` | `0x3d60` |
+
+The extractor labels create and clear local frames 1 and 2. On fresh
+351 entry, `8013A6A8` ([up] lines 623–644) changes motion with flags 0,
+start 0 and speed 1. At raw 0 the first dispatch creates ID 0 and leaves
+timer `0 − 1 + 2 = 1`. The immediate `ftAnim_8006EBA4` advances to raw 1,
+reduces the timer to 0 and executes clear-all before the helper returns.
+DAT 304 never recreates a slot. Even if 350 expires into 351 and ground
+collision selects 354 in the same tick, the ordinary unit-rate path
+therefore carries **no active hitbox**. The 4 is scripted damage.
+No carried contact or damage was measured.
+
+An ordinary walk-off can fail to trigger this transfer. The 351 collision
+callback calls `ft_800827A0` (`ft_081B.c:411–428`), which uses
+`mpColl_8004B2DC` with flag 2. An unobstructed valid floor endpoint can
+clamp Zelda to the edge and retain support (`../mp/mpcoll.c:4016–4020,
+2689–2703,3950–3958,3590–3656`). A disabled or hidden floor invalidates
+the old line (`../mp/mplib.c:4525–4539`); another floor can still restore
+support (`../mp/mpcoll.c:2936–2956,3934–3999`). This gives a conditional
+path, with no confirmed stage setup. The [recorded air entries][collision]
+go through 353. A runtime check needs the 351 dispatches, failed ground
+test, `8013A648` seek and first collision slots in order. A same-tick
+transfer could leave no 351 POST sample.
+
+With `EXTRACTOR` and `ISO` set as in [Reproduce][setup], run outside
+the runtime package directory. This reads the disc in memory:
+
+```sh
+PYTHONPATH="$EXTRACTOR" python -B -P - "$ISO" <<'PY'
+import sys
+from melee.disc_framedata import DiscFrameData
+from melee.enums import Action, Character
+
+disc = DiscFrameData(sys.argv[1])
+for motion in (351, 354):
+    r = disc.action_for_state(Character(19), Action(motion))
+    t = r.timeline
+    print(motion, r.dat_action_index, r.animation_frame_count, r.animation_loops)
+    print([(hex(e.command.dat_offset), e.local_frame, e.change.value,
+            e.hitbox_id, e.hitbox.damage if e.hitbox else None) for e in t.hitbox_events])
+    w = t.commands[1].command
+    print(hex(w.dat_offset), w.opcode, w.parameter("frame"))
+PY
+```
+
+Wait opcode 1 is relative. Both waits print `1 2`.
 
 ### Reappearance movement
 

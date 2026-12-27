@@ -18,7 +18,7 @@ catalog generator, pinned extractor, historical CSVs and Console normalization.
 | Action | Disposition | Evidence-backed explanation |
 | --- | --- | --- |
 | Marth 18:45 | Resolved at script/public-index boundary; live confirmation outstanding | DAT creates at animation time 4 and clears at 9. Catalog preserves raw 4–8, but Console adds one for this exact action. Its public-frame counterpart is 5–9, agreeing with Wiki. The pinned generator's compatibility offset is zero here. |
-| Yoshi 14:65 | Resolved against the pinned Wiki timing table at static-script level; live confirmation outstanding | DAT creates clean at absolute time 3, waits **four relative frames**, recreates late at 7, and clears at absolute 34. Native timer semantics and an independent bounded stepper give clean 3–6/late 7–33. Console does not add one. Wiki's clean 3–5/late 6–33 is inconsistent with that script, not a blanket offset. |
+| Yoshi 14:65 | Later [air1 collision passes](normal-frame-origins.md#aerial-clocks-and-the-samus-pose-discrepancy) confirm this uninterrupted path | DAT creates clean at absolute time 3, waits **four relative frames**, recreates late at 7, and clears at absolute 34. All three IDs showed base damage 14 at 3–6 and 10 at 7–33. Console does not add one. The pinned Wiki table switches one frame earlier. |
 
 These are different defects in the compared sources/contracts, not one global
 index correction. No numerical resource, signature, label, runtime code, Wiki
@@ -278,12 +278,9 @@ Yoshi damage 14 `(3, 6, 4)` and damage 10 `(7, 33, 27)`.
   frame, normalized action frame, command PC and hitbox enabled state around
   raw 3/4/8/9. Expected public boundaries are 5 and 10. Any proposed migration
   must preserve old signatures or version the compatibility contract explicitly.
-- **Yoshi:** capture command PC, timer, damage and raw action frame at 5/6/7
-  without hitlag. Expected damage is 14 at frame 6 and 10 at 7. If the game
-  instead switches at 6, identify the extra timer invocation or rate/frame
-  change; that specific missing runtime mechanism would overturn this bounded
-  conclusion. A Wiki correction needs independent execution evidence, not an
-  automatic edit based only on this report.
-- No live game, DAP session, replay capture, whole-engine callback audit or
+- **Yoshi:** the later [fixture](../../test_artifacts/aerial_passes.jsonl)
+  and [regression](../../test_collision_witnesses.py) cover collision passes
+  1–38 for `air1`. They do not establish accepted damage or hitlag paths.
+- During the original November investigation no live game, DAP session, replay capture, whole-engine callback audit or
   collision-priority experiment was performed. The isolated native timer
   disassembly is corroboration, not engine/live certification.
