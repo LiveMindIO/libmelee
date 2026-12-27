@@ -21,7 +21,7 @@ from melee.bot.techskill.common import (
     validate_button,
 )
 from melee.enums import Action, Button, Character
-from melee.gamestate import GameState
+from melee.gamestate import GameState, PlayerState
 
 
 class _WavedashPhase(Enum):
@@ -38,10 +38,27 @@ _WAVEDASH_START_ACTIONS: Final = GROUND_MOVEMENT_ACTIONS | {
 }
 
 
+def _can_request_jump(value: PlayerState) -> bool:
+    if not value.on_ground:
+        return False
+    if value.action in _WAVEDASH_START_ACTIONS:
+        return True
+    if value.character not in (Character.FOX, Character.FALCO):
+        return False
+    # Startup 3 advances to loop before the next input check. The loop
+    # restarts at public 1. See docs/hitbox-phases.md#reflector-jumps.
+    return value.action is Action.DOWN_B_GROUND or (
+        value.action is Action.DOWN_B_GROUND_START and value.action_frame == 3
+    )
+
+
 class WavedashMontage(StatefulInputMontage[_WavedashPhase]):
     """Jump, air dodge down-diagonally, and finish when grounded actionable.
 
     A held jump button needs a committed release before the next press.
+    From grounded Fox or Falco Reflector, request after startup frame 3
+    or in the loop. Preserve held B until squat; an earlier release can
+    still end the loop before the jump.
     The air dodge is requested on the character's final jump-squat frame.
     Callers choose the air-dodge angle explicitly; 17.1 degrees is the shallow
     boundary. Boundary requests and one-ULP roundoff are clamped
@@ -85,13 +102,9 @@ class WavedashMontage(StatefulInputMontage[_WavedashPhase]):
         if (
             player_state_value is None
             or player_state_value.character not in JUMP_SQUAT_FRAMES
-            or not player_state_value.on_ground
             or player_state_value.off_stage
             or player_state_value.jumps_left <= 0
-        ):
-            return False
-        if player_state_value.action not in _WAVEDASH_START_ACTIONS and not (
-            player_state_value.action in SHINE_ACTIONS and player_state_value.action_frame >= 3
+            or not _can_request_jump(player_state_value)
         ):
             return False
         self._character = player_state_value.character
@@ -141,9 +154,9 @@ class WavedashMontage(StatefulInputMontage[_WavedashPhase]):
                     return input_state, Abort("final jump-squat frame was missed")
                 apply_wavedash_input(controls, self._direction, self._angle_degrees, self._dodge_button)
                 return _WavedashPhase.AirDodgeRequested, self
-            case _WavedashPhase.JumpRequested, action if player_state_value.on_ground and (
-                action in _WAVEDASH_START_ACTIONS or (action in SHINE_ACTIONS and player_state_value.action_frame >= 3)
-            ):
+            case _WavedashPhase.JumpRequested, action if _can_request_jump(player_state_value):
+                if action in SHINE_ACTIONS and controls._button_was_held(Button.BUTTON_B):
+                    controls.press_button(Button.BUTTON_B)
                 if not controls._button_was_held(self._jump_button):
                     controls.press_button(self._jump_button)
                 return input_state, self

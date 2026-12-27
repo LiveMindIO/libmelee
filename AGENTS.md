@@ -183,6 +183,10 @@ uv pip install --python .venv/bin/python .
   character-specific final jump-squat frame and aborts if that state is missed.
   Before squat, only a previously committed press of the configured jump
   button needs a release packet. The other button does not block the edge.
+  [Reflector starts](docs/hitbox-phases.md#reflector-jumps) require
+  grounded Fox or Falco at startup 3 or in the loop, including 1 and 2.
+  Preserve a held B during resets and retries. Do not widen this gate
+  to every `SHINE_ACTIONS` alias or change Multishine's separate policy.
   `SuperWavedashMontage(direction)` supports Samus's standard grounded bomb
   route. Observed bomb frames 40 and 41 schedule opposite and desired horizontal
   input for engine frames 41 and 42; frame 42 schedules neutral. Standing and

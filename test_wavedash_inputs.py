@@ -10,6 +10,8 @@ from melee.bot.input_montage import InputMontage
 from melee.enums import Action, Button, Character
 
 X, Y = Button.BUTTON_X, Button.BUTTON_Y
+B = Button.BUTTON_B
+REFLECTOR_FIGHTERS = (Character.FOX, Character.FALCO)
 
 
 class RequestPad(melee.Controller):
@@ -53,8 +55,9 @@ class WavedashInputTests(unittest.TestCase):
         self.assertEqual(self.pad.prev, self.pad.current)
         return result
 
-    def _packet(self, button: Button | None = None) -> None:
+    def _packet(self, button: Button | None = None, *, keep_b: bool = False) -> None:
         expected = melee.ControllerState()
+        expected.button[B] = keep_b
         if button is not None:
             expected.button[button] = True
         self.assertEqual(self.pad.prev, expected)
@@ -131,3 +134,56 @@ class WavedashInputTests(unittest.TestCase):
         self.assertIs(self._step(at=41), False)
         self.assertIs(self.montage.get_montage_state(), MontageState.TimedOut)
         self._packet()
+
+    def _check_excluded(self, fighter: Character, motion: int, *, grounded: bool, at: int = 3) -> None:
+        with self.subTest(fighter=fighter, motion=motion, grounded=grounded, at=at):
+            with self.subTest(retry=False):
+                self._reset(fighter)
+                self.player.on_ground = grounded
+                self.pad.press_button(Button.BUTTON_A)
+                self.assertIs(self._step(Action(motion), at), self.montage)
+                self.assertIs(self.montage.get_montage_state(), MontageState.Waiting)
+                self._packet(Button.BUTTON_A)
+            with self.subTest(retry=True):
+                self._start(fighter)
+                self.player.on_ground = grounded
+                self._assert_abort(Action(motion), at)
+
+    def test_other_fighters_cannot_use_reflector_aliases(self) -> None:
+        for fighter, motion in product(map(Character, range(27)), (360, 361, 364, 365, 366)):
+            if fighter not in REFLECTOR_FIGHTERS:
+                self._check_excluded(fighter, motion, grounded=True)
+
+    def test_only_final_ground_startup_and_ground_loop_allow_reflector_jumps(self) -> None:
+        for fighter in REFLECTOR_FIGHTERS:
+            for motion in range(360, 370):
+                self._check_excluded(fighter, motion, grounded=False)
+            for motion in range(362, 370):
+                self._check_excluded(fighter, motion, grounded=True)
+            for frame in (1, 2, 4):
+                self._check_excluded(fighter, 360, grounded=True, at=frame)
+
+    def test_reflector_attempts_preserve_only_an_existing_b_hold_until_squat(self) -> None:
+        starts = ((360, 3), (361, 1), (361, 2), (361, 18), (361, 22))
+        for fighter, jump, (motion, at), keep_b in product(REFLECTOR_FIGHTERS, (X, Y), starts, (False, True)):
+            with self.subTest(fighter=fighter, jump=jump, motion=motion, at=at, keep_b=keep_b):
+                self._reset(fighter, jump)
+                if keep_b:
+                    self.pad.press_button(B)
+                self.pad.press_button(jump)
+                self.pad.flush()
+                self.assertIs(self._step(Action(motion), at), self.montage)
+                self._packet(keep_b=keep_b)
+                self.assertIs(self._step(Action.DOWN_B_GROUND, 1 if motion == 360 else at + 1), self.montage)
+                self._packet(jump, keep_b=keep_b)
+                self.assertIs(self._step(Action.KNEE_BEND), self.montage)
+                self._packet()
+
+    def test_reflector_release_before_confirmation_aborts_instead_of_starting_another_move(self) -> None:
+        for fighter in REFLECTOR_FIGHTERS:
+            self._reset(fighter)
+            self.pad.press_button(B)
+            self.pad.flush()
+            self.assertIs(self._step(Action.DOWN_B_GROUND_START, 3), self.montage)
+            self._packet(Y, keep_b=True)
+            self._assert_abort(Action(363), 1)
