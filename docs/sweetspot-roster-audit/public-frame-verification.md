@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `097173c0910fd9e9b04eb67b691c04ba7e84bfc5`. The checks below verify
+at `f5dac67dce279bb73db4a6a87ba22782cd984d06`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -283,6 +283,9 @@ shift to either recording. From public 5 or 6, both first-phase
 selections for Mewtwo return 0; plain and hitbox-ID queries return 12.
 All miss the fresh pulse at 6 or resumed pulse at 7. From public 4
 both first-phase selections return 5, before the first activation.
+The [same error](rapid-loop-timers.md#native-whiffs) occurs at each
+of the seven pulses. For Game & Watch, the same public 5 → 6 can create
+different pulses, continue an existing pulse or have no active slots.
 
 For Game & Watch `24:343`, count only the **first fresh pulse**. At unit
 rate the first dispatch subtracts one from zero; relative wait 6 leaves 5.
@@ -696,6 +699,69 @@ python -B scripts/extract-grounded-entries.py "$TRACE_ROOT/roy-flat" | cmp - tes
 python -B scripts/extract-grounded-entries.py --thirds "$TRACE_ROOT/dance-third" | cmp - test_artifacts/dance_thirds.jsonl
 ```
 
+### Dance input windows
+
+The [schedule](branch-frame-origins.md#dance-input-windows) uses the public
+observation **before** the tick that processes B. It is not the list of
+active hitbox frames. The [disc audit](../../scripts/audit-dance-windows.py)
+checks 24 motion assignments, callbacks and command streams. Each sets
+and then clears `cmd_vars[0]`. Eleven air scripts jump to their ground
+script; Roy 361 has separate commands with the same gate as 352. Raw
+gate 8–26 means public 7–25 for both openers. Continuations enter at
+raw 0 instead, so their public request bounds equal the raw gate bounds.
+
+The [numeric fixture](../../test_artifacts/dance_windows.jsonl) covers
+34 finalized Final Destination matches, **87,250** PRE_FRAME/POST_FRAME
+pairs. The [reducer](../../scripts/dance_windows.py) compares all 4,868 pre-tick
+snapshots with the recording for motion and raw counter, and checks the
+dance gates against the audited script bounds. Harness tick `T`
+reads POST_FRAME `T−124`; the isolated B it submits arrives in PRE_FRAME
+`T−122`. Use the immediately preceding POST_FRAME (`T−123`) for the
+request, **not** the harness read that scheduled it. The game processes
+the gate update before evaluating the button edge. These offline trials
+do not measure live Runner latency.
+
+Each row identifies fighter, trial and port. Samples are `[Slippi frame,
+motion, raw, public, gate, failure latch, hitlag]`. `entry` is the first
+dance sample **in the command capture**, sometimes mid-chain. `requests`
+and `landings` pair adjacent samples across follow-up B and ground
+transitions. Of 132 captured follow-ups, 94 advanced, 24 set the latch,
+12 failed on retry and two arrived during a freeze. Another 24 setup
+follow-ups precede the command capture; their inputs are recorded but
+their gates are not. `freezes` marks hitlag entry with opposing damage. The
+[tests](../../test_dance_witnesses.py) also send the raw samples through
+the current Console parser.
+
+- **24 grounded matches, 61,410 pairs.** For both fighters and each of
+  349–354, P1 succeeded at the first and last request. P2 failed one
+  frame early, on retry two frames after the window opened and one
+  frame late (60 probes total). The early edge set `cmd_vars[1]`;
+  the retry failed despite an open gate. On Marth 349, P2 pressed at
+  Slippi 34 after public 6, then at 37 after 9. P1 pressed at 35 after
+  7 and entered 351 at raw 0/public 1. The old `097173c` schedule sent
+  Marth's queued edge early on all six steps and closed Roy 350/359 late.
+- **Four air starts, 10,190 pairs.** Both opener endpoints succeeded.
+  Routes requested on public 7 → 16 → 15 or 25 → 32 → 15. All eight
+  landings advanced the raw clock by one and retained the observed gate
+  and latch. Roy P1 in `carry` landed on 353 at public 15 and immediately
+  continued to 355. These are side routes, not all aerial boundaries.
+- **Six contact matches, 15,650 pairs.** On both fighters a B tap while
+  public 6 stayed frozen (hitlag 3 → 2) neither advanced nor latched.
+  A separate edge after public 8 advanced. In the `resume` runs, both
+  349 → 351 after 7 and 351 → 353 after 16 succeeded despite four
+  preceding hitlag packets per contact. This does not establish geometry,
+  collision priority or behavior at every hitlag boundary.
+
+The first command needs the clean extractor and local disc described
+[below](#reproduce). The second needs the private archives `dance-gates`,
+`dance-variants`, `dance-hit` and `dance-resume`. The tests need neither.
+
+```sh
+PYTHONPATH="$EXTRACTOR" python -B scripts/audit-dance-windows.py "$ISO"
+python -B scripts/extract-grounded-entries.py --windows "$TRACE_ROOT" | cmp - test_artifacts/dance_windows.jsonl
+python -m unittest test_dance_witnesses
+```
+
 ### Running grab recordings
 
 Six more matches (16,984 POST_FRAME packets) cover both directions for
@@ -810,6 +876,7 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/movement_passes.jsonl`: `52426bd7a53a6dc726f834d90bd55c77ca2ae269603f4a08bd17e8a659d7ae00`
 - `test_artifacts/dance_entries.jsonl`: `9224bf8fe11dfbdd41d2dae9bb08066a1944d7f16d180f6027067cb83f7911d0`
 - `test_artifacts/dance_thirds.jsonl`: `7a78797d600b73a1ed4c7d2aa50d10497268a3eb51ff26199ff7378a4adaec06`
+- `test_artifacts/dance_windows.jsonl`: `9d378f6b08e5b24dda1061a12118fc36039a01aea9ced498977128aa276ed054`
 - `test_artifacts/grab_entries.jsonl`: `2865fba877397c332988afc2670627ca6bdd5db5ae6e33629a5692ccb1b4bc18`
 - `origins.json`: `0b30731ceaf539b03f656916c19c36982b2f3a7f20c0338770dea332421be698`
 - `origins.json` without `--disc-report`: `427951c2fe6b75ff904ca8f9d6e545601eef3c99399e828919188ca59abc8fd4`

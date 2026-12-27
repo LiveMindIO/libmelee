@@ -7,6 +7,8 @@ from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
 
+from dance_windows import RAW_GATES
+
 try:
     from melee._gamecube import DiscImageError
     from melee._ntsc102 import FIGHTER_KINDS
@@ -22,15 +24,7 @@ CATALOG = "ad1c7a27d10da8c0ad0b4fd3d558ba104dabca634e5353077d84a8fb998a6940"
 MEMBERS = "3d24015ca5a26caae7872526c41eb14ce6ca9ed1235e037e5a192fcb0de58479"
 # ftMs_SpecialAirS1_IASA, ftMs_SpecialS2_IASA, ftMs_SpecialS3_IASA in config/GALE01/symbols.txt.
 S1, S2, S3 = 0x801375B8, 0x80137810, 0x80137B94
-# Ground motion, air motion, input callback, Marth raw gate, Roy raw gate (inclusive).
-EXPECTED = (
-    (349, 358, S1, (8, 26), (8, 26)),
-    (350, 359, S2, (16, 31), (16, 31)),
-    (351, 360, S2, (16, 32), (16, 32)),
-    (352, 361, S3, (17, 37), (17, 37)),
-    (353, 362, S3, (15, 36), (15, 36)),
-    (354, 363, S3, (18, 34), (22, 34)),
-)
+CALLBACKS = (S1, S2, S2, S3, S3, S3)
 
 
 def check_extractor() -> None:
@@ -130,7 +124,7 @@ def main() -> None:
     check_disc(disc)
     reports = [
         check_window(disc, fighter, motion, callback, expected)
-        for ground, air, callback, marth, roy in EXPECTED
+        for (ground, air, marth, roy), callback in zip(RAW_GATES, CALLBACKS, strict=True)
         for fighter, expected in ((Character.MARTH, marth), (Character.ROY, roy))
         for motion in (ground, air)
     ]

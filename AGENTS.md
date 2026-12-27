@@ -312,6 +312,9 @@ uv pip install --python .venv/bin/python .
   [grounded entries](docs/sweetspot-roster-audit/public-frame-verification.md#grounded-dance-recordings)
   and [running grabs](docs/sweetspot-roster-audit/public-frame-verification.md#running-grab-recordings).
   Use position changes from the preceding frame, not self-speed on clipped terrain.
+  [Dance input trials](docs/sweetspot-roster-audit/public-frame-verification.md#dance-input-windows)
+  use the POST_FRAME immediately before the B edge, not the pre-tick
+  read that submitted it. Distinguish hitlag from a latched early edge.
 - Run `python -m unittest test_rollout_witnesses test_puff_clocks`
   for [Rollout](docs/sweetspot-roster-audit/puff-clocks.md).
   Compare collision passes with separate recordings. On accepted contact

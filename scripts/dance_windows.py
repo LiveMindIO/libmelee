@@ -2,6 +2,15 @@
 
 from itertools import pairwise
 
+RAW_GATES = (
+    # Ground, air, Marth and Roy inclusive raw ticks (checked by audit-dance-windows.py).
+    (349, 358, (8, 26), (8, 26)),
+    (350, 359, (16, 31), (16, 31)),
+    (351, 360, (16, 32), (16, 32)),
+    (352, 361, (17, 37), (17, 37)),
+    (353, 362, (15, 36), (15, 36)),
+    (354, 363, (18, 34), (22, 34)),
+)
 BOUNDARIES = tuple(f"{motion}-{side}" for motion in range(349, 355) for side in ("early", "late"))
 ARCHIVES = (
     ("dance-gates", "f7671144c485ca03ae4cc91e1ee26388f49c68e3dd3bb9ea25933d10453e45a7", BOUNDARIES),
@@ -11,48 +20,65 @@ ARCHIVES = (
 )
 
 
-def command_snapshots(rows, posts):
+def command_snapshots(rows, posts, fighter: int, trial: str):
     # DESNOTE(OpenAI, 2026-12-27): The offline harness reads before advancement at T.
     # This matches POST_FRAME T-124, not delivery at PRE_FRAME T-122. See libmelee #73.
+    gates = {m: marth if fighter == 18 else roy for ground, air, marth, roy in RAW_GATES for m in (ground, air)}
+    frames = range(26, 177)
+    if trial in BOUNDARIES:
+        motion = int(trial.split("-")[0])
+        start = 26 if motion == 349 else 41 if motion <= 351 else 65
+        last_request = gates[motion][1] - int(motion == 349)
+        frames = range(start, start + last_request + 6)
     snapshots = {}
     for row in rows:
-        if row["event"] != "before":
+        if row["event"] not in ("before", "input"):
             continue
         key = row["port"], row["tick"] - 124
         post = posts[key]
-        if key in snapshots or (row["motion"], row["raw"]) != (post["motion"], post["raw"]):
+        if (row["motion"], row["raw"]) != (post["motion"], post["raw"]):
             raise ValueError(f"unexpected pre-tick state at {key}")
+        if row["event"] == "input":
+            continue
+        if key in snapshots:
+            raise ValueError(f"duplicate pre-tick state at {key}")
+        if 349 <= row["motion"] <= 366:
+            first, last = gates.get(row["motion"], (1, 0))
+            if row["gate"] != int(first <= row["raw"] <= last):
+                raise ValueError(f"gate disagrees with script at {key}")
         snapshots[key] = row
+    if list(snapshots) != [(port, frame) for frame in frames for port in (1, 2)]:
+        raise ValueError("missing or misplaced pre-tick samples")
     return snapshots
 
 
 def button_edges(rows, posts, port: int):
-    inputs = [
-        (r["tick"] - 122, 2 * r["x"] - 1, 2 * r["y"] - 1)
-        for r in rows
-        if r["event"] == "input" and r["port"] == port and r.get("key", "B") == "B"
-    ]
+    inputs = {}
+    for row in rows:
+        if row["event"] != "input" or row["port"] != port:
+            continue
+        frame = row["tick"] - 122
+        if frame in inputs or not 28 <= frame <= 150:
+            raise ValueError("duplicate or out-of-window input")
+        x, y = 2 * row["x"] - 1, 2 * row["y"] - 1
+        direction = {-1: 0x40000, 0: 0, 1: 0x80000}[x] | {-1: 0x20000, 0: 0, 1: 0x10000}[y]
+        button = {None: 0, "B": 0x200, "X": 0x400}[row.get("key", "B")]
+        inputs[frame] = [x, y, 0, 0, 0, direction | button, button]
     edges = []
     for frame in range(28, 151):
-        post = posts[port, frame]
-        x, y, *rest = post["pad"]
-        if rest[-1] != 0x200:
-            if 349 <= post["motion"] <= 366 and any(post["pad"]):
-                raise ValueError(f"unexpected input at {port}:{frame}")
+        pad = posts[port, frame]["pad"]
+        if pad != inputs.get(frame, [0] * 7):
+            raise ValueError(f"unexpected PRE_FRAME input at {port}:{frame}")
+        if pad[-1] != 0x200:
             continue
-        direction = {-1: 0x40000, 0: 0, 1: 0x80000}[x] | {-1: 0x20000, 0: 0, 1: 0x10000}[y]
-        if rest != [0, 0, 0, direction | 0x200, 0x200] or any(
-            any(posts[port, i]["pad"]) for i in (frame - 1, frame + 1)
-        ):
+        if any(any(posts[port, i]["pad"]) for i in (frame - 1, frame + 1)):
             raise ValueError(f"expected isolated B at {port}:{frame}")
-        edges.append((frame, int(x), int(y)))
-    if edges != inputs:
-        raise ValueError("B delivery differs from submitted inputs")
+        edges.append(frame)
     return edges
 
 
 def reduce_windows(rows, posts, fighter: int, trial: str):
-    snapshots = command_snapshots(rows, posts)
+    snapshots = command_snapshots(rows, posts, fighter, trial)
     for port in (1, 2):
         edges = button_edges(rows, posts, port)
         if trial in ("contact", "delay", "resume") and port == 2:
@@ -60,8 +86,6 @@ def reduce_windows(rows, posts, fighter: int, trial: str):
                 raise ValueError("unexpected victim input")
             continue
         frames = [frame for p, frame in snapshots if p == port]
-        if not frames or frames != list(range(frames[0], frames[-1] + 1)):
-            raise ValueError("missing command samples")
         samples = {}
         for i in frames:
             post, state = posts[port, i], snapshots[port, i]
@@ -75,7 +99,6 @@ def reduce_windows(rows, posts, fighter: int, trial: str):
                 or public != raw + int(motion not in (349, 358))
                 or lag != int(lag)
                 or lag < 0
-                or state["gate"] not in (0, 1)
                 or state["latch"] not in (0, 1)
                 or post["percent"]
                 or post["stock"] != 4
@@ -85,7 +108,7 @@ def reduce_windows(rows, posts, fighter: int, trial: str):
             samples[i] = [i, motion, int(raw), public, state["gate"], state["latch"], int(lag)]
         if not samples or list(samples) != list(range(min(samples), max(samples) + 1)):
             raise ValueError("interrupted dance")
-        requests = [frame for frame, _, _ in edges if frame > min(samples)]
+        requests = [frame for frame in edges if frame > min(samples)]
         if not requests or requests[-1] > max(samples):
             raise ValueError("missing command samples around B")
         landings = []
