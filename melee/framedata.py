@@ -349,8 +349,9 @@ class FrameData:
             stage (enums.Stage): The stage being played on
 
         Returns:
-            integer with the frame that the specified attack will hit the defender
-            0 if it won't hit
+            First predicted future action frame, or 0 if no contact was
+            predicted. Missing movement samples are skipped, so 0 does
+            not guarantee a miss. The result is not a count of ticks.
 
         Note:
             This considers the defending character to have a single hurtbox, centered
@@ -635,8 +636,7 @@ class FrameData:
             return character_state.position.x
 
     def first_hitbox_frame(self, character, action):
-        """Returns the first frame that a hitbox appears for a given action
-           returns -1 if no hitboxes (not an attack action)
+        """First recorded hitbox or projectile marker, or -1 if absent.
 
         Args:
             character (enums.Character): The character we're interested in
@@ -687,9 +687,10 @@ class FrameData:
         return count
 
     def iasa(self, character, action):
-        """Returns the first frame of an attack that the character is interruptible (actionable)
+        """First recorded IASA flag, or -1 for a non-attack.
 
-        returns -1 if not an attack
+        For attacks without a flag this returns the last recorded frame.
+        The fallback does not establish when an interrupt is possible.
 
         Args:
             character (enums.Character): The character we're interested in
@@ -710,9 +711,7 @@ class FrameData:
         return min(iasaframes)
 
     def last_hitbox_frame(self, character, action):
-        """Returns the last frame that a hitbox appears for a given action
-
-        returns -1 if no hitboxes (not an attack action)
+        """Last recorded hitbox or projectile marker, or -1 if absent.
 
         Args:
             character (enums.Character): The character we're interested in
@@ -733,7 +732,7 @@ class FrameData:
         return max(hitboxes)
 
     def frame_count(self, character, action):
-        """Returns the count of total frames in the given action.
+        """Highest stored frame key, or -1 if absent. Not a duration or row count.
 
         Args:
             character (enums.Character): The character we're interested in

@@ -689,7 +689,9 @@ physical-hitbox selectors. `in_range_sweetspot` and `in_range_sourspot` are
 convenience wrappers. Unselected calls retain historical CSV behavior (with
 inactive-slot false positives fixed). Selected calls use posed geometry and
 combat ground/air flags, with the existing movement approximation and stationary
-single-sphere defender. Missing CSV movement frames are still skipped. A contact
+single-sphere defender. `in_range` skips missing CSV movement samples.
+A zero result means no predicted contact, not a confirmed miss. A positive
+result is an action-frame key, not a delay in simulation ticks. A contact
 prediction does **not** establish that a sour hitbox wins over an overlapping
 sweet hitbox, that the defender is vulnerable, or that the aerial survives landing.
 

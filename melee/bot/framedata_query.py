@@ -18,13 +18,10 @@ This module exposes two query entry points:
 
 Note:
     The framedata CSV does not carry per-frame invulnerability (iframe)
-    information. Melee iframes are determined by the action enum, not by
-    framedata rows, so :attr:`ActionSummary.has_invulnerability` is the best
-    signal available here: it is ``True`` for actions libmelee classifies as
-    rolls/dodges/techs/getups via :meth:`FrameData.is_roll`. For exact iframe
-    windows use the action's segment boundaries (most invulnerable-state
-    transitions also flip a tracked property) plus ``PlayerState.invulnerable``
-    on a live game state.
+    information. :attr:`ActionSummary.has_invulnerability` is an action
+    classification, not a timer. Read ``PlayerState.invulnerable`` for the
+    current hurtbox state. Segment boundaries and animation wraps do not
+    establish protection windows.
 
 Caching:
     Per ``(character, action)`` the segment list and action summary are
@@ -460,11 +457,13 @@ class ActionSummary:
 
     Surfaces the questions bot authors most commonly ask of an action:
 
-    * ``first_hitbox_frame`` — how many frames until the attack is out
-      (``-1`` if the action has no hitboxes).
-    * ``hitbox_active_ranges`` — when each hitbox is active vs. inactive.
-    * ``iasa_frame`` — first IASA (interruptible-as-of) frame, ``-1`` if none.
-    * ``last_hitbox_frame`` — last frame any hitbox is active, ``-1`` if none.
+    * ``total_frames`` — highest stored key, not elapsed ticks or sample count.
+    * ``first_hitbox_frame`` and ``last_hitbox_frame`` — bounds of recorded
+      hitbox or projectile activity, ``-1`` if absent.
+    * ``hitbox_active_ranges`` — recorded active runs per CSV slot. Gaps
+      need not be inactive frames.
+    * ``iasa_frame`` — first recorded IASA flag, falling back to the last
+      recorded frame for attacks without a flag. Non-attacks return ``-1``.
     * ``has_invulnerability`` — whether this action is classified as a
       roll/dodge/tech/getup by :meth:`FrameData.is_roll` (per the framedata
       CSV limitation, this does not carry exact per-frame iframe windows).

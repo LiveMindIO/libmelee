@@ -96,7 +96,7 @@ The GameState object should be treated as immutable. Changing it won't have any 
 
 ### Note About Consistency and Binary Compatibility
 Libmelee tries to create a sensible and intuitive API for Melee. So it may break with some low-level binary structures that the game creates. Some examples:
-- Melee animations can start at 0 or 1. `PlayerState.action_frame` uses 1 for known fresh starts. For example, Marth's standing grab has public active frames 7–8 and historical CSV keys 6–7. Compare the counter directly with parsed timing. Counters can skip, repeat or wrap; see [frame origins and coverage limits](docs/hitbox-phases.md#frame-origins).
+- Melee animations can start at 0 or 1. `PlayerState.action_frame` uses 1 for known fresh starts. Compare it directly with parsed timing on [reviewed paths](docs/hitbox-phases.md#frame-origins). For example, Marth's standing grab has public active frames 7–8 and historical CSV keys 6–7. Counters can skip, repeat or wrap. The same counter can cover different [rapid-jab pulses](docs/hitbox-phases.md#rapid-jab-loops).
 - Libmelee treats Sheik and Zelda as one character that transforms back and forth. This is actually not how the game stores the characters internally, though. Internally to Melee, Sheik and Zelda are the same as Ice Climbers: there's always two of them. One just happens to be invisible and intangible at a time. But dealing with that would be a pain.
 
 ### Some Values are Unintuitive but Unavoidable
