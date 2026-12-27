@@ -1137,6 +1137,45 @@ class PostFrameParsingTests(unittest.TestCase):
                         observed.append(player.action_frame)
                     self.assertEqual(tuple(observed), expected)
 
+    def test_common_down_stand_starts_at_one_for_both_orientations(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (186, 194):
+                with self.subTest(fighter=fighter, motion=motion):
+                    counters = [stream.step(fighter, motion, raw).action_frame for raw in (0, 1, 1, 9)]
+                    self.assertEqual(counters, [1, 2, 2, 10])
+
+    def test_giant_punch_start_loop_cancel_and_release_use_separate_clocks(self) -> None:
+        stream = CounterStream()
+        for ground, start in ((369, 1), (370, 0), (371, 0), (372, 1), (373, 1)):
+            for air in (False, True):
+                with self.subTest(ground=ground, air=air):
+                    for raw, airborne in ((start, air), (5, air), (5, not air), (6, not air)):
+                        player = stream.step(3, ground + 5 * airborne, raw, air=airborne)
+                        self.assertEqual(player.action_frame, raw + 1 - start)
+        for motion in (370, 375):
+            with self.subTest(motion=motion):
+                counters = [stream.step(3, motion, raw, air=motion == 375).action_frame for raw in (10, 11, 0, 1)]
+                self.assertEqual(counters, [11, 12, 1, 2])
+
+    def test_cutter_landing_and_frozen_stone_do_not_share_their_startup_origin(self) -> None:
+        stream = CounterStream()
+        for motion, raw, expected in (
+            (385, 1, 1), (389, 1, 1), (390, 0, 1), (390, 1, 2), (390, 33, 34),
+            (391, 0, 1), (388, 0, 1), (388, 5, 6), (392, 6, 7), (388, 7, 8),
+            (396, 1, 1), (397, 0, 1), (397, 0, 1), (394, 0, 1), (394, 0, 1),
+        ):
+            with self.subTest(motion=motion, raw=raw):
+                player = stream.step(4, motion, raw, air=motion not in (385, 388, 394))
+                self.assertEqual(player.action_frame, expected)
+
+    def test_pk_thunder_body_clock_survives_changes_of_surface(self) -> None:
+        stream = CounterStream()
+        for raw in (0, 1, 8, 9, 35, 36):
+            for motion in (361, 365, 361):
+                actor = stream.step(8, motion, raw, air=motion == 365)
+                self.assertEqual(actor.action_frame, raw + 1)
+
     def test_fox_and_falco_launch_clocks_continue_off_the_ground(self) -> None:
         stream = CounterStream()
         for character, duration in ((melee.Character.FOX, 30), (melee.Character.FALCO, 22)):

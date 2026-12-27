@@ -333,6 +333,10 @@ uv pip install --python .venv/bin/python .
   [Zelda](docs/hitbox-phases.md#zelda) 342 subtracts one from catalog
   and CSV keys; 354 subtracts one from CSV only. Never shift Console
   or infer collision from the reappearance movement row.
+  [Kirby 390, DK 375 and Ness 365](docs/hitbox-phases.md#charge-loops-and-cutter)
+  lack public row 2. Only Cutter also shifts catalog keys. Its opening
+  pose samples raw 1, not the first activation at raw 0. Do not shift
+  every recording when correcting a Console clock.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

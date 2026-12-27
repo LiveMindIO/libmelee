@@ -16,6 +16,19 @@ POST_FRAME_ZERO_STARTS = (
     (Character.PICHU, (350,)),
     (Character.LUIGI, (351,)),
     (Character.FOX, (355,)),
+    # PK Thunder 2 carries the same clock as the already flagged air launch.
+    (Character.NESS, (361,)),
+    # Both DownStand orientations share the same entry. The other 47
+    # fighter/orientation pairs already have True flags.
+    (Character.FOX, (194,)),
+    (Character.PEACH, (186,)),
+    (Character.PIKACHU, (186, 194)),
+    (Character.JIGGLYPUFF, (186,)),
+    (Character.ZELDA, (186, 194)),
+    # Giant Punch loop/cancel, Final Cutter and Stone. See
+    # docs/hitbox-phases.md#charge-loops-and-cutter.
+    (Character.DK, (370, 371, 375, 376)),
+    (Character.KIRBY, (388, 390, 391, 392, 394, 397)),
     *((Character(fighter), (213, 215, 216, 217)) for fighter in range(27) if fighter != Character.SAMUS.value),
     (Character.SAMUS, (213, 215, 217)),
     # LandingAir sets the rate after entry. Supply only the remaining
@@ -41,6 +54,7 @@ _SHARED_FRAME_OFFSETS = {
     # Both recordings include an extra tick, unlike the ground action.
     (Character.ZELDA, Action.ZELDA_SPECIAL_AIR_N): -1,
     (Character.FOX, Action(356)): 1,
+    (Character.KIRBY, Action.KIRBY_SPECIAL_AIR_HI2): 1,
     (Character.DK, Action.DK_SPECIAL_LW_LOOP): 1,
     (Character.LUIGI, Action.TAUNT_RIGHT): 1,
     (Character.CPTFALCON, Action.CPTFALCON_SPECIAL_S): 1,
@@ -93,9 +107,10 @@ CSV_PROMOTED_STARTS = _THUNDER | frozenset(
     for fighter, motions in (
         (1, (45, 48, 212, 214, 356)),
         (2, (45, 46, 48, 212, 214, 350)),
-        (3, (214,)),
-        (4, (48,)),
+        (3, (214, 375)),
+        (4, (48, 390)),
         (7, (45, 48, 212, 214)),
+        (8, (365,)),
         (12, (212, 214)),
         (13, (45, 212, 214, 357)),
         (15, (45, 212, 214)),
@@ -111,6 +126,8 @@ CSV_FRAME_OFFSETS = {
     **_SHARED_FRAME_OFFSETS,
     # The first movement delta belongs to counter 1. The static pose already uses 1.
     (Character.ZELDA, Action.ZELDA_SPECIAL_AIR_HI): -1,
+    (Character.DK, Action.DK_SPECIAL_AIR_N_LOOP): 1,
+    (Character.NESS, Action.NESS_SPECIAL_AIR_HI): 1,
     **dict.fromkeys(_THUNDER, 1),
     (Character.PIKACHU, Action(350)): 1,
     (Character.PICHU, Action(350)): 1,

@@ -75,11 +75,12 @@ This mapping is not an offset table for the catalog or historical CSV: the
 extractor's script timing, pose sampling and compatibility adjustments are
 separate from the raw post-frame counter.
 
-**111 pairs** project both CSV and catalog timing (508 phases, 1,380 poses).
-Seven more project only the catalog. Seventeen more project only the CSV:
+**112 pairs** project both CSV and catalog timing (515 phases, 1,394 poses).
+Seven more project only the catalog. Nineteen more project only the CSV:
 three [tether aerials](#tether-aerials), six [grounded tether grabs](#grounded-tether-grabs),
-three [flights](#carried-launches), four [Thunder recordings](#recorder-collisions)
-and [Zelda's airborne reappearance](#zelda).
+three [flights](#carried-launches), four [Thunder recordings](#recorder-collisions),
+[Zelda's airborne reappearance](#zelda), [DK's aerial charge loop and
+Ness's aerial launch](#charge-loops-and-cutter).
 Use the public keys directly. A CSV conversion need not be a constant offset.
 
 - [Normal follow-up jabs and grabs](sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
@@ -144,7 +145,8 @@ It [kept the first duplicate][capture-first]. Where that collision is
 established, `csv_public_frame` keeps key 1 and adds one to later keys.
 Public 2 has **no row**. Raw CSV filters still use historical keys.
 This applies to [59 earlier projections](sweetspot-roster-audit/branch-frame-origins.md#limits-of-the-first-row-and-iasa),
-the four Thunder recordings below and Fox's aerial launch. Another 59
+the four Thunder recordings below, Fox's aerial launch and the three
+[air recordings](#charge-loops-and-cutter) below. Another 59
 recordings still begin at public 2 provisionally. This does not establish
 which inactive sample survived.
 
@@ -162,6 +164,50 @@ The animation wraps at ten while script time continues. Repeated public
 1–9 do **not** prove another pulse. The last CSV key is not a duration
 or an interrupt window. The shared [Pichu callbacks][pichu] and script
 support the same fresh clock; the live capture was Pikachu only.
+
+### Charge loops and Cutter
+
+These three recordings retained raw 0 at key 1 and lost raw 1. Keep
+**public 2 missing**. The clocks come from [native entries][clock-src],
+not CSV key counts. The [whiff traces and tests][clock-tests] distinguish
+animation advance, movement and enabled slots. They are not Slippi packets.
+
+- **DK 375:** `ftDonkey/ftDk_SpecialN.c:52–112,233–240,356–402,461–559`.
+  Startup and release advance on entry; loop and cancel do not. Console
+  adds one to 370/375 and 371/376, including carried time. The observed
+  charge repeats 1–12. Landing from raw 6 continues at raw 7, public 8.
+  In the delayed aerial run the first four rises were 0.457, 0.357,
+  0.257 and 0.157. The [recording][dk-air] skips 0.357. Pressing B six
+  ticks sooner gave different rises on the same clock. Ground 370's
+  eleven identical rows cannot establish the gap; leave them unchanged.
+- **Kirby 390:** `ftKirby/ftkirbyspecialhi.c:79–164,376–435,475–532`.
+  Startups 385/389 advance immediately. Console adds one to 390/391 and
+  388/392, including time carried between landing animations. The
+  [recording][cutter-rows] has zero rise at entry, then matches raw 2–17
+  within 0.00011. Raw 1 rose 2.7242. At collision, four slots are enabled
+  on public 1–2. The CSV has only 1; the catalog samples animation time 1,
+  hence only **2**. Do not fabricate a pose or predict through the missing
+  movement. Descent has ID 0 on **25–34**, including zero radius on 28–31.
+  Raw 34 clears before switching to 388; it is not another 390 pose.
+  Keep 388's indistinguishable samples. Stone 397→394 stays at raw 0,
+  public 1 (`ftkirbyspeciallw.c:444–447,491,680,830–833`). Do not infer
+  elapsed time from two CSV rows or 30 static poses.
+- **Ness 365:** `ftNess/ftNs_SpecialHi.c:522–550,625–639,904–930,1267–1303,1409–1412,1603–1604`.
+  Ground 361 needs the same Console correction as air 365, including
+  surface changes. Only 365 has packaged samples. All 41 positive rises
+  match raw 0 and 2–41 within 0.000004. The first drop is twice the next.
+  The relative waits already give public **1–9** clean and **10–36** late
+  in the catalog. Shift the recording alone; 37 is inactive. The static
+  center does not follow launch rotation. No live Ness capture is implied.
+
+Both DownStand orientations use `ftCommon/ftCo_DownStand.c:20–42` without
+an extra advance. Console supplements seven of the 54 pairs: Peach, Pikachu,
+Jigglypuff and Zelda 186; Fox, Pikachu and Zelda 194. No recording changes.
+
+[clock-src]: https://github.com/doldecomp/melee/tree/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara
+[clock-tests]: https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/72
+[dk-air]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/ef679270ff95f0d42339dcdf1608282a35023349
+[cutter-rows]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/0dc17211a234a2b2c926e5308786ffce5014ed41
 
 ### Up special launches
 
@@ -302,12 +348,12 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console supplements 223 pairs: these 14 starts, DK's
+`actiondata.csv`. Console supplements 241 pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
-[Fox 355](#up-special-launches), [three carried flights](#carried-launches) and
-[93 additional aerial landings](#aerial-landings).
-Only the four grab overrides, two activations and three flights have packaged rows.
+[Fox 355](#up-special-launches), [three carried flights](#carried-launches),
+[93 additional aerial landings](#aerial-landings) and [18 getup and
+special clocks](#charge-loops-and-cutter). Only 17 supplements have CSV rows.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
 
