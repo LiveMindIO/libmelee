@@ -442,7 +442,7 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console adds 345 zero-origin pairs: these 14 starts, DK's
+`actiondata.csv`. Console adds 426 zero-origin pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
 [Fox 355](#up-special-launches), [three carried flights](#carried-launches),
@@ -455,8 +455,9 @@ adjacent movement clocks](#rollout), [five halo clocks](#halo-clocks),
 [six run, ledge and tumble clocks](#running-and-ledge-timeouts),
 [five missed-tech bounces](#missed-tech-and-getup-wait),
 [two special landings](#special-landing),
-[36 additional shield clocks](#shield-clocks) and
-[two frozen cargo clocks](#cargo-clocks).
+[36 additional shield clocks](#shield-clocks),
+[two frozen cargo clocks](#cargo-clocks) and
+[81 shouldered walk and turn clocks](#shouldered-clocks).
 Only 27 additions have CSV rows. Separately, Console removes the
 historical increment for Falco's face-up wait.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
@@ -506,6 +507,21 @@ The victim uses a separate clock. Fox 266 could first appear at 0 or
 1 depending on port order. DK throw transitions between 361–364 and
 365–368 carry the supplied time (`ftCo_CargoThrow.c:141–174,251–260`).
 Keep the existing throw counters, including the fractional entries above.
+
+### Shouldered clocks
+
+For all 27 internal fighters, victim motions **267, 268 and 270** start
+at raw 0, public 1. They use the [common motion table](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ftmotionstates.c#L3075-L3117).
+`ftCo_Shouldered.c:30–42` requests time 0 and rate 1, using DK's animation
+data (`fighter.c:1243–1256`), not DK's current animation time or walk rate.
+Only Fox was observed live: both port orders show 268 wrapping from raw
+34 to 0 (public 35 to 1). A wrap is not a new grab.
+
+`ftCo_CargoWalk.c:26–35` adds walk type 0–2 to **266**, so carrier
+353 and 354 request victim 267 and 268. `ftCo_CargoTurn.c:26–33`
+requests 270. No path to 269 was established. Repeating wait 266 need
+not restart the clock, and mashing can change its rate
+(`ftCo_Shouldered.c:119–134`). Leave 266, 269 and releases 271–274 unchanged.
 
 ### Halo clocks
 

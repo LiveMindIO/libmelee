@@ -546,7 +546,8 @@ uv pip install --python .venv/bin/python .
   bend, airborne cargo, landing/recovery and other fighters' colliding IDs do not.
   [Cargo 356–359](docs/hitbox-phases.md#cargo-clocks) freeze at public 1.
   Jump can land directly without fall. Track landing time separately and
-  do not shift victim counters or ground/air throw transfers.
+  preserve ground/air throw transfers. [Victim 267, 268 and 270](docs/hitbox-phases.md#shouldered-clocks)
+  restart at raw 0/public 1 independently. Keep 266 and 269 unchanged.
 - `Action.TUMBLING` is post-hitstun DamageFall and ignores stale positive
   hitstun counters; hitlag still blocks input. DamageFall permits aerial attacks, specials, tether Z-air, and
   aerial jump, but not air dodge or ground grab.

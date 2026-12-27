@@ -1107,6 +1107,23 @@ class PostFrameParsingTests(unittest.TestCase):
             with self.subTest(fighter=fighter):
                 self.assertEqual(tuple(stream.step(fighter, m, 1).action_frame for m in (357, 359)), expected)
 
+    def test_shouldered_walk_and_turn_restart_independently_of_the_carrier(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (267, 268, 270):
+                with self.subTest(fighter=fighter, motion=motion):
+                    self.assertEqual(
+                        [stream.step(fighter, motion, raw).action_frame for raw in (0, 1, 1, 2)],
+                        [1, 2, 2, 3],
+                    )
+            for motion in (266, 269, 271, 272, 273, 274):
+                with self.subTest(fighter=fighter, motion=motion):
+                    self.assertEqual(
+                        [stream.step(fighter, motion, raw).action_frame for raw in (0, 1, 2)],
+                        [0, 1, 2],
+                    )
+        self.assertEqual([stream.step(1, 268, raw).action_frame for raw in (33, 34, 0, 1)], [34, 35, 1, 2])
+
     def test_cargo_throw_transfers_and_fractional_throws_keep_the_supplied_clock(self) -> None:
         stream = CounterStream()
         for ground in range(361, 365):
