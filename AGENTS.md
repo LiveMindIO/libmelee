@@ -320,6 +320,11 @@ uv pip install --python .venv/bin/python .
 - Run `python -m unittest test_wavedash_clocks` for [mirrored Y/L trials](docs/sweetspot-roster-audit/public-frame-verification.md#wavedash-recordings).
   Compare the last POST before L with the following PRE and POST: on
   time, squat → jump → special landing can show no POST_FRAME dodge.
+- Run `python -m unittest test_reflector_inputs test_wavedash_inputs test_guard_clocks`
+  for [jump edges](docs/sweetspot-roster-audit/public-frame-verification.md#reflector-recordings)
+  and [shield clocks](docs/sweetspot-roster-audit/public-frame-verification.md#shield-recordings).
+  Yoshi's 344 lacks an animation tree. Preserve the observed counter:
+  4, 6 or 100 through hitlag depending on the sampled entry.
 - Run `python -m unittest test_knockdown_clocks` for [launch, bounce,
   wait and getup](docs/sweetspot-roster-audit/public-frame-verification.md#knockdown-recordings).
   `console_supplements` lists additions only. Check `console_removed_increments`

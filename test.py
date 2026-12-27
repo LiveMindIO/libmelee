@@ -28,6 +28,7 @@ from test_falcon_clocks import FalconClockTests as FalconClockTests
 from test_framedata_resolution import FramedataResolutionTests as FramedataResolutionTests
 from test_game_watch_clocks import GameWatchClockTests as GameWatchClockTests
 from test_grab_witnesses import GrabWitnessTests as GrabWitnessTests
+from test_guard_clocks import GuardClockTests as GuardClockTests
 from test_hand_slap_witnesses import HandSlapWitnessTests as HandSlapWitnessTests
 from test_hitbox_phases import HitboxPhaseTests as HitboxPhaseTests
 from test_hitbox_phases import PhaseLabelCsvTests as PhaseLabelCsvTests
@@ -46,6 +47,7 @@ from test_pikachu_witnesses import PikachuWitnessTests as PikachuWitnessTests
 from test_plumber_clocks import PlumberClockTests as PlumberClockTests
 from test_puff_clocks import PuffClockTests as PuffClockTests
 from test_recorder_origins import RecorderOriginTests as RecorderOriginTests
+from test_reflector_inputs import ReflectorInputTests as ReflectorInputTests
 from test_relative_witnesses import RelativeWitnessTests as RelativeWitnessTests
 from test_respawn_witnesses import RespawnWitnessTests as RespawnWitnessTests
 from test_rollout_witnesses import RolloutWitnessTests as RolloutWitnessTests

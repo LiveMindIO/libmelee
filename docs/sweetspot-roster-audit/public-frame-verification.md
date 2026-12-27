@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `f5dac67dce279bb73db4a6a87ba22782cd984d06`. The checks below verify
+at `459d8b8a869a0f26602f1cd45ba823a874a3faa3`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -172,6 +172,11 @@ From `51cfbe1` to `d593582`, both reports add only `9:43` and `19:43`.
 Across [three mirrored recordings](#wavedash-recordings) these corrections
 raise 120 of 10,002 player counters by one. Neither the motion-236 clock
 nor the montage's final squat request changes.
+
+From `d593582` to `459d8b8`, both reports add only 14 common shield
+releases and 22 stuns. Neither bundled replay changes. The corrected
+[wavedash jump requests](#reflector-recordings) use existing public
+counters; they do not shift Reflector timing or change Multishine.
 
 ### Special actions retaining their keys
 
@@ -453,7 +458,7 @@ These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
 entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
-outside `actiondata.csv`. The 307 Console additions include those 14,
+outside `actiondata.csv`. The 343 Console additions include those 14,
 54 pulls, four grab overrides, 24 additional waits, 27 pummels,
 two grounded side-B activations, 93 additional aerial landings,
 three carried flights, Fox 355, DK 227, seven DownStand entries, four
@@ -462,8 +467,9 @@ Giant Punch loop/cancel entries, six Kirby Cutter/Stone motions, Ness
 [ten respawn and movement clocks](#respawn-recordings),
 [27 jump and fall clocks](#jump-recordings),
 [six run, ledge and tumble clocks](#movement-recordings),
-[five missed-tech bounces](#knockdown-recordings) and
-[two special landings](#wavedash-recordings). Of the 307, 27 have
+[five missed-tech bounces](#knockdown-recordings),
+[two special landings](#wavedash-recordings) and
+[36 additional shield clocks](#shield-recordings). Of the 343, 27 have
 CSV rows. Separately, Console removes one historical increment on
 Falco 184, a wait with no CSV rows.
 DK 227 shares DK 224's clock but is absent from the fixture.
@@ -683,6 +689,100 @@ isolated controller trials, not a live Runner latency measurement.
 ```sh
 python -B scripts/extract-grounded-entries.py --wavedash "$TRACE_ROOT/wavedash" | cmp - test_artifacts/wavedash_clocks.jsonl
 python -m unittest test_wavedash_clocks
+```
+
+### Reflector recordings
+
+Eight finalized Final Destination games used separated Fox or Falco
+mirrors. P1 tested X and P2 tested Y. The [reducer](../../scripts/reflector_inputs.py)
+checks 1,032 commands, 32,264 PRE/POST pairs and 15,848 native reads.
+As above, tick `T` reads POST `T−124`, not the last POST before the
+requested input. Either adjacent shift disagrees on every native read.
+Both installed wheels returned identical counters. These are jump
+requests, not tests of the attack hitbox, turn, airborne carry or latency.
+
+In 216 trials, a new jump bit entered squat exactly when the **delivered
+PRE** motion was loop (361). [Startup](space-animal-clocks.md) (360)
+advances to raw 1 on entry. The last startup POST at public 3 precedes
+PRE 361, so the next POST can already be squat at raw 0/public 1.
+Otherwise loop starts at raw 0/public 1. Waiting for loop 3 loses inputs.
+
+| Input observations | Count | Squat entries |
+| --- | ---: | ---: |
+| Fresh X/Y after startup 1 or 2 | 80 | 0 |
+| Same jump bit still held | 300 | 0 |
+| Other bit newly pressed while the first stays held | 16 | 16 |
+| Press after a separate release packet | 32 | 28 |
+| Other fresh presses | 112 | 96 |
+
+These 540 observations include repeated held inputs. There were 140
+jumps, 24 after startup 3 and 20 and 24 after loop 1 and 2 respectively.
+An earlier B release can already have selected end (363) by PRE. For
+example, after loop 22 the four reset trials retaining B jumped and the
+four releasing B one tick earlier did not. Releasing B **with** the jump
+still worked in the sampled fresh attempts. Do not infer an unconditional
+deadline from the current loop frame.
+
+The [fixture](../../test_artifacts/reflector_inputs.jsonl) has 4,068
+samples. Rows identify fighter, trial (fresh, held, release, late),
+port, startup, B release and return to standing. Each sample preserves
+PRE motion, physical buttons, POST motion, raw and archived public
+counter. [Tests](../../test_reflector_inputs.py) compare 48 matching
+held-B handoffs through the jump request with `WavedashMontage`, plus
+four separate `MultishineMontage` prefixes. They do not simulate a
+whole wavedash from shine. The previous wheel failed all 48 handoffs.
+
+```sh
+python -B scripts/extract-grounded-entries.py --reflector "$TRACE_ROOT/shine" | cmp - test_artifacts/reflector_inputs.jsonl
+python -m unittest test_reflector_inputs test_wavedash_inputs
+```
+
+### Shield recordings
+
+Fourteen finalized Final Destination games paired Fox with Peach (six)
+or Yoshi (eight), switching ports for each input schedule. The
+[reducer](../../scripts/guard_clocks.py) checks both players' inputs,
+PRE motion, POST shield strength and hitlag, and the archived parser.
+All 9,380 native reads agree with POST `T−124`. Either adjacent
+alignment mismatches 9,184 reads; stationary repeats alone cannot
+distinguish a tick. Across 39,670 player frames the new wheel adds
+one to exactly 252 Peach releases and 128 Peach stuns. Tested state,
+jump, dodge and shield capabilities are unchanged.
+
+Each defender first raised and released light shield, then clicked L
+from light shield. Peach's reflect held −2 after startup −1; direct
+reflect held −1. Yoshi's 345 carried raw 2 from 341 or started at 1.
+Fox then hit shield with up smash on frame 270. Hitlag counted 9→1
+on 270–278. The following frames differ:
+
+| Trial | Impact | First unfrozen POST (279) | Release starts |
+| --- | --- | --- | --- |
+| Peach, hold L until 310 | 181, raw 0 | 181, raw ≈1.9052 | 180 at 310 after hold |
+| Peach, release L at 273 | 181, raw 0 | 181, raw ≈1.9052 | 180 at 289, PRE 179 |
+| Peach, light shield at 268 only | 181, raw 0 | 181, raw ≈1.1709 | 180 at 296, PRE 180 |
+| Yoshi, hit during hold (342); keep L or release at 273 | 344, raw 100 | 342, raw −1 | 343 at 311 or 280 |
+| Yoshi, analog 0.95 at 268 only (341) | 344, raw 4 | 344, raw 5 then 6 | 343 at 281 |
+| Yoshi, digital L at 266–272 (345) | 344, raw 6 | 342, raw −1 | 343 at 280 |
+
+Peach's stun repeats public 1 during hitlag. Then it advances by
+successive single-precision additions, not a fixed number of public
+keys. Both release animations restart at raw 0. Yoshi's impact selects
+animation ID 40 **without an animation tree** on all 76 samples. Keep
+the observed counter. Neither 100 nor a fresh start applies universally.
+These trials do not determine shield stun for other hits or pressures.
+
+The [fixture](../../test_artifacts/guard_clocks.jsonl) contains 1,822
+defender samples in 156 spans. Rows give fighter, port and trial. Each
+span stores first frame, previous POST motion, entry PRE and POST motions,
+next motion, animation ID, tree presence, rate, raw counters and hitlag.
+[Offline tests](../../test_guard_clocks.py) feed every sample through
+Console. The previous wheel fails 24 spans. The other fighters follow
+the [common dispatch](../hitbox-phases.md#shield-clocks), not new live
+recordings. Neither the CSV nor the catalog supplies the missing clocks.
+
+```sh
+python -B scripts/extract-grounded-entries.py --guard "$TRACE_ROOT/guard" | cmp - test_artifacts/guard_clocks.jsonl
+python -m unittest test_guard_clocks
 ```
 
 ### Movement recordings
@@ -999,7 +1099,8 @@ python -m unittest test_special_witnesses test_bowser_clocks test_ness_clocks te
 python -m unittest test_peach_clocks test_yoshi_clocks
 python -m unittest test_charge_witnesses test_relative_witnesses
 python -m unittest test_rollout_witnesses test_launch_witnesses test_respawn_witnesses test_jump_witnesses
-python -m unittest test_dance_witnesses
+python -m unittest test_dance_witnesses test_knockdown_clocks test_wavedash_clocks
+python -m unittest test_guard_clocks test_reflector_inputs test_wavedash_inputs
 python -m unittest test_loop_witnesses test_inhale_clocks test_sheik_clocks test_puff_clocks test_mewtwo_clocks test_landing_clocks
 python -m unittest test.PostFrameParsingTests.test_grab_clocks_keep_pull_time_and_restart_wait_and_pummel \
   test.SLPFile.test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction
@@ -1036,12 +1137,14 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/cliff_timeouts.jsonl`: `f6ecafe68a01ffdad1e7ae8f1077a178e9d24d2f4f246c35068d291603b37869`
 - `test_artifacts/knockdown_clocks.jsonl`: `71cd3cdc3f5cc57e4b253bec87c55ede1416e9180c028b58a12512a662749d58`
 - `test_artifacts/wavedash_clocks.jsonl`: `02ef36cff4c80babaa4f42a6e93d4d1cc2085bc6a3cfbdee332b18affd07cfd3`
+- `test_artifacts/reflector_inputs.jsonl`: `867b20f33426bd09debb1e86b50e83ce4c109796d03277dbdaaef8b3e733af16`
+- `test_artifacts/guard_clocks.jsonl`: `33f5cfe26089bf83ae32cc4006c457fd5029d1da53d5055f1a7148a74f272947`
 - `test_artifacts/dance_entries.jsonl`: `9224bf8fe11dfbdd41d2dae9bb08066a1944d7f16d180f6027067cb83f7911d0`
 - `test_artifacts/dance_thirds.jsonl`: `7a78797d600b73a1ed4c7d2aa50d10497268a3eb51ff26199ff7378a4adaec06`
 - `test_artifacts/dance_windows.jsonl`: `9d378f6b08e5b24dda1061a12118fc36039a01aea9ced498977128aa276ed054`
 - `test_artifacts/grab_entries.jsonl`: `2865fba877397c332988afc2670627ca6bdd5db5ae6e33629a5692ccb1b4bc18`
-- `origins.json`: `1835d83513649c71ecfd661931bc4fbe3aba6fb7ebf12f2ec83849239f8c8bf8`
-- `origins.json` without `--disc-report`: `a61c11eb83e84e68f9d761923c420bb049e4469555345216b62553ed789222fe`
+- `origins.json`: `4b4b6cd63ae7ea0535020b87cd83781e1f8f933c16da12f451c453370f7959c7`
+- `origins.json` without `--disc-report`: `2a374e8156a08cf512c7f66140dbb6c5b9d75232bca40ed43c93e4e67f366297`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.

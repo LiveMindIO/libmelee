@@ -41,6 +41,8 @@ set it to target minus raw. Execute while nonpositive. See
   ground script code. Create at raw 0 (Fox/Falco offsets 15516/15704,
   bone 3, damage 5/8), advance again, clear at absolute 2 (15556/15744).
   Only public 1 survives. The later reflection bubble has separate logic.
+  The [grounded jump trials](public-frame-verification.md#reflector-recordings)
+  test loop input eligibility, not the fighter hitbox or bubble.
 - **Switches.** Holds and Reflector startup carry `cur_anim_frame` through
   ground loss or landing; Reflector can also pass through a platform.
   See `chara/ftCommon/{inlines.h:72–90,ftCo_Pass.c:79–90,forward.h:9–12}`.
