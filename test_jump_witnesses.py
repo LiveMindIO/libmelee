@@ -10,6 +10,7 @@ from frame_witness import CounterStream
 
 FIXTURE = Path(__file__).with_name("test_artifacts") / "jump_passes.jsonl"
 MOVEMENT = FIXTURE.with_name("movement_passes.jsonl")
+CLIFF = FIXTURE.with_name("cliff_timeouts.jsonl")
 SQUAT = {9: 5, 19: 6}
 
 
@@ -20,6 +21,41 @@ def observations():
 
 
 class JumpWitnessTests(unittest.TestCase):
+    def test_peach_cliff_wait_wraps_without_resetting_timer_or_intangibility(self) -> None:
+        data = CLIFF.read_bytes()
+        self.assertEqual(
+            hashlib.sha256(data).hexdigest(), "f6ecafe68a01ffdad1e7ae8f1077a178e9d24d2f4f246c35068d291603b37869"
+        )
+        trials = list(map(json.loads, data.splitlines()))
+        self.assertEqual([trial["port"] for trial in trials], [1, 2])
+        for trial in trials:
+            stream = CounterStream()
+            frames: list[int] = []
+            for start, motion, raw, public, hurt, timer, length in trial["spans"]:
+                frames.extend(range(start, start + length))
+                with self.subTest(port=trial["port"], start=start):
+                    for i in range(length):
+                        frame = start + i
+                        if frame == 201:
+                            expected = 32, 1, 2
+                        elif frame < 209:
+                            expected = 252, frame - 201, frame - 201
+                        elif frame < 849:
+                            key = (frame - 209) % 160
+                            expected = 253, key, key + 1
+                        elif frame < 920:
+                            key = (frame - 849) % 30
+                            expected = 38, key, key + 1
+                        else:
+                            expected = 0, -1, -1
+                        self.assertEqual((motion, raw + i, public + i), expected)
+                        self.assertEqual(None if timer is None else timer - i, 849 - frame if motion == 253 else None)
+                        self.assertEqual(hurt, 2 if 202 <= frame < 239 else 0)
+                        player = stream.step(9, motion, raw + i, air=True, hurt=hurt)
+                        self.assertEqual(player.action_frame, public + i)
+                        self.assertEqual(player.invulnerable, bool(hurt))
+            self.assertEqual(frames, list(range(201, 921)))
+
     def test_run_wraps_and_timeout_into_damage_fall(self) -> None:
         self.assertEqual(
             hashlib.sha256(MOVEMENT.read_bytes()).hexdigest(),

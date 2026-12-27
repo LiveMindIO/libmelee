@@ -21,7 +21,7 @@ class CounterStream:
         stream._contents = self.contents
         self.frame = 0
 
-    def step(self, fighter: int, motion: int, raw: float, *, air: bool = False) -> melee.PlayerState:
+    def step(self, fighter: int, motion: int, raw: float, *, air: bool = False, hurt: int = 0) -> melee.PlayerState:
         self.frame += 1
         follower = fighter == melee.Character.NANA.value
         for event, size in SIZES:
@@ -34,6 +34,7 @@ class CounterStream:
                 struct.pack_into(">BBH", packet, 6, follower, fighter, motion)
                 struct.pack_into(">f", packet, 0x22, raw)
                 packet[0x2F] = int(air)
+                packet[0x34] = hurt
             self.contents.extend(packet)
         state = self.console.step()
         if state is None or state.frame != self.frame:

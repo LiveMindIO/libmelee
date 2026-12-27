@@ -308,6 +308,9 @@ uv pip install --python .venv/bin/python .
 - Run `python -m unittest test_respawn_witnesses test_jump_witnesses`
   for halo restarts and jump inputs. Distinguish the archived parser,
   current public counter and the next tick that consumes pending input.
+  [Peach's ledge timeout](docs/sweetspot-roster-audit/public-frame-verification.md#peach-ledge-timeout)
+  uses a separate countdown. CliffCatch starts at raw 1, wait and tumble
+  at raw 0. Never infer a new grab or fresh intangibility from a wrap.
 - Run `python -m unittest test_dance_witnesses test_recorder_origins` for
   [grounded entries](docs/sweetspot-roster-audit/public-frame-verification.md#grounded-dance-recordings)
   and [running grabs](docs/sweetspot-roster-audit/public-frame-verification.md#running-grab-recordings).

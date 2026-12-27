@@ -633,13 +633,49 @@ Peach and Zelda enter Run at raw 0 after Dash 15. Fractional wraps
 can repeat public frame 1. Zelda's two ledge waits start after
 CliffCatch 7. Four cycles of 160 frames do not refresh the first
 30 intangible frames. Timeout begins DamageFall at raw 0, without
-a hit, and it wraps twice. Peach's wait and tumble share the
-[callbacks and dispatch](../hitbox-phases.md#running-and-ledge-timeouts)
-but have no direct recording here. Neither RunDirect carry nor a
-damage launch was observed. No CSV or catalog keys change.
+a hit, and it wraps twice. The [callbacks and dispatch](../hitbox-phases.md#running-and-ledge-timeouts)
+match Peach's. Neither RunDirect carry nor a damage launch was observed
+in these recordings. No CSV or catalog keys change.
 
 ```sh
 python -B scripts/extract-jump-witnesses.py "$TRACE_ROOT" --movement | cmp - test_artifacts/movement_passes.jsonl
+```
+
+### Peach ledge timeout
+
+Two additional Pokémon Stadium matches mirror Peach on ports 1 and 2.
+Both players hold X on Slippi frames 73–79, then tap X on 84. Only
+the target holds outward on 84 and inward on 145–153. It stays neutral
+afterward. The other port holds outward from 258 to finish the match.
+Both targets are at 0% with no hitlag and no parasol.
+
+| POST_FRAME | Motion | Raw → public | Hurtbox state |
+| --- | --- | --- | --- |
+| 201 | FallAerial | 1 → 2 | 0 |
+| 202–208 | CliffCatch | 1–7 → 1–7 | 2 |
+| 209–848 | CliffWait | 0–159 → 1–160, four cycles | 2 through 238, then 0 |
+| 849–919 | DamageFall | 0–29 → 1–30 twice, then 0–10 → 1–11 | 0 |
+| 920 | DeadDown | −1 → −1 | 0 |
+
+The [reducer](../../scripts/cliff_timeouts.py) checks 5,698 PRE/POST pairs
+and matches 1,862 native pre-tick reads to POST_FRAME `T−124`. Submitted
+inputs appear in PRE_FRAME `T−122`. Do not use PRE_FRAME motion as the
+previous POST_FRAME. The [float at `fp+0x2344`](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/types.h)
+decreases from 640 to 1 on both waits. At public 1 it reads 640, 480,
+320 and 160. Neither the timer nor intangibility restarts on wrap.
+The [expiry check](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_CliffWait.c#L37-L74)
+explains departure; the reads do not sample zero or the callback itself.
+This does not test high percent, manual release or damage launch.
+
+The [fixture](../../test_artifacts/cliff_timeouts.jsonl) stores unit-rate
+spans `[first frame, motion, first raw, first public, hurtbox state,
+first timer or null, count]`. The timer steps down; the counters step up.
+Against `fc29146`, 1,280 wait and 142 tumble samples gain one. The 18
+adjacent samples do not change. The fixture needs no private recording.
+
+```sh
+python -B scripts/extract-grounded-entries.py --cliff "$TRACE_ROOT/cliff" | cmp - test_artifacts/cliff_timeouts.jsonl
+python -m unittest test_jump_witnesses
 ```
 
 ### Grounded dance recordings
@@ -874,6 +910,7 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/respawn_passes.jsonl`: `d7eb78f90176d71d91c2e86ee5bec33d3e8420dbf6a1db74b4ed3a333db497c6`
 - `test_artifacts/jump_passes.jsonl`: `ae8116a4d0367f3eeb5a694898d095f52d6c57821d01b9b4d0d88e2a012335c8`
 - `test_artifacts/movement_passes.jsonl`: `52426bd7a53a6dc726f834d90bd55c77ca2ae269603f4a08bd17e8a659d7ae00`
+- `test_artifacts/cliff_timeouts.jsonl`: `f6ecafe68a01ffdad1e7ae8f1077a178e9d24d2f4f246c35068d291603b37869`
 - `test_artifacts/dance_entries.jsonl`: `9224bf8fe11dfbdd41d2dae9bb08066a1944d7f16d180f6027067cb83f7911d0`
 - `test_artifacts/dance_thirds.jsonl`: `7a78797d600b73a1ed4c7d2aa50d10497268a3eb51ff26199ff7378a4adaec06`
 - `test_artifacts/dance_windows.jsonl`: `9d378f6b08e5b24dda1061a12118fc36039a01aea9ced498977128aa276ed054`
