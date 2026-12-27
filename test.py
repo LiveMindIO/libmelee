@@ -1094,6 +1094,36 @@ class PostFrameParsingTests(unittest.TestCase):
                 )
                 self.assertEqual([stream.step(fighter, 43, raw).action_frame for raw in (0, 0.7525, 1.505)], [1, 1, 2])
 
+    def test_dk_cargo_squat_jump_fall_and_landing_freeze_at_one(self) -> None:
+        stream = CounterStream()
+        for motion in (356, 357, 358, 359):
+            with self.subTest(motion=motion):
+                self.assertEqual(
+                    [stream.step(3, motion, 0, air=motion in (357, 358)).action_frame for _ in range(3)],
+                    [1, 1, 1],
+                )
+        self.assertEqual(stream.step(3, 360, 0).action_frame, 0)
+        for fighter, expected in ((1, (1, 1)), (13, (2, 1)), (18, (2, 2))):
+            with self.subTest(fighter=fighter):
+                self.assertEqual(tuple(stream.step(fighter, m, 1).action_frame for m in (357, 359)), expected)
+
+    def test_cargo_throw_transfers_and_fractional_throws_keep_the_supplied_clock(self) -> None:
+        stream = CounterStream()
+        for ground in range(361, 365):
+            air = ground + 4
+            for motion, raw in ((ground, 1), (ground, 7), (air, 7), (air, 8), (ground, 8)):
+                with self.subTest(motion=motion, raw=raw):
+                    self.assertEqual(stream.step(3, motion, raw, air=motion == air).action_frame, raw)
+        for fighter, motion in ((18, 219), (18, 221), (3, 239), (3, 241)):
+            with self.subTest(fighter=fighter, motion=motion):
+                self.assertEqual(
+                    [
+                        stream.step(fighter, motion, raw).action_frame
+                        for raw in (0.877193, 1.754386, 7.017544, 7.894737)
+                    ],
+                    [0, 1, 7, 7],
+                )
+
     def test_common_shield_release_and_stun_restart_without_advancing(self) -> None:
         stream = CounterStream()
         for fighter in range(27):
