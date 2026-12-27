@@ -22,6 +22,8 @@ Link. [Bowser](bowser-clocks.md) separates fresh starts, seeks and landing.
 its first static pose and Parasol's early projectile marker from fighter slots.
 [Inhale](inhale-clocks.md) wraps without recreating slots.
 [Chain](sheik-clocks.md) changes slot activity at a fixed counter.
+[Relative jabs](rapid-loop-timers.md#native-whiffs) start one tick later
+on script resumption, not on every animation wrap.
 See [Pound, Sing, Rest and Rollout](puff-clocks.md), [Shadow Ball and
 Confusion](mewtwo-clocks.md) and [landing attacks](landing-clocks.md)
 for entry-only, carried and rate-dependent prediction limits.

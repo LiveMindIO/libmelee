@@ -5,6 +5,9 @@ import json
 import unittest
 from importlib.resources import files
 
+import numpy as np
+
+import melee
 from frame_witness import CounterStream
 from melee.bot.framedata_query import get_framedata
 
@@ -133,3 +136,45 @@ class GameWatchClockTests(unittest.TestCase):
                             replay.add(raw)
                     self.assertEqual(replay - fresh, set(range(3, 18)) if trigger < 22 else set())
                     self.assertTrue(fresh <= replay)
+
+    def check_first_fresh_rapid_jab(self, plain_by_start: dict[int, int]) -> None:
+        """First pulse before any wrap; see rapid-loop-timers.md."""
+        data = melee.FrameData()
+        stage = melee.Stage.FINAL_DESTINATION
+        target = melee.PlayerState(character=melee.Character.FOX, on_ground=True)
+        players = [self.stream.step(24, 343, raw) for raw in range(8)]
+        self.assertEqual([p.action_frame for p in players], list(range(1, 9)))
+        result = get_framedata(24, 343)
+        self.assertIsNone(result.phase_data_error)
+        (summary,) = result.resolved_actions
+        self.assertEqual(
+            [(r.hitbox_index, r.start_frame, r.end_frame) for r in summary.hitbox_active_ranges],
+            [(1, 5, 7), (2, 5, 7), (3, 5, 7)],
+        )
+        self.assertEqual([g.hitbox_id for g in result.phase_hitboxes], [0, 1, 2])
+        for group, phase_id in zip(result.phase_hitboxes, ("0:32:1", "1:32:1", "2:26:1"), strict=True):
+            phase = group.phases[0]
+            self.assertEqual((phase.phase_id, phase.combat.damage), (phase_id, 3))
+            self.assertEqual((phase.start_frame, phase.end_frame), (6, 8))
+            positions = {pose.frame: pose.x for pose in phase.frames}
+            self.assertEqual(list(positions), [6, 7, 8])
+            for start, plain in plain_by_start.items():
+                with self.subTest(phase=phase_id, start=start):
+                    actor = players[start - 1]
+                    self.assertTrue(actor.on_ground)
+                    actor.facing = True
+                    rows = data.framedata[actor.character][actor.action]
+                    self.assertIn(start, rows)
+                    self.assertIn(start + 1, rows)
+                    target.position.x = np.float32(positions[start + 1])
+                    self.assertEqual(data.in_range(actor, target, stage), plain)
+                    self.assertEqual(data.in_range(actor, target, stage, phase_id=phase_id), start + 1)
+                    target.position.x = np.float32(1000)
+                    self.assertEqual(data.in_range(actor, target, stage), 0)
+                    self.assertEqual(data.in_range(actor, target, stage, phase_id=phase_id), 0)
+
+    def test_first_fresh_rapid_jab_next_keys(self) -> None:
+        self.check_first_fresh_rapid_jab({5: 6, 6: 7})
+
+    def test_first_fresh_rapid_jab_last_pose_disagrees_with_csv(self) -> None:
+        self.check_first_fresh_rapid_jab({7: 0})

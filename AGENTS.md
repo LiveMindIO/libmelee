@@ -295,6 +295,11 @@ uv pip install --python .venv/bin/python .
   for [Inhale and Chain](docs/sweetspot-roster-audit/loop-witnesses.md).
   An animation wrap need not recreate slots. At a repeated counter the
   slots can move or clear. Never count an entry-only pose as a prediction.
+- Run `python -m unittest test_charge_witnesses test_relative_witnesses`
+  for [Shadow Ball](docs/sweetspot-roster-audit/mewtwo-clocks.md#native-whiffs)
+  and [relative jabs](docs/sweetspot-roster-audit/rapid-loop-timers.md#native-whiffs).
+  An animation wrap need not resume a script. Compare elapsed ticks and
+  timer state before attributing activity to a public counter.
 - Run `python -m unittest test_recorder_origins test_pikachu_witnesses
   test_space_animal_clocks test_zelda_clocks` for recorder collisions,
   frozen travel, launch and reappearance evidence. The [verification inventory](docs/sweetspot-roster-audit/public-frame-verification.md)
@@ -373,6 +378,10 @@ uv pip install --python .venv/bin/python .
   [Inhale 354/372](docs/hitbox-phases.md#inhale) wraps on an 18-frame
   clock. Preserve CSV 1, omit 2 and start poses at 2. Landing can keep
   the air slot instead of creating both grounded slots.
+  [Shadow Ball](docs/hitbox-phases.md#shadow-ball) carries an eight-frame
+  clock into full charge. CSV 1 fits raw 0 on 342/347 but raw 1 on
+  343/348. Project full-charge CSV 1–7 to 2–8; key 2's ownership
+  remains uncertain. Keep static poses; pulses drift across wraps.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

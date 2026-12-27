@@ -63,7 +63,9 @@ def _expected_public_shift(character_id: int, action_id: int) -> int:
 
 
 def _expected_csv_key(fighter: int, motion: int, key: int) -> int:
-    if (fighter, motion) in ((3, 375), (4, 354), (4, 372), (4, 390), (8, 365)):
+    if fighter == 16 and motion in (343, 348):
+        return key + 1
+    if (fighter, motion) in ((3, 375), (4, 354), (4, 372), (4, 390), (8, 365), (16, 342), (16, 347)):
         return 1 if key == 1 else key + 1
     if (fighter, motion) == (19, 354):
         return key - 1
@@ -1869,6 +1871,32 @@ class HitboxPhaseTests(unittest.TestCase):
         self.assertGreater(abs(phase.frames[0].y - samples[1].hitboxes[0].y), 0.1)
         for pose in phase.frames:
             self.assertAlmostEqual(pose.y, samples[pose.frame].hitboxes[0].y, delta=0.000002)
+
+    def test_shadow_ball_charge_projects_recorded_keys_but_not_static_poses(self):
+        data = melee.FrameData()
+        for motion in (342, 347, 343, 348):
+            with self.subTest(motion=motion):
+                charging = motion in (342, 347)
+                action = melee.Action(motion)
+                result = query.get_framedata(16, motion)
+                samples = {k: s for s in result.segments for k in range(s.start_frame, s.end_frame + 1)}
+                self.assertEqual(sorted(samples), [1, *range(3, 9)] if charging else list(range(2, 9)))
+                self.assertEqual(set(data.framedata[melee.Character.MEWTWO][action]), set(samples))
+                self.assertEqual(
+                    [k for k, s in samples.items() if s.hitboxes[0].active],
+                    [1, 5, 6, 7] if charging else [2, 4, 7],
+                )
+                summary, = result.resolved_actions
+                self.assertEqual(
+                    [(r.start_frame, r.end_frame) for r in summary.hitbox_active_ranges],
+                    [(1, 1), (5, 7)] if charging else [(2, 2), (4, 4), (7, 7)],
+                )
+                self.assertEqual(result.phase_hitboxes, _action_hitboxes(melee.Character.MEWTWO, action))
+                raw = query.get_raw_framedata_csv(16, motion, attack_state="attacking")
+                self.assertEqual(
+                    [r["frame"] for r in raw.rows if r["hitbox_1_status"] == "True"],
+                    ["1", "4", "5", "6"] if charging else ["1", "3", "6"],
+                )
 
     def test_pk_thunder_body_recording_omits_one_rise_not_a_hitbox_clear(self):
         result = query.get_framedata(8, 365)

@@ -15,6 +15,7 @@ PROBES = (
     "test_hitbox_phases.HitboxPhaseTests.test_normal_windows_against_entry_and_script_clocks",
     "test_hitbox_phases.HitboxPhaseTests.test_public_activity_and_adjacent_inactive_samples",
     "test_hitbox_phases.HitboxPhaseTests.test_rapid_jab_boundary_predictions_use_public_loop_keys",
+    "test_game_watch_clocks.GameWatchClockTests.test_first_fresh_rapid_jab_next_keys",
     "test_hitbox_phases.HitboxPhaseTests.test_game_watch_fresh_special_boundary_predictions",
     "test_plumber_clocks.PlumberClockTests.test_next_key_predictions_require_recorded_rows",
     "test_sword_special_clocks.SwordSpecialClockTests.test_selected_predictions_require_recorded_movement",
@@ -100,7 +101,10 @@ def main() -> None:
 
     if FROZEN - covered:
         raise SystemExit("Missing frozen-counter control")
-    print(f"Positive pairs: {len(covered)}/{len(catalog)} (includes {len(FROZEN)} frozen clocks and partial DK)")
+    print(
+        f"Positive pairs: {len(covered)}/{len(catalog)} "
+        f"(includes {len(FROZEN)} frozen clocks; partial coverage for DK and Game & Watch)"
+    )
     print(f"Excluding frozen clocks: {len(covered - FROZEN)}")
     print(
         f"Remaining {len(missing)}: {len(phases)} phases, {poses} poses, "

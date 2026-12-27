@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `36bf804113ef5837b96597e8260e63c01b861c32`. The checks below verify
+at `214983144ff978656c012c936e875bc9c910d2e5`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -28,22 +28,24 @@ specific paths, not roster-wide live timing.
   Tests derive expected shifts independently of `actiondata.csv` and the runtime map.
 - Checked all 64,717 historical CSV rows across 1,592 pairs. Parsed rows use
   the last observation at a duplicate key (49 repeats, six changed values).
-  **133** pairs use a CSV projection (5,021 rows, 4,952 changed keys).
-  Of these, 114 also project the catalog. The 19 CSV-only corrections
+  **137** pairs use a CSV projection (5,049 rows, 4,978 changed keys).
+  Of these, 114 also project the catalog. The 23 CSV-only corrections
   cover nine tethers, four Thunder recordings, three flights, Zelda 354,
-  [DK 375](special-witnesses.md) and [Ness 365](ness-clocks.md).
+  [DK 375](special-witnesses.md), [Ness 365](ness-clocks.md) and
+  [four Shadow Ball loops](mewtwo-clocks.md).
   The six release tails, Falco 356 and Peach 360 change only the catalog.
 - [Recorder collisions](branch-frame-origins.md#limits-of-the-first-row-and-iasa)
-  preserved raw 0 at key 1 in **69** recordings. Do not invent public 2.
-  Another 59 provisionally start at 2, three flights start at 5, and
+  preserved raw 0 at key 1 in **71** recordings. Do not invent public 2.
+  Another 59 provisionally start at 2. Both full-charge recordings also
+  start at 2: key 1 fits raw 1, not raw 0. Three flights start at 5, and
   two Zelda recordings subtract one to start at 1. Kirby `4:48` has
   inactive raw 0, **missing** movement at public 2 despite live and
   catalog activity, and a first positive prediction at 3.
-- **763/790** pairs have a positive offline phase prediction from a
-  public counter of at least 1 to the next key. **758** remain after
+- **764/790** pairs have a positive offline phase prediction from a
+  public counter of at least 1 to the next key. **759** remain after
   excluding five synthetic frozen-counter checks (Pikachu travel, Kirby
-  Stone and Yoshi Egg Roll). This includes partial DK coverage and is
-  not a count of live paths. The first 671 cover 581 normals and grabs, 36
+  Stone and Yoshi Egg Roll). Coverage for DK and Game & Watch is partial.
+  These are offline counts. The first 671 cover 581 normals and grabs, 36
   dance actions, two activations, grounded Spin Attack, five rapid jabs,
   Hand Slap, Luigi's taunt and [44 specials](#special-actions-retaining-their-keys).
   For normals, compare individual slot activity as well as the union of
@@ -79,6 +81,7 @@ specific paths, not roster-wide live timing.
 | [Chain](sheik-clocks.md) | 2 | 349/352, 24 selected probes. At repeated counter 25, both enabled and cleared slots occur. |
 | [Pound and right-facing Sing](puff-clocks.md) | 4 | 363/364/367/368, 232 selected probes. Air Sing has no movement after 97. |
 | [Shadow Ball and Confusion](mewtwo-clocks.md) | 6 | 342/343/347/348 charge lookups test the package, not an entire pulse history. Both Confusion starts use 12–15. |
+| [Game & Watch rapid jab](#rapid-jab-loops) | 1 | 343, first fresh pulse only. Six selected probes at 6–7. |
 
 ### Checks against earlier wheels
 
@@ -127,6 +130,13 @@ source and installed wheel.
 From `37b0807` to `36bf804`, only `4:354,372` change in both reports.
 The previous wheel fails exactly those two cases in each of the catalog
 and CSV projection checks. Console and replay sections stay unchanged.
+
+From `36bf804` to `2149831`, only the four Shadow Ball recordings
+`16:342,343,347,348` change. Console adds 343/348. Both replay sections
+and the entire pose catalog stay unchanged. The previous wheel fails
+four CSV projections and both full-charge next-key checks. The intermediate
+`228caa4` wheel still fails the two full-charge projections and predictions:
+correcting the counter without moving those samples loses the hit at 7.
 
 ### Special actions retaining their keys
 
@@ -226,8 +236,20 @@ each two-frame pulse, and the historical CSV independently. The
 [collision samples](collision-witnesses.md#loop-landing-and-tether-runs)
 cover Fox, Falcon, Kirby and Sheik, not Falco. The [independent timer replay](rapid-loop-timers.md)
 predicts a one-tick difference between fresh and resumed relative waits
-for Mewtwo `16:48` and Game & Watch `24:343`. Neither has a live witness.
-Do not apply a constant shift to either recording.
+for Mewtwo `16:48` and Game & Watch `24:343`. The [native whiffs](rapid-loop-timers.md#native-whiffs)
+confirm this on all 386 observed loop passes. Do not apply a constant
+shift to either recording. At public 5, both Mewtwo lookups miss the
+fresh pulse at 6. At 4 they return 5, before the first activation.
+
+For Game & Watch `24:343`, count only the **first fresh pulse**. At unit
+rate the first dispatch subtracts one from zero; relative wait 6 leaves 5.
+The script enables IDs 0, 1 and 2 at base damage 3 for raw 5–7 (public
+6–8). The CSV records activity at 5–7. With a grounded Fox at each pose's
+X, plain and phase-selected `in_range` agree on **5→6 and 6→7**.
+From 7, selection returns 8 and plain returns 0: row 8 exists with no
+active CSV slots. This discrepancy stays outside the recount. Both paths
+return 0 at X=1000. These offline lookups establish no timing after a
+wrap or resumption, live collision, or correspondence of CSV slots to IDs.
 
 ### Landing attack clocks
 
@@ -284,9 +306,9 @@ offset again; see [the paired control](collision-witnesses.md#loop-landing-and-t
 
 ### Remaining inventory
 
-The **27** catalog pairs outside the 763 positive checks include 156
-phases, 543 poses and 814 CSV rows. Of these, 15 have different source
-activity sets (nine `True`, six `False`). Equality on the other 12
+The **26** catalog pairs outside the 764 positive checks include 135
+phases, 480 poses and 803 CSV rows. Of these, 14 have different source
+activity sets (eight `True`, six `False`). Equality on the other 12
 (four `True`, eight `False`) is not evidence for retaining the keys.
 
 - Ten lack active CSV slots: both Climbers' 343, four Luigi and two Pichu
@@ -297,8 +319,8 @@ activity sets (nine `True`, six `False`). Equality on the other 12
 - Four [landing attacks](landing-clocks.md) have no future pose with a
   movement row. Kirby can reach public 2 or skip it entirely.
 - Three copied [Nana recordings](climber-clocks.md) do not establish
-  native dispatch. Two [Rollout releases](puff-clocks.md) freeze, and
-  two [rapid jabs](rapid-loop-timers.md) depend on script resumption.
+  native dispatch. Two [Rollout releases](puff-clocks.md) freeze.
+  Mewtwo's [rapid jab](rapid-loop-timers.md) still lacks a counted probe.
 
 The [recount](../../scripts/audit-prediction-coverage.py) runs the named
 prediction tests and records phase-selected next-key results, excluding
@@ -320,7 +342,7 @@ by internal fighter ID, not enum aliases or a list of offsets to apply.
 | 19 | 353, 354 | — |
 | 22 | — | 360, 365 |
 | 23 | 347, 352 | — |
-| 24 | 343 | 351 |
+| 24 | — | 351 |
 
 Across **all 790** catalog pairs:
 
@@ -337,9 +359,10 @@ rather than a uniform offset. The 21 CSV pairs missing Console metadata
 **include** the 13 catalog pairs. Of the 134 historical `True` catalog
 entries, 117 are projected and 17 retain their keys. Among the latter,
 three have generator adjustments. Three catalog projections lack metadata
-and two (`19:342`, `9:360`) have `False`. The 42 source disagreements become 46
+and two (`19:342`, `9:360`) have `False`. The 42 source disagreements become 47
 after projection: Fox `1:356` and Kirby `4:354,372,390` lack movement at public
-2 despite a catalog pose. Do not apply another offset based on this partition.
+2 despite a catalog pose. Mewtwo `16:342` has recorded activity at 1, 5–7
+versus static 1, 4–6. Do not apply another offset based on this partition.
 
 The 21 missing historical flags break down as follows. This table concerns
 **Console only**. It does not turn identical inactive rows into evidence
@@ -364,12 +387,12 @@ These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
 entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
-outside `actiondata.csv`. The 242 Console supplements include those 14,
+outside `actiondata.csv`. The 244 Console supplements include those 14,
 54 pulls, four grab overrides, 24 additional waits, 27 pummels,
 two grounded side-B activations, 93 additional aerial landings,
 three carried flights, Fox 355, DK 227, seven DownStand entries, four
 Giant Punch loop/cancel entries, six Kirby Cutter/Stone motions, Ness
-361 and Peach 360. DK 227 shares DK 224's clock but is absent from the fixture.
+361, Peach 360 and Mewtwo 343/348. DK 227 shares DK 224's clock but is absent from the fixture.
 Twelve public zeros remain: eight action-91 wraps
 across DK and Marth, and four fractional throw entries (`18:219,221`,
 `3:239,241`). Both fixtures contain negative counters outside the catalog.
@@ -393,6 +416,57 @@ capsule's state/damage at collision evaluation. Include adjacent ticks, a
 whiff and an overlapping target. Separate enablement from intersection and
 accepted damage. Exclude Zelda's carried re-entry when testing fresh 353→354.
 
+## Offline roster profile
+
+The [Shadow Ball](mewtwo-clocks.md#native-whiffs) and [relative jab](rapid-loop-timers.md#native-whiffs)
+runs use the existing offline roster selector, **not** the earlier
+no-cheat profile. A temporary Dolphin home disables the six system groups
+and enables only Runner's `Crowd Control Unlock All` group (SHA-256
+`201dbf900f2870592bcfd66da001dd43d7cf18842bc48b73103ee7b0af04a568`).
+The Slippi device is present; spectator, recording and online play are
+off. The harness permits Unix sockets only, reads the disc read-only,
+drives controller pipes and observes guest state through DAP. Each run
+compares 16 bytes at each of 42 probe sites with the retail executable.
+Dolphin SHA-256: `bfb51eb54a3c7bd4fbe615261247d7a8cdb5cc9e35bc007c0eaece6b0dcc4f46`.
+Only complete runs with `end` before teardown are used.
+
+As a control, replaying [Inhale](loop-witnesses.md) with this profile
+matched all 222 collision observations on motion, raw counter, rate,
+timer, slots, geometry, inputs and damage, plus all 650 negative grab
+results. This is a path-specific control, not proof that every setting
+or callback is identical. Collision and late snapshots are not Slippi
+post-frame packets.
+
+The numeric fixtures run without a disc or emulator. To regenerate them
+from the private complete traces, set `OFFLINE` to the archive containing
+the harness, manifest and JSONL inputs:
+
+```sh
+python -B scripts/extract-charge-witnesses.py "$OFFLINE" | cmp - test_artifacts/charge_passes.jsonl
+python -B scripts/extract-relative-witnesses.py "$OFFLINE/relative.jsonl" | cmp - test_artifacts/relative_passes.jsonl
+```
+
+- `charge_passes.jsonl` (328 rows): `503ca38f1a9a41ca72ff21f48219a60045781a318b6e6d3617d6866521f5bed8`
+- `relative_passes.jsonl` (386 rows): `d9818715d0c07cd6e9f9bb59fea940a0ed8118f0a19bb6a72f50a6a01d080979`
+
+### Separate Slippi recordings
+
+Two more offline matches repeated those inputs with the stock Slippi
+Recording group enabled and only the tick probe armed during play.
+Each temporary replay had a finalized raw length and one terminal GAME_END.
+Before teardown, the harness decoded the payload-size table and retained
+numeric POST_FRAME fields, not replay bytes. It compared the native
+big-endian float at event offset `0x22` with `Console.step()` on the same
+file for both ports over frames −123 through 400.
+
+Both runs reproduced every pre-tick player snapshot in the trace window.
+At frame `tick − 123`, motion, raw counter and percent match the separate
+late snapshots for all **328** Shadow Ball and **448** jab samples.
+Either adjacent frame fails every comparison. The promotions at Slippi
+frames 164 and 174 carry raw 7 and then wrap to 0, parsed as **8→1**.
+This checks sampling on these two paths, not the original CSV recording,
+not aerial full charge and not the timing of changes within a tick.
+
 ## Reproduce
 
 From this checkout, use a clean extractor worktree at
@@ -413,6 +487,7 @@ python -m unittest test_recorder_origins test_pikachu_witnesses test_space_anima
 python -m unittest test_climber_clocks test_luigi_clocks test_dk_clocks test_falcon_clocks
 python -m unittest test_special_witnesses test_bowser_clocks test_ness_clocks test_link_clocks test_samus_clocks test_sing_clocks
 python -m unittest test_peach_clocks test_yoshi_clocks
+python -m unittest test_charge_witnesses test_relative_witnesses
 python -m unittest test_loop_witnesses test_inhale_clocks test_sheik_clocks test_puff_clocks test_mewtwo_clocks test_landing_clocks
 python -m unittest test.PostFrameParsingTests.test_grab_clocks_keep_pull_time_and_restart_wait_and_pummel \
   test.SLPFile.test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction
@@ -439,8 +514,8 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/pikachu_passes.jsonl`: `09ca05fddc649dea83429bcaa99f7dea81b6af5f015f790348ac7a004b7615c4`
 - `test_artifacts/special_passes.jsonl`: `4782805ef26bb39d2da9e237af41e727206b3d3282eb31e51b825efbe609adb6`
 - `test_artifacts/loop_passes.jsonl`: `cb19a376f878e6e39c07b53fa44b7f375cc587d9514fcb585147ba16dbac56dd`
-- `origins.json`: `964756ad66672d579e1646dfe3bb894fd2af5b914d3f7a994bad3f034d56ed48`
-- `origins.json` without `--disc-report`: `31d62a5b41f79fa4f79667c2ec32ba4aea48e456d5292d6628d8603dd23ae02f`
+- `origins.json`: `1e9a4f530280cb1e51d57e0aa6f02653e7d1f2a520590220b0c53fc3a0a6c515`
+- `origins.json` without `--disc-report`: `2bd67440968c0b8704b03a646d967fbf2a16b77c723fa6e14f64d3ce293a444e`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.

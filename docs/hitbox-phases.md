@@ -78,11 +78,11 @@ separate from the raw post-frame counter.
 **114 pairs** project both CSV and catalog timing (518 phases, 1,445 poses).
 Eight more project only the catalog: [Peach Bomber](#peach-bomber),
 [Falco's launch](#up-special-launches) and [six release tails](#carried-launches).
-Nineteen more project only the CSV:
+Twenty-three more project only the CSV:
 three [tether aerials](#tether-aerials), six [grounded tether grabs](#grounded-tether-grabs),
 three [flights](#carried-launches), four [Thunder recordings](#recorder-collisions),
 [Zelda's airborne reappearance](#zelda), [DK's aerial charge loop and
-Ness's aerial launch](#charge-loops-and-cutter).
+Ness's aerial launch](#charge-loops-and-cutter) and four [Shadow Ball loops](#shadow-ball).
 Use the public keys directly. A CSV conversion need not be a constant offset.
 
 - [Normal follow-up jabs and grabs](sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
@@ -148,7 +148,8 @@ established, `csv_public_frame` keeps key 1 and adds one to later keys.
 Public 2 has **no row**. Raw CSV filters still use historical keys.
 This applies to [59 earlier projections](sweetspot-roster-audit/branch-frame-origins.md#limits-of-the-first-row-and-iasa),
 the four Thunder recordings below, Fox's aerial launch, the three
-[air recordings](#charge-loops-and-cutter) and [both Inhale loops](#inhale).
+[air recordings](#charge-loops-and-cutter), [both Inhale loops](#inhale)
+and [both Shadow Ball charge loops](#shadow-ball).
 Another 59
 recordings still begin at public 2 provisionally. This does not establish
 which inactive sample survived.
@@ -226,6 +227,29 @@ Animation wraps without another create. A fresh grounded loop has IDs
 0 and 1; a fresh air loop has only the larger ID 1. Landing can carry
 that air slot into 354 without recreating either grounded slot. Do not
 infer capture, reactivation or release time from a pose or the final key.
+
+### Shadow Ball
+
+Mewtwo's ground and air charge loops `16:342/347` start at raw 0.
+[Full charge](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftMewtwo/ftMt_SpecialN.c#L554-L584)
+and its [air equivalent](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftMewtwo/ftMt_SpecialN.c#L697-L728)
+`343/348` carry that time. Console maps raw 0–7 to **1–8** in all
+four motions. A promotion at raw 7 followed by a wrap gives 8→1.
+
+On `342/347`, [recorded slot 1](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/83372c21de82b71bd66bf031ebae30ddb631f018/docs/sweetspot-roster-audit/mewtwo-clocks.md#why-the-recording-order-matters)
+at key 1 fits raw 0, not raw 1. Preserve key 1, map 2–7 to **3–8**
+and leave 2 missing. Recorded activity is **1, 5–7**. Script replay
+predicts activity at 2 on the first uninterrupted pass.
+
+On `343/348`, all active samples fit their raw numbers (1, 3, 6).
+Translate CSV 1–7 to **2–8**, with recorded activity at **2, 4, 7**.
+Inactive key 2 could represent raw 0 or 2. Apply the ordinary shift
+provisionally, not a special 2→1 remap. Neither the absence at public
+1 nor inactivity at 3 establishes a live boundary.
+
+The script repeats every five ticks against an eight-frame animation.
+A constant shift cannot align the static poses to every pass. Keep their
+original keys; do not infer release time or projectile contact.
 
 ### Peach Bomber
 
@@ -379,13 +403,13 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console supplements 242 pairs: these 14 starts, DK's
+`actiondata.csv`. Console supplements 244 pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
 [Fox 355](#up-special-launches), [three carried flights](#carried-launches),
 [93 additional aerial landings](#aerial-landings), [18 getup and
-special clocks](#charge-loops-and-cutter) and [Peach Bomber](#peach-bomber).
-Only 18 supplements have CSV rows.
+special clocks](#charge-loops-and-cutter), [Peach Bomber](#peach-bomber)
+and [two full-charge loops](#shadow-ball). Only 20 supplements have CSV rows.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
 

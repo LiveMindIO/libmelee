@@ -5,18 +5,18 @@ raw and public counters. Only Confusion has agreement across the entire
 fresh window. The two full-charge probes use recorded keys on a carried
 clock. No prediction starts at a fabricated frame zero.
 
-| Motion | DAT | Console today | CSV active | Catalog active | Selected public keys tested with CSV activity |
+| Motion | DAT | Console | CSV active → public | Catalog active | Selected public keys tested with CSV activity |
 | --- | ---: | --- | --- | --- | --- |
-| 342 charge | 296 | raw + 1 | 1, 4–6 | 1, 4–6 | 5, 6 |
-| 347 air charge | 301 | raw + 1 | 1, 4–6 | 1–2, 5–7 | 5, 6 |
-| 343 full | 297 | raw | 1, 3, 6 | 1–2, 5–7 | 6 |
-| 348 air full | 302 | raw | 1, 3, 6 | 1–2, 5–7 | 6 |
+| 342 charge | 296 | raw + 1 | 1, 4–6 → 1, 5–7 | 1, 4–6 | 5, 6 |
+| 347 air charge | 301 | raw + 1 | 1, 4–6 → 1, 5–7 | 1–2, 5–7 | 5, 6 |
+| 343 full | 297 | raw + 1 | 1, 3, 6 → 2, 4, 7 | 1–2, 5–7 | 7 |
+| 348 air full | 302 | raw + 1 | 1, 3, 6 → 2, 4, 7 | 1–2, 5–7 | 7 |
 | 351 Confusion | 305 | raw | 12–15 | 12–15 | 12–15, both IDs |
 | 352 air Confusion | 306 | raw | 12–15 | 12–15 | 12–15, both IDs |
 
 Sources: [motion table][motions], `origins.json` → `contexts["16:…"]`
-([disc report][disc], [join][join]) and candidate wheel. All six retain
-their packaged keys. The 138 CSV rows, six origin flags and 35 poses in
+([disc report][disc], [join][join]) and `2149831`. All six retain
+their raw CSV and catalog keys. The 138 CSV rows, six origin flags and 35 poses in
 12 phases agree between the wheel and the [verification checkout][verification].
 
 ## Entry and activity
@@ -38,7 +38,7 @@ their packaged keys. The 138 CSV rows, six origin flags and 35 poses in
   before any wrap. The extractor reports event times 0/3/5/8; only 342
   has a generator adjustment of −1. From public 3 the selected lookup
   returns 4 for 342 and 5 for 347; from 6 it returns 0 and 7 respectively.
-  The unfiltered CSV returns 4 then 0 for both. The air CSV and catalog
+  The unfiltered lookup returns 5 then 7 for both. The air CSV and catalog
   also have opposite X signs on their common active keys.
 - **Full charge.** [Ground][full-g] and [air][full-a] pass `cur_anim_frame`
   at speed 1. [UpdateCmd][flags] omits `SkipHit`: [old slots clear][clear]
@@ -71,8 +71,11 @@ active raw 2 and leaves 1, 3, 6 active. But this is **not unique**.
 Sampling ticks 0–7 or ticks 0, 11, 42–47 after promotion gives the same
 order and active keys. In the second case tick 11 supplies inactive raw
 2 instead. The five-tick pulse and eight-frame animation drift apart.
-The original sampling sequence is unavailable. Do not remap full-charge
-key 2 or treat a wrap as a new script entry.
+The original sampling sequence is unavailable. Do not infer which tick
+survived from the new capture. Both full-charge recordings have active XY
+samples matching **raw 1, 3, 6**. Translate 1–7 to 2–8, including the
+ordinary +1 on inactive key 2 provisionally. Do not special-case it to
+public 1 or infer a live clear at 3.
 
 For **342/347**, hold the first ID 0 bone-58 definition fixed and compare
 the recorded XY offsets against animation times 0–7 at both facings using
@@ -82,7 +85,33 @@ Keys 4–6 fit the same raw numbers. This supports keeping key 1 and
 projecting keys 2–7 to public 3–8. This is a recording correction, not
 an instruction to move the catalog. Ground catalog keys 1,4,5,6 sample
 times 2,5,6,7. Air keys 1,2,5,6,7 sample those same-numbered times.
-Pose time alone cannot establish activity.
+Pose time alone cannot establish activity. No static poses were moved.
+
+## Native whiffs
+
+The [offline profile](public-frame-verification.md#offline-roster-profile)
+recorded 328 fighter collision passes at ticks 150–313. Both startups
+advance through raw 1–17. P1 enters 342 at tick 168 and P2 enters 347
+at 178. ID 0 (base 2) is enabled at raw 0–1 and 4–6 on each first pass,
+but **not** at the next raw 0. At tick 192 P2 lands in 342 at raw 6
+without a slot. Do not restart the eight-frame clock on landing.
+
+Both promotions occur 119 ticks after entering charge. At 287 and 297
+respectively, 342 raw 6 → 343 raw 7 → 343 raw 0 gives **7→8→1**.
+The first two full-charge passes are empty, then ID 0 appears at raw
+1–3, clears at 4 and reappears at 6. The next raw 0 still has that slot.
+The 44 full-charge passes cover only grounded 343. No hit, released
+article or aerial 348 was observed.
+
+The [fixture](../../test_artifacts/charge_passes.jsonl) stores collision,
+apply and late sequence numbers for each player. Each callback lists
+sequence, motion, raw counter, timer, ID 0 state and any arguments.
+Each enabled slot lists ID, state, base damage, radius and center XY
+relative to the fighter. [Tests](../../test_charge_witnesses.py) check
+34 wraps, both seeks into full charge and all 11 active CSV positions
+for the three captured loops. Each matches only its projected public
+counter within 0.00001 XY units. A [separate Slippi recording](public-frame-verification.md#separate-slippi-recordings)
+reproduced the late counters, including both promotions and wraps.
 
 ## Reproduce and limits
 
@@ -91,20 +120,22 @@ the candidate package on `PYTHONPATH`. For the [coverage recount][coverage]
 use `MewtwoClockTests.test_confusion_next_keys_and_target_masks` and
 `MewtwoClockTests.test_charge_next_keys_with_recorded_activity` in that
 module. Charge uses raw 3/4 → public 4/5 → prediction 5/6; full uses raw
-and public 5 → prediction 6. Confusion uses raw 11–14, adjacent stops,
+5 → public 6 → prediction 7. Confusion uses raw 11–14, adjacent stops,
 two target states and an outer-only distance. Synthetic packets test parsing
-and lookup. Neither bundled replay supplies a witness here. Collision,
-sampling order, charge history, later loops and carried slot lifetimes
-remain open.
+and lookup. Neither bundled replay supplies a witness here. Historical sampling order,
+stored-charge entries, alternate paths and accepted contact remain open.
 
-## Runtime candidates — no changes made
+With `EXTRACTOR` and `ISO` as in [reproduction][verification], run the
+[numeric pose comparison](../../scripts/audit-shadow-ball.py) from this checkout:
 
-Review 342's truncated catalog head and second pulse separately from the
-342/347 recorder collision at key 1. Preserve missing samples. Check
-343/348 counter continuity across promotion and wrap: today raw 6 on
-charge and raw 7 on full both parse as 7, then raw 0 on full parses as 0.
-No constant projection resolves all pulse histories. No fresh timing
-correction indicated for 351/352.
+```sh
+PYTHONPATH="$EXTRACTOR" python -BP scripts/audit-shadow-ball.py "$ISO" melee
+```
+
+Use the installed `melee/` directory instead for the wheel. The 14 active
+CSV positions fit within 0.000013 XY units; the next best time misses
+by more than 0.020. The 19 catalog poses include Z and radius checks.
+Output SHA-256: `e5bc7aef89c33dcae586b966c8752fe289b9c88e3b9c4266b6a5e13ed4cd1bcb`.
 
 [motions]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftMewtwo/ftMt_Init.c#L38-L155
 [disc]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/1d0a5673744a343449e429bed867cda369afc126/scripts/audit-disc-frame-origins.py#L140

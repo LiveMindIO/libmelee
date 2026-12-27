@@ -1,0 +1,122 @@
+"""Collision passes for the two relative waits in docs/sweetspot-roster-audit/rapid-loop-timers.md."""
+
+import hashlib
+import json
+import unittest
+from pathlib import Path
+from typing import NamedTuple
+
+from frame_witness import CounterStream
+
+FIXTURE = Path(__file__).with_name("test_artifacts") / "relative_passes.jsonl"
+F32_MAX = float.fromhex("0x1.fffffep127")
+
+
+class Pass(NamedTuple):
+    fighter: int
+    motion: int
+    elapsed: int
+    tick: int
+    raw: int
+    dispatch: list[float]
+    wait: list[float]
+    collision: list[float]
+    hits: list[list[int]]
+
+
+class Loop(NamedTuple):
+    fighter: int
+    motion: int
+    start: int
+    passes: int
+    period: int
+    traversal: int
+    duration: int
+    damage: tuple[int, ...]
+    waiting_cmd: int
+    resume_cmd: int
+
+
+MEWTWO = Loop(16, 48, 169, 188, 51, 51, 1, (2, 2), 32, 48)
+GAME_WATCH = Loop(24, 343, 161, 198, 12, 72, 3, (3, 3, 3), 20, 36)
+
+
+def prediction(loop: Loop, elapsed: int) -> tuple[float, int, list[list[int]]]:
+    """Predict from elapsed time alone. The first relative 6 begins at -1 on entry, 0 after resumption."""
+    traversal, tick = divmod(elapsed, loop.traversal)
+    first = 5 if traversal == 0 else 6
+    for pulse in range(7):
+        start = first + pulse * (6 + loop.duration)
+        if tick < start:
+            return start - tick, loop.waiting_cmd, []
+        if tick < start + loop.duration:
+            state = 2 if tick == start else 3
+            hits = [[slot, state, base] for slot, base in enumerate(loop.damage)]
+            return start + loop.duration - tick, -12, hits
+    return F32_MAX, loop.resume_cmd, []
+
+
+class RelativeWitnessTests(unittest.TestCase):
+    def setUp(self) -> None:
+        data = FIXTURE.read_bytes()
+        self.assertEqual(
+            hashlib.sha256(data).hexdigest(), "d9818715d0c07cd6e9f9bb59fea940a0ed8118f0a19bb6a72f50a6a01d080979"
+        )
+        rows = [Pass(*json.loads(line)) for line in data.splitlines()]
+        self.assertEqual(len(rows), MEWTWO.passes + GAME_WATCH.passes)
+        self.windows = {MEWTWO: rows[: MEWTWO.passes], GAME_WATCH: rows[MEWTWO.passes :]}
+
+    def test_contiguous_passes_and_parsed_clocks(self) -> None:
+        for loop, rows in self.windows.items():
+            stream = CounterStream()
+            previous = 0.0
+            for elapsed, row in enumerate(rows):
+                with self.subTest(fighter=loop.fighter, elapsed=elapsed):
+                    self.assertEqual((row.fighter, row.motion), (loop.fighter, loop.motion))
+                    self.assertEqual(
+                        (row.elapsed, row.tick, row.raw), (elapsed, loop.start + elapsed, elapsed % loop.period)
+                    )
+                    player = stream.step(row.fighter, row.motion, row.raw)
+                    self.assertEqual(player.action_frame, elapsed % loop.period + 1)
+                    for event in (row.dispatch, row.wait, row.collision):
+                        if event:
+                            self.assertGreater(event[0], previous)
+                            previous = event[0]
+
+    def test_each_dispatch_wait_and_collision(self) -> None:
+        for loop, rows in self.windows.items():
+            prior = [0, 0, 8 if loop == MEWTWO else 4]
+            for elapsed, row in enumerate(rows):
+                with self.subTest(fighter=loop.fighter, elapsed=elapsed):
+                    timer, cmd, hits = prediction(loop, elapsed)
+                    self.assertEqual(row.dispatch[1:], prior)
+                    self.assertEqual(row.collision[1:], [timer, cmd])
+                    self.assertEqual(row.hits, hits)
+                    if elapsed == 0 or timer == 6:
+                        self.assertEqual(row.wait[1:], [-1 if elapsed == 0 else 0, loop.waiting_cmd - 4, 6])
+                    elif hits and hits[0][1] == 2:
+                        self.assertEqual(row.wait[1:], [0, -16, loop.duration])
+                    else:
+                        self.assertEqual(row.wait, [])
+                    prior = [timer, cmd, row.raw]
+
+    def test_wraps_and_pulse_counts(self) -> None:
+        for loop, rows in self.windows.items():
+            wraps = [r.elapsed for r in rows if r.elapsed and r.raw == 0]
+            resumed = [r.elapsed for r in rows if r.raw == 0 and r.dispatch[1] == F32_MAX]
+            starts = [r.elapsed for r in rows if r.hits and r.hits[0][1] == 2]
+            self.assertEqual(wraps, list(range(loop.period, loop.passes, loop.period)))
+            self.assertEqual(resumed, [51, 102, 153] if loop == MEWTWO else [72, 144])
+            self.assertEqual(len(starts), 26 if loop == MEWTWO else 20)
+            self.assertEqual(sum(bool(r.hits) for r in rows), len(starts) * loop.duration)
+        for start in (23, 59):
+            pulse = self.windows[GAME_WATCH][start : start + 3]
+            self.assertEqual([(r.raw, r.hits[0][1]) for r in pulse], [(11, 2), (0, 3), (1, 3)])
+
+    def test_replaying_fresh_activity_mispredicts_resumed_slots(self) -> None:
+        """Negative controls use only observed slot presence, independently of the timer prediction."""
+        for loop, rows in self.windows.items():
+            active = [bool(row.hits) for row in rows]
+            replay = sum(on != active[i % loop.traversal] for i, on in enumerate(active))
+            by_raw = sum(on != active[row.raw] for on, row in zip(active, rows, strict=True))
+            self.assertEqual((replay, by_raw), (38, 38) if loop == MEWTWO else (26, 73))

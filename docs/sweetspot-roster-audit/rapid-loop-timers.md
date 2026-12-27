@@ -113,12 +113,36 @@ Watch's stored keys equal **fresh elapsed + 1**, reaching 62; his public
 counter wraps at 12. The historical CSV covers only keys 1–11 for him,
 active at 5–7. No single public-key offset describes both traversals.
 
-These predictions concern fighter slots. They establish no pose, article
-behavior, intersection or accepted damage. The [existing 600 collision
-passes](collision-witnesses.md#loop-landing-and-tether-runs) cover four
-controls. For a live check of the relative waits, retain the entry, every
-wrap and a full resumed traversal. Record the command pointer, timer,
-raw counter and enabled IDs with base damage at each collision pass.
+## Native whiffs
+
+The [offline roster profile](public-frame-verification.md#offline-roster-profile)
+recorded fresh entry, animation wraps and script resumption for both
+relative waits. Both players requested A every four ticks from 150 to
+342, releasing two ticks after each request.
+
+| Motion | Collision ticks | Passes | Complete traversals + partial ticks | Enabled passes | Slot samples |
+| --- | --- | ---: | --- | ---: | ---: |
+| `16:48` | 169–356 | 188 | 3 + 35 | 26 | 52 |
+| `24:343` | 161–358 | 198 | 2 + 54 | 60 | 180 |
+
+All 386 raw counters, enabled ID sets and base damages agree with the
+replay above. Both enter at raw 0 with timer 5. At Mewtwo tick 220 and
+Game & Watch tick 233 the timer is **6** at raw 0. In contrast, Game &
+Watch tick 185 has timer 2 at raw 0 and all three slots still enabled.
+An animation wrap alone does not identify a resumption.
+
+The [fixture](../../test_artifacts/relative_passes.jsonl) records dispatch,
+relative waits and collision order. Command offsets are relative to the
+first loop dispatch. [Replaying only the fresh traversal](../../test_relative_witnesses.py)
+misclassifies 38 Mewtwo and 26 Game & Watch passes. Using the first
+observation at each raw counter instead misses 38 and 73 respectively.
+The capture includes both final clears before exit, outside the loop
+collision counts above. A [separate Slippi recording](public-frame-verification.md#separate-slippi-recordings)
+matches the late counters across the whole input window.
+
+The [600 earlier passes](collision-witnesses.md#loop-landing-and-tether-runs)
+cover four absolute-wait controls. None of these whiffs establishes
+pose accuracy, article behavior, intersection or accepted damage.
 
 [common]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Attack100.c#L147-L239
 [gw]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftGameWatch/ftGw_Attack100.c#L22-L83
