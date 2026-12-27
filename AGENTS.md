@@ -486,6 +486,9 @@ uv pip install --python .venv/bin/python .
   at raw 0. DownWait starts at 1 and can wrap to zero, including Falco 184.
   Its reported stun counter times automatic getup. Do not treat it as
   hitstun or extend the exemption to damage while down.
+- [Common shield release and stun](docs/hitbox-phases.md#shield-clocks)
+  start at raw 0. Preserve frozen and skipped keys, negative guard
+  sentinels and raw-one ground dodges. Yoshi has separate shield actions.
 - `CharacterState.can_shield()` uses direct Guard-transition actions rather than
   the broader ground bucket. It rejects `KNEE_BEND`, turn-run, run brake, and
   landing states; an airborne shoulder input is an air dodge, not a shield.
