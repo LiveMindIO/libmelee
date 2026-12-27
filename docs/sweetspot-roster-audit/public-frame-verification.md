@@ -719,9 +719,12 @@ These 540 observations include repeated held inputs. There were 140
 jumps, 24 after startup 3 and 20 and 24 after loop 1 and 2 respectively.
 An earlier B release can already have selected end (363) by PRE. For
 example, after loop 22 the four reset trials retaining B jumped and the
-four releasing B one tick earlier did not. Releasing B **with** the jump
-still worked in the sampled fresh attempts. Do not infer an unconditional
-deadline from the current loop frame.
+four releasing B one tick earlier did not. Releasing B **with** a fresh
+jump worked on 32/32 loop PREs but 0/8 startup PREs. The four simultaneous
+opposite-button edges also worked on loop PRE. The
+[loop callback](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftFox/ftFx_SpecialLw.c#L258-L278)
+sets `isRelease` without clearing it on a later hold. No trial reasserted
+B. Do not infer a deadline from the current loop frame alone.
 
 The [fixture](../../test_artifacts/reflector_inputs.jsonl) has 4,068
 samples. Rows identify fighter, trial (fresh, held, release, late),

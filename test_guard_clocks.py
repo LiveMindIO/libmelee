@@ -82,6 +82,9 @@ class GuardClockTests(unittest.TestCase):
                 continue
             with self.subTest(port=port, trial=trial):
                 self.assertEqual([s.first for s in spans if s.motion == 180], [70, 120, spans[-1].first])
+                self.assertEqual(
+                    [s.pre for s in spans if s.motion == 180], [179, 179, 180 if trial == "short" else 179]
+                )
                 self.assertEqual(spans[-1].first, {"hold": 310, "lift": 289, "short": 296}[trial])
                 (hit,) = (s for s in spans if s.motion == 181)
                 previous = 178 if trial == "short" else 179
@@ -95,7 +98,6 @@ class GuardClockTests(unittest.TestCase):
                 for _ in range(advances):
                     raw.append(struct.unpack(">f", struct.pack(">f", raw[-1] + hit.rate))[0])
                 self.assertEqual(hit.raw, raw)
-                self.assertEqual(spans[-1].pre, 180 if trial == "short" else 179)
 
     def test_egg_shield_impact_has_no_animation_tree(self) -> None:
         for fighter, port, trial, spans in recordings():
@@ -113,3 +115,4 @@ class GuardClockTests(unittest.TestCase):
                 release = spans[-1]
                 self.assertEqual(release.first, {"hold": 311, "short": 281}.get(trial, 280))
                 self.assertEqual([s.first for s in spans if s.motion == 343], [71, 121, release.first])
+                self.assertEqual([s.pre for s in spans if s.motion == 343], [343] * 3)

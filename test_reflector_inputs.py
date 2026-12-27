@@ -73,6 +73,7 @@ class ReflectorInputTests(unittest.TestCase):
         probes = Counter()
         entries = Counter()
         fresh = Counter()
+        simultaneous_release = Counter()
         for fighter, trial, port, start, _, _, samples in recordings():
             jump = X if port == 1 else Y
             for t, (before, after) in enumerate(pairwise(samples)):
@@ -93,6 +94,8 @@ class ReflectorInputTests(unittest.TestCase):
                     else:
                         kind = "fresh"
                     probes[kind, after.post] += 1
+                    if new and before.buttons & B and not after.buttons & B:
+                        simultaneous_release[kind, after.pre, after.post] += 1
                     if trial == FRESH:
                         self.assertEqual(kind, "fresh")
                         self.assertTrue(before.buttons & B)
@@ -118,6 +121,10 @@ class ReflectorInputTests(unittest.TestCase):
             },
         )
         self.assertEqual(entries.total(), 140)
+        self.assertEqual(
+            simultaneous_release,
+            {("fresh", 360, 360): 8, ("fresh", 361, 24): 32, ("opposite", 361, 24): 4},
+        )
         self.assertEqual((entries[360, 3], entries[361, 1], entries[361, 2]), (24, 20, 24))
         self.assertEqual(
             fresh, {(t, held, 360 if t < 3 else 24): 4 for t, held in product((1, 2, 3, 4, 5, 9, 24), (False, True))}
