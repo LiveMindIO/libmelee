@@ -22,6 +22,7 @@ from test_bowser_clocks import BowserClockTests as BowserClockTests
 from test_charge_witnesses import ChargeWitnessTests as ChargeWitnessTests
 from test_climber_clocks import ClimberClockTests as ClimberClockTests
 from test_collision_witnesses import CollisionWitnessTests as CollisionWitnessTests
+from test_dance_witnesses import DanceWitnessTests as DanceWitnessTests
 from test_dk_clocks import DonkeyKongClockTests as DonkeyKongClockTests
 from test_falcon_clocks import FalconClockTests as FalconClockTests
 from test_framedata_resolution import FramedataResolutionTests as FramedataResolutionTests

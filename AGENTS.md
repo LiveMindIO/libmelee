@@ -305,6 +305,8 @@ uv pip install --python .venv/bin/python .
 - Run `python -m unittest test_respawn_witnesses test_jump_witnesses`
   for halo restarts and jump inputs. Distinguish the archived parser,
   current public counter and the next tick that consumes pending input.
+- Run `python -m unittest test_dance_witnesses` for [grounded entries](docs/sweetspot-roster-audit/public-frame-verification.md#grounded-dance-recordings).
+  Use position changes from the preceding frame, not self-speed on clipped terrain.
 - Run `python -m unittest test_rollout_witnesses test_puff_clocks`
   for [Rollout](docs/sweetspot-roster-audit/puff-clocks.md).
   Compare collision passes with separate recordings. On accepted contact

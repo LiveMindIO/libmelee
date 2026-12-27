@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `ac57e9fe475036c90184738da625443c94c97db0`. The checks below verify
+at `46d8a5322a59cd3ae424e28b4a76e03d9714281a`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -28,15 +28,15 @@ specific paths, not roster-wide live timing.
   Tests derive expected shifts independently of `actiondata.csv` and the runtime map.
 - Checked all 64,717 historical CSV rows across 1,592 pairs. Parsed rows use
   the last observation at a duplicate key (49 repeats, six changed values).
-  **138** pairs use a CSV projection (5,050 rows, 4,979 changed keys).
+  **138** pairs use a CSV projection (5,050 rows, 4,973 changed keys).
   Of these, 114 also project the catalog. The 24 CSV-only corrections
   cover nine tethers, four Thunder recordings, three flights, Zelda 354,
   [DK 375](special-witnesses.md), [Ness 365](ness-clocks.md),
   [four Shadow Ball loops](mewtwo-clocks.md) and [air Rollout](puff-clocks.md).
   The six release tails, Falco 356 and Peach 360 change only the catalog.
 - [Recorder collisions](branch-frame-origins.md#limits-of-the-first-row-and-iasa)
-  preserved raw 0 at key 1 in **71** recordings. Do not invent public 2.
-  Another 59 provisionally start at 2. Both full-charge recordings also
+  preserved raw 0 at key 1 in **77** recordings. Do not invent public 2.
+  Another 53 provisionally start at 2. Both full-charge recordings also
   start at 2: key 1 fits raw 1, not raw 0. Three flights start at 5.
   Two Zelda recordings and air Rollout subtract one to start at 1. Kirby `4:48` has
   inactive raw 0, **missing** movement at public 2 despite live and
@@ -620,6 +620,29 @@ damage launch was observed. No CSV or catalog keys change.
 python -B scripts/extract-jump-witnesses.py "$TRACE_ROOT" --movement | cmp - test_artifacts/movement_passes.jsonl
 ```
 
+### Grounded dance recordings
+
+Six finalized Final Destination matches (15,420 POST_FRAME packets)
+cover Marth and Roy, each choosing up, side or down twice after 349 → 351.
+On both ports 349 starts at raw 1 on frame 28, then 351 at raw 0 on 43.
+The third and fourth moves start at raw 0 on 67 and 95. The
+[fixture](../../test_artifacts/dance_entries.jsonl) keeps the predecessor
+and the first six counters and positions for each of those 24 entries.
+
+The [displacement test](../../test_dance_witnesses.py) compares
+`facing × (X − previous X)` to the historical CSV. All 120 deltas at raw
+0 and 2–5 match keys 1–5 within 0.000004. Each raw-1 delta differs
+from every row of its action by more than 0.008. The uninterrupted
+grounded path avoids the platform clipping in the earlier Stadium runs.
+This is evidence for [entry movement](branch-frame-origins.md#grounded-movement-at-entry),
+not live hitbox geometry or a general rule for other branches.
+Compared with `ac57e9f`, only `26:352–357` change in the paired and
+disc-free reports. Neither replay changes.
+
+```sh
+python -B scripts/extract-dance-witnesses.py "$TRACE_ROOT/roy-flat" | cmp - test_artifacts/dance_entries.jsonl
+```
+
 ## Reproduce
 
 From this checkout, use a clean extractor worktree at
@@ -644,6 +667,7 @@ python -m unittest test_special_witnesses test_bowser_clocks test_ness_clocks te
 python -m unittest test_peach_clocks test_yoshi_clocks
 python -m unittest test_charge_witnesses test_relative_witnesses
 python -m unittest test_rollout_witnesses test_launch_witnesses test_respawn_witnesses test_jump_witnesses
+python -m unittest test_dance_witnesses
 python -m unittest test_loop_witnesses test_inhale_clocks test_sheik_clocks test_puff_clocks test_mewtwo_clocks test_landing_clocks
 python -m unittest test.PostFrameParsingTests.test_grab_clocks_keep_pull_time_and_restart_wait_and_pummel \
   test.SLPFile.test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction
@@ -675,8 +699,9 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/respawn_passes.jsonl`: `d7eb78f90176d71d91c2e86ee5bec33d3e8420dbf6a1db74b4ed3a333db497c6`
 - `test_artifacts/jump_passes.jsonl`: `ae8116a4d0367f3eeb5a694898d095f52d6c57821d01b9b4d0d88e2a012335c8`
 - `test_artifacts/movement_passes.jsonl`: `52426bd7a53a6dc726f834d90bd55c77ca2ae269603f4a08bd17e8a659d7ae00`
-- `origins.json`: `f3c6ce0110652dbf56573e856ec04a0f32e2da59ba7c4ab5b3974b2194c31bf9`
-- `origins.json` without `--disc-report`: `f076b5deff21139ea396a2f58d8a4f84dd62871c7672419215129fdcc184ada3`
+- `test_artifacts/dance_entries.jsonl`: `93369aa400ab4ccea4a06752584daea186643e54c70e53100e92db6e0f1f3ad5`
+- `origins.json`: `11cd6eec27216dc6218d6996e2384c1883bacbc28bd4cb27c39fc5fb53222d42`
+- `origins.json` without `--disc-report`: `c00b316385019576cc8a4663a25d7f7a28f422a1dce5bbd0e2956e3654b8d84d`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.
