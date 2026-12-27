@@ -347,6 +347,10 @@ uv pip install --python .venv/bin/python .
   clock into full charge. CSV 1 fits raw 0 on 342/347 but raw 1 on
   343/348. Project full-charge CSV 1–7 to 2–8; key 2's ownership
   remains uncertain. Keep static poses; pulses drift across wraps.
+  [Rollout](docs/hitbox-phases.md#rollout) freezes at public 1 from
+  charge through release, turn and hit. Only the air release CSV key
+  moves (2→1). Keep both static pose sets; lack of future movement
+  does not establish a clear. Startup and end counters advance.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

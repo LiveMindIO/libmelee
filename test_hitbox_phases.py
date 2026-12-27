@@ -1808,6 +1808,41 @@ class HitboxPhaseTests(unittest.TestCase):
         for pose in phase.frames:
             self.assertAlmostEqual(pose.y, samples[pose.frame].hitboxes[0].y, delta=0.000002)
 
+    def test_rollout_release_has_one_recorded_sample_not_59_ticks_of_movement(self):
+        data = melee.FrameData()
+        fighter = melee.Character.JIGGLYPUFF
+        target = melee.PlayerState(character=melee.Character.FOX, on_ground=True)
+        for motion, source, slots in ((350, 1, 3), (358, 2, 1)):
+            with self.subTest(motion=motion):
+                action = melee.Action(motion)
+                result = query.get_framedata(15, motion)
+                summary, = result.resolved_actions
+                bounds = summary.first_hitbox_frame, summary.last_hitbox_frame, summary.total_frames
+                self.assertEqual(bounds, (1, 1, 1))
+                segment, = result.segments
+                self.assertEqual((segment.start_frame, segment.end_frame), (1, 1))
+                self.assertEqual(sum(h.active for h in segment.hitboxes), slots)
+                self.assertEqual(data.attack_state(fighter, action, 1), melee.AttackState.ATTACKING)
+                raw = query.get_raw_framedata_csv(
+                    15, motion, frame_start=source, frame_end=source, attack_state="attacking",
+                )
+                self.assertEqual([r["frame"] for r in raw.rows], [str(source)])
+                other = 3 - source
+                self.assertFalse(query.get_raw_framedata_csv(15, motion, frame_start=other, frame_end=other).rows)
+                group, = result.phase_hitboxes
+                phase, = group.phases
+                self.assertEqual((group.hitbox_id, phase.combat.damage), (0, 10))
+                self.assertEqual([pose.frame for pose in phase.frames], list(range(1, 60)))
+                actor = melee.PlayerState(character=fighter, action=action, action_frame=1, on_ground=motion == 350)
+                stage = melee.Stage.FINAL_DESTINATION
+                for extent in (data.range_forward, data.range_backward):
+                    self.assertEqual(extent(fighter, action, 1), 0)
+                    self.assertAlmostEqual(extent(fighter, action, 1, phase_id=phase.phase_id), 1.953, places=6)
+                    self.assertEqual(extent(fighter, action, 59, phase_id=phase.phase_id), 0)
+                self.assertEqual(data.in_range(actor, target, stage), 0)
+                self.assertEqual(data.in_range(actor, target, stage, phase_id=phase.phase_id), 0)
+                self.assertEqual(set(data.framedata[fighter][action]), {1})
+
     def test_shadow_ball_charge_projects_recorded_keys_but_not_static_poses(self):
         data = melee.FrameData()
         for motion in (342, 347, 343, 348):

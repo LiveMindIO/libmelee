@@ -78,11 +78,12 @@ separate from the raw post-frame counter.
 **114 pairs** project both CSV and catalog timing (518 phases, 1,445 poses).
 Eight more project only the catalog: [Peach Bomber](#peach-bomber),
 [Falco's launch](#up-special-launches) and [six release tails](#carried-launches).
-Twenty-three more project only the CSV:
+Twenty-four more project only the CSV:
 three [tether aerials](#tether-aerials), six [grounded tether grabs](#grounded-tether-grabs),
 three [flights](#carried-launches), four [Thunder recordings](#recorder-collisions),
 [Zelda's airborne reappearance](#zelda), [DK's aerial charge loop and
-Ness's aerial launch](#charge-loops-and-cutter) and four [Shadow Ball loops](#shadow-ball).
+Ness's aerial launch](#charge-loops-and-cutter), four [Shadow Ball loops](#shadow-ball)
+and [Rollout's air release](#rollout).
 Use the public keys directly. A CSV conversion need not be a constant offset.
 
 - [Normal follow-up jabs and grabs](sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
@@ -251,6 +252,32 @@ The script repeats every five ticks against an eight-frame animation.
 A constant shift cannot align the static poses to every pass. Keep their
 original keys; do not infer release time or projectile contact.
 
+### Rollout
+
+Jigglypuff's [neutral special](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftPurin/ftPr_SpecialN.c)
+uses three clocks. Startup (`15:346/347/354/355`) already advances to
+raw 1. Charge, full charge, release, turn and hit (`348–351`, `356–359`,
+`362`) freeze at raw 0, **public 1**. Only `348/356` already have the
+zero-based flag. End animations `352/353/360/361` start at raw 0 and
+advance; switching ground/air can carry the counter. Air turn `359` is
+supported by the transfer callbacks (lines 1222–1227 and 1409–1416),
+not a captured turn. Use game ticks or the montage to track charge.
+
+Release has one recorded sample per motion. Keep ground `350` at 1;
+project air `358` from CSV **2 to 1**. There is no advancing frame 2
+on either release. Raw queries still use 1 and 2 respectively. The
+original recording order is unknown. Keep both sets of 59 static ID 0
+poses. They are not 59 ticks of movement. At public 1, unfiltered range
+and both forms of `in_range` find no future movement sample and return
+zero. Phase-selected forward and backward range still read static poses
+and return about 1.953. Neither result establishes whether a slot is live.
+Recorded length and fallback IASA do not establish duration or interruptibility.
+
+Ground can carry three slots into the air, and landing can retain just
+the air slot. Speed can disable ID 0 without advancing the counter.
+On one accepted hit, 350 dealt 18 damage before the post-frame packet
+reported 362. The static base damage of 10 is not a live damage result.
+
 ### Peach Bomber
 
 Both [startup paths](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftPeach/ftPe_SpecialS.c#L114-L279)
@@ -403,13 +430,14 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console supplements 244 pairs: these 14 starts, DK's
+`actiondata.csv`. Console supplements 255 pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
 [Fox 355](#up-special-launches), [three carried flights](#carried-launches),
 [93 additional aerial landings](#aerial-landings), [18 getup and
 special clocks](#charge-loops-and-cutter), [Peach Bomber](#peach-bomber)
-and [two full-charge loops](#shadow-ball). Only 20 supplements have CSV rows.
+[two full-charge loops](#shadow-ball) and [11 Rollout motions](#rollout).
+Only 22 supplements have CSV rows.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
 
