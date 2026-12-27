@@ -3,7 +3,6 @@
 from itertools import groupby
 
 CLIFF_MANIFEST = "1ce0fb12ff38b68a0856f19eefbc6dc99c0ce7867a063f35f63474b1f76227c1"
-CLIFF_RECORD = "725cf8903cb9e8ca86ba17db18a7c30d59cf11718ef9e4be7b186acaa97e4dcb"
 OBSERVATIONS = range(70, 1001)
 
 

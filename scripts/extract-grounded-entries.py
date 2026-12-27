@@ -1,4 +1,4 @@
-"""Reduce finalized Slippi recordings of dance inputs, grounded entries and ledge timeouts."""
+"""Reduce finalized Slippi recordings of dance inputs, grounded entries, ledge timeouts and launches."""
 
 import argparse
 import json
@@ -6,11 +6,14 @@ import struct
 from itertools import groupby
 from pathlib import Path
 
-from cliff_timeouts import CLIFF_MANIFEST, CLIFF_RECORD, reduce_timeout
+from cliff_timeouts import CLIFF_MANIFEST, reduce_timeout
 from dance_windows import ARCHIVES, reduce_windows
+from knockdown_clocks import ARCHIVES as LAUNCHES
+from knockdown_clocks import reduce_launch
 from recording_witness import DOLPHIN, SETTINGS, UNLOCK, archive_hashes, packets, recording
 
 RECORD = "b17a1800c53a844cbab72206f2fd92d38b51e8d0197fcfc57da7cf9d39b02d9a"
+MOVEMENT_RECORD = "725cf8903cb9e8ca86ba17db18a7c30d59cf11718ef9e4be7b186acaa97e4dcb"
 DANCES = "978697d0073040a154152603c8f8420752cb772995336668efb3b639568bc8eb"
 THIRDS = "636473da4f4ec73d0e5db2c0e853716a97c3c27bb06b58c740a3d9ff1d013eae"
 GRABS = "4673b60166eb5358b59fc9705155ebad4e6b69e38cbc80f73609ac567bac0849"
@@ -25,6 +28,8 @@ def verify_sample(pre: bytes, post: bytes, sample):
     if (
         struct.unpack_from(">iBBBH4f", post, 1) != (*key, *state)
         or struct.unpack_from(">BI", post, 0x21) != (sample["stock"], sample["bits"])
+        or ("flags" in sample and post[0x26:0x2B].hex() != sample["flags"])
+        or ("stun" in sample and struct.unpack_from(">f", post, 0x2B) != (sample["stun"],))
         or post[0x2F] != sample["airborne"]
         or ("jumps" in sample and post[0x32] != sample["jumps"])
         or post[0x34] != sample["hurt"]
@@ -80,7 +85,9 @@ def verify_stream(events, game, posts, stage: int):
         raise ValueError("wrong recording length")
 
 
-def verify(rows, events, fighter, trial, hashes, *, stage=32, record=RECORD, end_tick=300):
+def verify(rows, events, fighter, trial, hashes, *, stage=32, record=RECORD, end_tick=300, fighters=None):
+    if fighters is None:
+        fighters = (fighter, fighter)
     if rows[:4] != [
         {
             "event": "source",
@@ -93,7 +100,7 @@ def verify(rows, events, fighter, trial, hashes, *, stage=32, record=RECORD, end
         },
         {"event": "isolated", "revision": 2, "readonly": True, "unix_only": True},
         {"event": "profile", "unlock_all": True, "sha256": UNLOCK, "recording": True, "settings": SETTINGS},
-        {"event": "build", "dolphin_sha256": DOLPHIN, "fighters": [fighter, fighter], "delay": 0},
+        {"event": "build", "dolphin_sha256": DOLPHIN, "fighters": list(fighters), "delay": 0},
     ]:
         raise ValueError("wrong capture source or profile")
     (probe,) = (r for r in rows if r["event"] == "disc_check")
@@ -106,7 +113,7 @@ def verify(rows, events, fighter, trial, hashes, *, stage=32, record=RECORD, end
     (game,) = (r for r in rows if r["event"] == "finalized")
     if (game["first"], game["pre_size"], game["game_end_size"]) != (-123, 66, 7) or game["last"] < 150:
         raise ValueError("unexpected recording window or packet size")
-    posts = packets(rows, fighter, last=game["last"])
+    posts = packets(rows, fighters, last=game["last"])
     verify_stream(events, game, posts, stage)
     return posts
 
@@ -203,13 +210,29 @@ def reduce_grab(posts, port: int):
     }
 
 
+def extract_launches(root: Path):
+    for folder, digest, trials in LAUNCHES:
+        archive = root / folder
+        hashes = archive_hashes(archive, digest)
+        for stem, fighter, parameter in trials:
+            for target in (1, 2):
+                trial = f"{target}-{parameter}"
+                rows = recording(archive, f"{stem}-{trial}.jsonl", hashes)
+                events = recording(archive, f"{stem}-{trial}.packets.jsonl", hashes)
+                fighters = (fighter, 1) if target == 1 else (1, fighter)
+                posts = verify(
+                    rows, events, fighter, trial, hashes, record=MOVEMENT_RECORD, end_tick=634, fighters=fighters
+                )
+                yield reduce_launch(rows, posts, target, parameter)
+
+
 def extract_cliff(root: Path):
     hashes = archive_hashes(root, CLIFF_MANIFEST)
     for port in (1, 2):
         trial = f"{port}-145"
         rows = recording(root, f"peach-{trial}.jsonl", hashes)
         events = recording(root, f"peach-{trial}.packets.jsonl", hashes)
-        posts = verify(rows, events, 9, trial, hashes, stage=3, record=CLIFF_RECORD, end_tick=1124)
+        posts = verify(rows, events, 9, trial, hashes, stage=3, record=MOVEMENT_RECORD, end_tick=1124)
         yield reduce_timeout(rows, posts, port)
 
 
@@ -255,8 +278,11 @@ if __name__ == "__main__":
     group.add_argument("--thirds", action="store_true", help="reduce sword dances without a fourth input")
     group.add_argument("--windows", action="store_true", help="reduce dance input trials under the trace root")
     group.add_argument("--cliff", action="store_true", help="reduce mirrored Peach ledge timeouts")
+    group.add_argument("--knockdown", action="store_true", help="reduce Fox launches under the trace root")
     args = parser.parse_args()
-    if args.cliff:
+    if args.knockdown:
+        records = extract_launches(args.archive)
+    elif args.cliff:
         records = extract_cliff(args.archive)
     elif args.windows:
         records = extract_windows(args.archive)

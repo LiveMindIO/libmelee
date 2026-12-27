@@ -61,19 +61,25 @@ def load(root: Path, source: str, *, fighter: int, recording: bool, scenario: st
     return rows
 
 
-def packets(rows, fighter: int, *, last: int = 400):
+def packets(rows, fighter: int | tuple[int, int], *, last: int = 400):
     (game,) = (r for r in rows if r["event"] == "finalized")
     frames = range(-123, last + 1)
     if game["length"] <= 0 or (game["method"], game["size"], game["posts"]) != (2, 84, 2 * len(frames)):
         raise ValueError("incomplete recording")
     if any(r["event"] in ("collision", "late") for r in rows):
         raise ValueError("recording must be independent of collision tracing")
+    fighters = (fighter, fighter) if isinstance(fighter, int) else fighter
     posts = {}
     for r in rows:
         if r["event"] != "post":
             continue
         key = r["port"], r["frame"]
-        if key in posts or r["kind"] != fighter or struct.pack(">f", r["raw"]) != struct.pack(">I", r["bits"]):
+        if (
+            key in posts
+            or r["port"] not in (1, 2)
+            or r["kind"] != fighters[r["port"] - 1]
+            or struct.pack(">f", r["raw"]) != struct.pack(">I", r["bits"])
+        ):
             raise ValueError(f"wrong POST_FRAME at {key}")
         posts[key] = r
     if set(posts) != {(port, frame) for port in (1, 2) for frame in frames}:
