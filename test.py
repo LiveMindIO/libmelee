@@ -56,6 +56,7 @@ from test_space_animal_clocks import SpaceAnimalClockTests as SpaceAnimalClockTe
 from test_special_witnesses import SpecialWitnessTests as SpecialWitnessTests
 from test_sword_special_clocks import SwordSpecialClockTests as SwordSpecialClockTests
 from test_wavedash_clocks import WavedashClockTests as WavedashClockTests
+from test_wavedash_inputs import WavedashInputTests as WavedashInputTests
 from test_yoshi_clocks import YoshiClockTests as YoshiClockTests
 from test_zelda_clocks import ZeldaClockTests as ZeldaClockTests
 from melee.bot import (
@@ -1129,6 +1130,31 @@ class PostFrameParsingTests(unittest.TestCase):
                     [1, 4, 7, 28],
                 )
                 self.assertEqual([stream.step(fighter, 43, raw).action_frame for raw in (0, 0.7525, 1.505)], [1, 1, 2])
+
+    def test_common_shield_release_and_stun_restart_without_advancing(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            if fighter == melee.Character.YOSHI.value:
+                continue
+            for motion, counters, expected in (
+                (180, (0, 1, 2), [1, 2, 3]),
+                (181, (0, 0, 0, 3.322314, 6.644628), [1, 1, 1, 4, 7]),
+            ):
+                with self.subTest(fighter=fighter, motion=motion):
+                    self.assertEqual([stream.step(fighter, motion, raw).action_frame for raw in counters], expected)
+
+    def test_guard_sentinels_and_ground_dodges_do_not_share_the_release_clock(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            with self.subTest(fighter=fighter):
+                for motion in (233, 234, 235):
+                    self.assertEqual(stream.step(fighter, motion, 1).action_frame, 1)
+                if fighter == melee.Character.YOSHI.value:
+                    for motion, raw, expected in ((341, 1, 1), (342, -1, -1), (343, 0, 1), (345, 1, 1)):
+                        self.assertEqual(stream.step(fighter, motion, raw).action_frame, expected)
+                else:
+                    for motion, raw in ((178, -1), (179, -1), (182, -1), (182, -2)):
+                        self.assertEqual(stream.step(fighter, motion, raw).action_frame, raw)
 
     def test_common_jumps_restart_independently_of_jump_squat(self) -> None:
         stream = CounterStream()
@@ -6703,6 +6729,9 @@ class RecordingTechniqueControls:
 
     def release_all(self):
         self.calls.append(("release_all",))
+
+    def _button_was_held(self, button: melee.Button) -> bool:
+        return False
 
     def press_button(self, button):
         self.calls.append(("press_button", button))

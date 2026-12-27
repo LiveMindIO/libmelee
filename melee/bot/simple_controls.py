@@ -1280,6 +1280,10 @@ class SimpleControls:
         """Set all pending controller inputs to neutral without flushing."""
         self._controller.release_all()
 
+    def _button_was_held(self, button: Button) -> bool:
+        """Read the last committed bit, independent of any pending release."""
+        return self._controller.prev.button.get(button, False)
+
     def attack(
         self,
         attack_type: AttackType,
@@ -1823,7 +1827,7 @@ class SimpleControls:
         """Return whether runtime state proves A is pending or held."""
         return bool(
             self._controller.current.button.get(Button.BUTTON_A, False)
-            or self._controller.prev.button.get(Button.BUTTON_A, False)
+            or self._button_was_held(Button.BUTTON_A)
             or player.controller_state.button.get(Button.BUTTON_A, False)
         )
 

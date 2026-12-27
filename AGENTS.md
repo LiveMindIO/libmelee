@@ -181,6 +181,12 @@ uv pip install --python .venv/bin/python .
   Never press at public 6 to follow up: the premature edge blocks retries.
   `WavedashMontage` uses the
   character-specific final jump-squat frame and aborts if that state is missed.
+  Before squat, only a previously committed press of the configured jump
+  button needs a release packet. The other button does not block the edge.
+  [Reflector starts](docs/hitbox-phases.md#reflector-jumps) require
+  grounded Fox or Falco at startup 3 or in the loop, including 1 and 2.
+  Preserve a held B during resets and retries. Do not widen this gate
+  to every `SHINE_ACTIONS` alias or change Multishine's separate policy.
   `SuperWavedashMontage(direction)` supports Samus's standard grounded bomb
   route. Observed bomb frames 40 and 41 schedule opposite and desired horizontal
   input for engine frames 41 and 42; frame 42 schedules neutral. Standing and
@@ -548,6 +554,9 @@ uv pip install --python .venv/bin/python .
   at raw 0. DownWait starts at 1 and can wrap to zero, including Falco 184.
   Its reported stun counter times automatic getup. Do not treat it as
   hitstun or extend the exemption to damage while down.
+- [Common shield release and stun](docs/hitbox-phases.md#shield-clocks)
+  start at raw 0. Preserve frozen and skipped keys, negative guard
+  sentinels and raw-one ground dodges. Yoshi has separate shield actions.
 - `CharacterState.can_shield()` uses direct Guard-transition actions rather than
   the broader ground bucket. It rejects `KNEE_BEND`, turn-run, run brake, and
   landing states; an airborne shoulder input is an air dodge, not a shield.

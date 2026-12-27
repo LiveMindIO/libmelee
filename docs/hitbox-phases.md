@@ -442,7 +442,7 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console adds 307 zero-origin pairs: these 14 starts, DK's
+`actiondata.csv`. Console adds 343 zero-origin pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
 [Fox 355](#up-special-launches), [three carried flights](#carried-launches),
@@ -453,8 +453,9 @@ adjacent movement clocks](#rollout), [five halo clocks](#halo-clocks),
 [five entry and movement clocks](#entry-and-movement),
 [27 jump and fall clocks](#jump-clocks),
 [six run, ledge and tumble clocks](#running-and-ledge-timeouts),
-[five missed-tech bounces](#missed-tech-and-getup-wait) and
-[two special landings](#special-landing).
+[five missed-tech bounces](#missed-tech-and-getup-wait),
+[two special landings](#special-landing) and
+[36 additional shield clocks](#shield-clocks).
 Only 27 additions have CSV rows. Separately, Console removes the
 historical increment for Falco's face-up wait.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
@@ -597,6 +598,36 @@ and skips. Neither the counter nor this input test measures live bot latency.
 [dodge-floor]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_EscapeAir.c#L109-L117
 [special-land]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Landing.c#L105-L125
 
+### Reflector jumps
+
+For `WavedashMontage`, only Fox and Falco can start or retry from
+grounded Reflector. On Final Destination the three startup samples
+(360) showed raw and public 1–3. A fresh X or Y after public 1 or 2
+stayed in startup. After public 3 the [animation callback][shine-start]
+had already switched to the [loop][shine-loop] (361) at PRE_FRAME.
+The jump entered squat (24) at raw 0, public 1. Without a jump the
+loop itself starts at raw 0, public 1. Do not wait for loop frame 3.
+Turn, hit, end and airborne states are not supported jump starts here.
+
+The game checks [newly pressed bits][jump-edges], not held X/Y as
+a group. If the configured button was down at the last controller
+flush, release it for one packet before pressing. An opposite-only
+hold needs no delay. The same rule gives unconfirmed attempts a new
+edge without extending the timeout. A flush records a request, not
+proof of delivery. Confirm squat before scheduling the dodge.
+
+Keep an existing B hold through these attempts. Releasing B can latch
+an exit: after loop 18 or 22, releasing **with** the jump still worked
+in the sampled cases, but an earlier release could put both PRE and
+POST in end (363). Reasserting B cannot clear the latch. These
+[grounded trials](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/76)
+had no hitlag, turn or projectile contact. They do not define a universal
+release deadline or change `MultishineMontage`.
+
+[shine-start]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftFox/ftFx_SpecialLw.c#L126-L174
+[shine-loop]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftFox/ftFx_SpecialLw.c#L258-L316
+[jump-edges]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/fighter.c#L1755-L1769
+
 ### Running and ledge timeouts
 
 [Run][run-start] normally starts at raw 0, rate 1 and then varies with
@@ -625,6 +656,31 @@ flags. The parasol branch does not enter 38.
 [run-carry]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_RunDirect.c#L23-L48
 [cliff-start]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_CliffWait.c#L22-L74
 [tumble-start]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_DamageFall.c#L98-L114
+
+### Shield clocks
+
+All 26 non-Yoshi fighters, including Nana, enter `SHIELD_RELEASE`
+(180) and `SHIELD_STUN` (181) at raw 0, public 1. Eleven releases and
+three stuns already have a `True` flag. In addition to the two DK
+replay cases, Console corrects 14 releases and 22 stuns. There are no
+common guard rows in `framedata.csv`.
+
+In [pinned ftCommon][common], `ftCo_Guard.c:569–589,758–778` starts
+release at zero, including after stun. Lines 629–685 start stun at
+zero and then set its rate. In `test_game_2.slp`, DK's stun repeats
+public 1 at frames 1099–1103, then skips to 4 and 7. Do not use the
+animation counter to time hitlag or decide when inputs are legal.
+
+Startup, hold and reflect (178, 179, 182) skip animation. Preserve
+negative counters, including −2 when reflect carries −1 from startup.
+Forward roll, back roll and spot dodge (233–235) instead advance on
+entry (`ftCo_Escape.c:105–106,250–252`): raw 1 is already public 1.
+Keep all 77 recorded dodge pairs on their existing keys.
+
+Yoshi uses [separate shield states](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftYoshi/ftYs_Guard.c#L215-L425).
+Hold (342) preserves −1 and release (343) already increments.
+DAT 40 has no animation for shield impact (344). Do not infer its
+counter from the common path.
 
 ### Missed tech and getup wait
 

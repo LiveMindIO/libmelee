@@ -22,6 +22,12 @@ POST_FRAME_ZERO_STARTS = (
     (Character.FOX, (355,)),
     # PK Thunder 2 carries the same clock as the already flagged air launch.
     (Character.NESS, (361,)),
+    # Common GuardOff and GuardSetOff start at zero; DK is covered above.
+    # See docs/hitbox-phases.md#shield-clocks.
+    *((Character(fighter), (180,)) for fighter in (0, 2, 4, 7, 8, 9, 10, 11, 12, 16, 19, 20, 23, 24)),
+    *((Character(fighter), (181,)) for fighter in (
+        0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 16, 18, 19, 20, 21, 22, 23, 24, 26,
+    )),
     # Both DownBound orientations start at zero, unlike DownWait.
     (Character.PEACH, (183, 191)),
     (Character.ZELDA, (183, 191)),
