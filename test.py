@@ -44,6 +44,7 @@ from test_plumber_clocks import PlumberClockTests as PlumberClockTests
 from test_puff_clocks import PuffClockTests as PuffClockTests
 from test_recorder_origins import RecorderOriginTests as RecorderOriginTests
 from test_relative_witnesses import RelativeWitnessTests as RelativeWitnessTests
+from test_respawn_witnesses import RespawnWitnessTests as RespawnWitnessTests
 from test_rollout_witnesses import RolloutWitnessTests as RolloutWitnessTests
 from test_samus_clocks import SamusClockTests as SamusClockTests
 from test_sheik_clocks import SheikClockTests as SheikClockTests
@@ -1079,6 +1080,40 @@ class PostFrameParsingTests(unittest.TestCase):
                 self.parse_post_frame(game_state, payload)
                 self.assertIs(game_state.players[1].invulnerable, expected)
                 self.assertEqual(game_state.players[1].invulnerability_left, 0)
+
+    def test_halo_descent_and_wait_have_independent_zero_origins(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (12, 13):
+                with self.subTest(fighter=fighter, motion=motion):
+                    for raw in (0, 1, 59):
+                        player = stream.step(fighter, motion, raw, air=True)
+                        self.assertEqual(player.action_frame, raw + 1)
+                        self.assertFalse(player.invulnerable)
+                        self.assertEqual(player.invulnerability_left, 0)
+        for fighter, after_59 in ((17, 0), (12, 60), (23, 60)):
+            for raw in (59, after_59, after_59 + 1):
+                self.assertEqual(stream.step(fighter, 13, raw, air=True).action_frame, raw + 1)
+        self.assertEqual(stream.step(17, 17, 0.370291).action_frame, 0)
+        self.assertEqual(stream.step(17, 0, -1).action_frame, -1)
+
+    def test_entry_fall_landing_and_standing_preserve_repeats_and_skips(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (323, 29, 42, 14):
+                with self.subTest(fighter=fighter, motion=motion):
+                    self.assertEqual(stream.step(fighter, motion, 0).action_frame, 1)
+        for fighter, motion, raw, expected in (
+            (19, 323, (0, 1, 9, 10, 10), (1, 2, 10, 11, 11)),
+            (19, 29, (6, 7, 0, 1), (7, 8, 1, 2)),
+            (9, 29, (0, 1, 3, 5, 7, 1), (1, 2, 4, 6, 8, 2)),
+            (19, 42, (0, 1, 2, 3), (1, 2, 3, 4)),
+            (19, 14, (0, 1, 2), (1, 2, 3)),
+        ):
+            with self.subTest(fighter=fighter, motion=motion):
+                self.assertEqual(tuple(stream.step(fighter, motion, n).action_frame for n in raw), expected)
+        for motion in (322, 324):
+            self.assertEqual(stream.step(19, motion, -1).action_frame, -1)
 
     def test_frame_index_normalization_includes_nana(self) -> None:
         game_state = melee.GameState(frame=0)
@@ -5815,27 +5850,13 @@ class SimpleControlsInputTests(unittest.TestCase):
         self.assertFalse(controls.character_state.can_jump())
 
     def test_can_jump_during_late_normal_landing_iasa(self) -> None:
-        boundaries = (
-            (melee.Character.FOX, 4, 5),
-            (melee.Character.PEACH, 3, 4),
-            (melee.Character.ZELDA, 3, 4),
-            (melee.Character.PICHU, 2, 3),
-            (melee.Character.DK, 5, 6),
-            (melee.Character.GANONDORF, 5, 6),
-            (melee.Character.BOWSER, 6, 7),
-        )
-        for character, last_blocked_frame, first_actionable_frame in boundaries:
-            for action_frame, expected in (
-                (last_blocked_frame, False),
-                (first_actionable_frame, True),
-            ):
-                with self.subTest(character=character, action_frame=action_frame):
-                    player = melee.PlayerState(
-                        character=character,
-                        action=melee.Action.LANDING,
-                        action_frame=action_frame,
-                        on_ground=True,
-                    )
+        stream = CounterStream()
+        for fighter in range(27):
+            lag = {23: 2, 3: 5, 25: 5, 5: 6}.get(fighter, 4)
+            for raw, expected in ((lag - 1, False), (lag, True)):
+                with self.subTest(fighter=fighter, raw=raw):
+                    player = stream.step(fighter, melee.Action.LANDING.value, raw)
+                    self.assertEqual(player.action_frame, raw + 1)
                     controls, _ = self.controls(player)
 
                     self.assertEqual(can_jump(player, self.frame_data), expected)

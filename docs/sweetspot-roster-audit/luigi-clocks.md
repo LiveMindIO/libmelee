@@ -110,8 +110,9 @@ Outside both paired windows, the Luigi recordings show P2 changing from
 counter wraps from 59 to 0 within 13. Only frame 306 is a fresh start.
 Pichu and Pikachu enter 13 at frames 288 and 289 respectively with raw 0
 parsed as 1. The fixture stores `[port, frame, prior motion, prior raw,
-archived parsed]` for each raw-zero 13 packet. These are replay-only
-observations, independent of hurtbox telemetry.
+archived parsed]` for each raw-zero 13 packet. Current Console returns
+1 for both Luigi packets. The [longer recordings](public-frame-verification.md#respawn-recordings)
+also show a restart after 50 frames. Neither counter measures invulnerability.
 
 ### Reproduction
 

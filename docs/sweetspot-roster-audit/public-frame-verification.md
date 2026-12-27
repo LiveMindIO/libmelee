@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `e515b4a06c1eca1399b857ec23e2757f3175e1e2`. The checks below verify
+at `e370af47525a8c8352c9505eabcf7f6e945945fb`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -143,6 +143,12 @@ CSV 2 becomes public 1. The 13 Console additions cover 11 Rollout motions,
 platform drop and helpless fall. The bundled replay sections and poses
 are unchanged. [Separate recordings](puff-clocks.md#separate-recordings-and-collision-passes)
 confirm 1,445 corrected zeros. Air turn 359 is a callback-only case.
+
+From `91999c4` to `e370af4`, the reports change only in ten Console
+supplements. The [respawn recordings](#respawn-recordings) reproduce
+the earlier parser's incorrect zeros. Correcting the clocks alone left
+`can_jump()` true at raw 3 for Peach and Zelda. Both now compare the
+current landing counter against public 5.
 
 ### Special actions retaining their keys
 
@@ -400,12 +406,13 @@ These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
 entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
-outside `actiondata.csv`. The 257 Console supplements include those 14,
+outside `actiondata.csv`. The 267 Console supplements include those 14,
 54 pulls, four grab overrides, 24 additional waits, 27 pummels,
 two grounded side-B activations, 93 additional aerial landings,
 three carried flights, Fox 355, DK 227, seven DownStand entries, four
 Giant Punch loop/cancel entries, six Kirby Cutter/Stone motions, Ness
-361, Peach 360, Mewtwo 343/348 and [13 Jigglypuff motions](puff-clocks.md).
+361, Peach 360, Mewtwo 343/348, [13 Jigglypuff motions](puff-clocks.md)
+and [ten respawn and movement clocks](#respawn-recordings).
 DK 227 shares DK 224's clock but is absent from the fixture.
 Twelve public zeros remain: eight action-91 wraps
 across DK and Marth, and four fractional throw entries (`18:219,221`,
@@ -510,6 +517,35 @@ the fixture from `side-probes/` and `side-post/` in the private archive:
 python -B scripts/extract-launch-witnesses.py "$TRACE_ROOT" | cmp - test_artifacts/launch_passes.jsonl
 ```
 
+### Respawn recordings
+
+Eight finalized Slippi recordings cover Peach, Zelda, Sheik and Luigi.
+P2 runs off 24 or 67 ticks later than P1. Both ports stay neutral
+through descent, wait and the first fall packet. On all 16 paths,
+descent lasts 60 frames and wait lasts 240. The reported hurtbox byte
+is 0 through both actions and 1 on exit. The wait animation restarts
+29 times without a new stock change: 12 Sheik, 13 Luigi, four Zelda.
+Peach reaches raw 239. See [native entries](../hitbox-phases.md#halo-clocks).
+
+Of 13,184 POST_FRAME samples (−123 through 700), **5,690** change by
+one relative to `91999c4`, including **213** previously parsed zeros.
+The other 7,494, including 1,560 `-1` sentinels, stay unchanged. The
+[fixture](../../test_artifacts/respawn_passes.jsonl) keeps the 11,304
+samples in 12, 13, 14, 29, 42 and 323. Each port lists
+`[first frame, prior motion, motion, archived first counter, runs]`.
+Start at raw 0 and apply each `[delta, count]` run. This preserves
+Zelda's 19 samples at raw 10 and Peach's 0, 1, 3, 5, 7, 1 fall
+without treating the animation as a timer.
+
+Regenerate from the private numeric archive. The reducer checks the
+manifest, capture profile, finalized window, both fighter identities,
+input and hurtbox boundaries. The [tests](../../test_respawn_witnesses.py)
+feed the raw counters through the current Console, not the archived parser.
+
+```sh
+python -B scripts/extract-respawn-witnesses.py "$TRACE_ROOT/halo-post" | cmp - test_artifacts/respawn_passes.jsonl
+```
+
 ## Reproduce
 
 From this checkout, use a clean extractor worktree at
@@ -531,7 +567,7 @@ python -m unittest test_climber_clocks test_luigi_clocks test_dk_clocks test_fal
 python -m unittest test_special_witnesses test_bowser_clocks test_ness_clocks test_link_clocks test_samus_clocks test_sing_clocks
 python -m unittest test_peach_clocks test_yoshi_clocks
 python -m unittest test_charge_witnesses test_relative_witnesses
-python -m unittest test_rollout_witnesses test_launch_witnesses
+python -m unittest test_rollout_witnesses test_launch_witnesses test_respawn_witnesses
 python -m unittest test_loop_witnesses test_inhale_clocks test_sheik_clocks test_puff_clocks test_mewtwo_clocks test_landing_clocks
 python -m unittest test.PostFrameParsingTests.test_grab_clocks_keep_pull_time_and_restart_wait_and_pummel \
   test.SLPFile.test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction
@@ -560,8 +596,9 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/loop_passes.jsonl`: `cb19a376f878e6e39c07b53fa44b7f375cc587d9514fcb585147ba16dbac56dd`
 - `test_artifacts/rollout_passes.jsonl`: `7e5693bd100853dd8b848ee98cb710c7a2e374ee370d72fa33579190967abef4`
 - `test_artifacts/launch_passes.jsonl`: `800c33d7729d3bd7f676db1dbf4d3ee0704ce58fce8f3af17f96ba8461ac658d`
-- `origins.json`: `40eda3c60bd115350df6a135471462a26245af82bee986700ac8b2d334a51ad6`
-- `origins.json` without `--disc-report`: `90d62f6391e68d70f2c3cec7ed01221b72bdf4978b3c08a85a9fc99c4df2d03f`
+- `test_artifacts/respawn_passes.jsonl`: `d7eb78f90176d71d91c2e86ee5bec33d3e8420dbf6a1db74b4ed3a333db497c6`
+- `origins.json`: `cbf8164801b88e1bfccea00d2ad63ee312403fbba4593d8f7eeba6116727c444`
+- `origins.json` without `--disc-report`: `0ba1467a0e91e9abb06c4dfe979f3cd2a0e90c142a09bd46eccad6554a4e7f12`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.

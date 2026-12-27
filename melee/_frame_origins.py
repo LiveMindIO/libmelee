@@ -36,6 +36,14 @@ POST_FRAME_ZERO_STARTS = (
     (Character.JIGGLYPUFF, (349, 350, 351, 352, 353, 357, 358, 359, 360, 361, 362)),
     # Separate fresh entries around Rollout: FallSpecial and platform drop.
     (Character.JIGGLYPUFF, (35, 244)),
+    # Descent and wait each restart Wait1 at zero. See docs/hitbox-phases.md#halo-clocks.
+    (Character.PEACH, (12, 13)),
+    (Character.ZELDA, (12,)),
+    (Character.SHEIK, (13,)),
+    (Character.LUIGI, (13,)),
+    # Independent zero entries before and after rebirth, not a Wait1 inference.
+    (Character.PEACH, (29,)),
+    (Character.ZELDA, (14, 29, 42, 323)),
     *((Character(fighter), (213, 215, 216, 217)) for fighter in range(27) if fighter != Character.SAMUS.value),
     (Character.SAMUS, (213, 215, 217)),
     # LandingAir sets the rate after entry. Supply only the remaining

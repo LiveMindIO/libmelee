@@ -33,6 +33,8 @@ uv pip install --python .venv/bin/python .
 - Halo descent can report hurtbox collision state zero. The boolean preserves
   that packet, not overall targetability; tactical code may separately exclude
   halo/entry actions without inventing a post-respawn timer.
+- [Halo descent and wait](docs/hitbox-phases.md#halo-clocks) each start at
+  public 1. A wait animation wrap does not signify another respawn.
 
 ## Bot Protocol And Base
 
@@ -500,9 +502,9 @@ uv pip install --python .venv/bin/python .
   automatic jab-chain API.
 - `CharacterState.can_jump()` and the module-level `can_jump()` allow actionable
   ground jumps, late common `LANDING` frames after each character's NTSC 1.02
-  `NormalLandingLag`, and remaining aerial jumps. `LANDING` is raw zero-indexed
-  except for Peach and Zelda, so convert its decomp threshold to normalized
-  one-indexed `PlayerState.action_frame` before comparing. `LANDING_SPECIAL` and
+  `NormalLandingLag`, and remaining aerial jumps. [Normal landing](docs/hitbox-phases.md#entry-and-movement)
+  starts at raw 0 throughout the roster. Compare public `action_frame` to
+  `NormalLandingLag + 1` even for Peach and Zelda. `LANDING_SPECIAL` and
   aerial landing lag remain blocked. Actionable shield phases are jumpable for the
   roster; Yoshi can jump only from its character-owned GuardOn_1 powershield
   state. Shield stun is not jumpable.

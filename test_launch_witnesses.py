@@ -202,3 +202,10 @@ class LaunchWitnessTests(unittest.TestCase):
                 "missilefull2": luigi,
             },
         )
+        stream = CounterStream()
+        for run in records():
+            for _, _, prior, raw, archived in run["halo"]:
+                fighter = run["fighter"]
+                self.assertEqual(archived, 0 if fighter == 17 else 1)
+                self.assertEqual(stream.step(fighter, prior, raw).action_frame, 60)
+                self.assertEqual(stream.step(fighter, 13, 0).action_frame, 1)
