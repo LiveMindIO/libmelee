@@ -53,6 +53,10 @@ POST_FRAME_ZERO_STARTS = (
     (Character.NANA, (26,)),
     (Character.MEWTWO, (28,)),
     *((Character(fighter), (32,)) for fighter in (0, 1, 4, 6, 12, 15, 20, 23, 24, 25, 26)),
+    # Run, DamageFall and CliffWait. Keep carried time and same-action wraps.
+    # See docs/hitbox-phases.md#running-and-ledge-timeouts.
+    (Character.PEACH, (21, 38, 253)),
+    (Character.ZELDA, (21, 38, 253)),
     *((Character(fighter), (213, 215, 216, 217)) for fighter in range(27) if fighter != Character.SAMUS.value),
     (Character.SAMUS, (213, 215, 217)),
     # LandingAir sets the rate after entry. Supply only the remaining

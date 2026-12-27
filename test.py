@@ -1094,6 +1094,24 @@ class PostFrameParsingTests(unittest.TestCase):
                         [1, 2, 2, 4],
                     )
 
+    def test_run_ledge_wait_and_tumble_use_animation_time_not_entry_age(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (21, 253, 38):
+                with self.subTest(fighter=fighter, motion=motion):
+                    self.assertEqual(
+                        [stream.step(fighter, motion, t, air=motion != 21).action_frame for t in (0, 1, 7, 0)],
+                        [1, 2, 8, 1],
+                    )
+        for fighter in (9, 19):
+            self.assertEqual(stream.step(fighter, 20, 1).action_frame, 1)
+            self.assertEqual(stream.step(fighter, 252, 1, air=True).action_frame, 1)
+            self.assertEqual(stream.step(fighter, 17, 0.5).action_frame, 0)
+            self.assertEqual(
+                [stream.step(fighter, 21, t).action_frame for t in (7.5, 19.57143, 0.047621, 0.523811)],
+                [8, 20, 1, 1],
+            )
+
     def test_frame_index_normalization_includes_nana(self) -> None:
         game_state = melee.GameState(frame=0)
         payload = self.post_frame_payload()

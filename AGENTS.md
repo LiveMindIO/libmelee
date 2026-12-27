@@ -439,7 +439,7 @@ uv pip install --python .venv/bin/python .
 - Every public `can_*` query uses a capability-specific direct-transition set;
   the broad false-hitstun locomotion bucket is not an eligibility oracle.
   Turn-run and run brake can jump but cannot attack, special, grab, shield, dodge,
-  or taunt; landing states remain locked. Turning excludes neutral-B, dash permits
+  or taunt. Late normal landing permits jumps, not attacks. Turning excludes neutral-B, dash permits
   horizontal smash and side-B, running permits dash attack and specials, and
   `CROUCHING` / `CROUCH_END` permit normals plus up/down-special but not grab.
   Throws start only from
@@ -469,6 +469,9 @@ uv pip install --python .venv/bin/python .
 - [Jump clocks](docs/hitbox-phases.md#jump-clocks) restart independently.
   Use the final public squat frame for wavedash input. Peach's approximate
   double-jump height uses elapsed time, not a one-based counter.
+- [Run, CliffWait and DamageFall](docs/hitbox-phases.md#running-and-ledge-timeouts)
+  can wrap to public 1 without a new action. A ledge wait wrap does not
+  reset intangibility or the timeout.
 - `CharacterState.can_shield()` uses direct Guard-transition actions rather than
   the broader ground bucket. It rejects `KNEE_BEND`, turn-run, run brake, and
   landing states; an airborne shoulder input is an air dodge, not a shield.
