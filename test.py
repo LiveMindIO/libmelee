@@ -58,6 +58,7 @@ from test_sheik_clocks import SheikClockTests as SheikClockTests
 from test_sing_clocks import SingClockTests as SingClockTests
 from test_space_animal_clocks import SpaceAnimalClockTests as SpaceAnimalClockTests
 from test_special_witnesses import SpecialWitnessTests as SpecialWitnessTests
+from test_squall_clocks import SquallClockTests as SquallClockTests
 from test_sword_special_clocks import SwordSpecialClockTests as SwordSpecialClockTests
 from test_wavedash_clocks import WavedashClockTests as WavedashClockTests
 from test_wavedash_inputs import WavedashInputTests as WavedashInputTests

@@ -404,7 +404,11 @@ Checking the **public** keys separately gives four disjoint reasons:
   Kirby 74, both Climbers' 343, the two [Rollout releases](puff-clocks.md),
   Zelda 353 and the six release tails. A missing row cannot show a miss.
 - **3** copied [Nana recordings](climber-clocks.md) (`11:344–346`) support
-  package tests, not the native recruitment path.
+  package tests, not the native recruitment path. In [ten recruited
+  sequences](climber-clocks.md#recruited-squall-recordings), Nana instead
+  entered 359/360 alongside Popo. Takeoff at 34 or 41 preserved active
+  slots despite an inactive airborne row. Keep the copied contexts
+  excluded from the prediction count.
 - **1** has a demonstrated discrepancy. Mewtwo's two first [rapid jab](rapid-loop-timers.md)
   phases predict 5 from public 4, then return 0 from 5 and 6. First
   activation was at public 6, then 7 on resumption. Do not count a
@@ -1170,7 +1174,7 @@ PYTHONPATH="$PWD" python scripts/audit-prediction-coverage.py
 python -m unittest test_hitbox_phases test_collision_witnesses test_grab_witnesses
 python -m unittest test_hand_slap_witnesses test_game_watch_clocks test_plumber_clocks test_sword_special_clocks
 python -m unittest test_recorder_origins test_pikachu_witnesses test_space_animal_clocks test_zelda_clocks
-python -m unittest test_climber_clocks test_luigi_clocks test_dk_clocks test_falcon_clocks
+python -m unittest test_climber_clocks test_squall_clocks test_luigi_clocks test_dk_clocks test_falcon_clocks
 python -m unittest test_special_witnesses test_bowser_clocks test_ness_clocks test_link_clocks test_samus_clocks test_sing_clocks
 python -m unittest test_peach_clocks test_yoshi_clocks
 python -m unittest test_charge_witnesses test_relative_witnesses
@@ -1215,6 +1219,7 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/wavedash_clocks.jsonl`: `02ef36cff4c80babaa4f42a6e93d4d1cc2085bc6a3cfbdee332b18affd07cfd3`
 - `test_artifacts/reflector_inputs.jsonl`: `867b20f33426bd09debb1e86b50e83ce4c109796d03277dbdaaef8b3e733af16`
 - `test_artifacts/cargo_clocks.jsonl`: `d15ecbcf69871553086e46819d4e8a36d2a39997a11bf59de1e2fb52efd8878a`
+- `test_artifacts/squall_clocks.jsonl`: `afaaf86cb0e89dfd5c39e4c0edb43e016bbcd10a96aa9ea86742b7cd022fc85c`
 - `test_artifacts/guard_clocks.jsonl`: `33f5cfe26089bf83ae32cc4006c457fd5029d1da53d5055f1a7148a74f272947`
 - `test_artifacts/dance_entries.jsonl`: `9224bf8fe11dfbdd41d2dae9bb08066a1944d7f16d180f6027067cb83f7911d0`
 - `test_artifacts/dance_thirds.jsonl`: `7a78797d600b73a1ed4c7d2aa50d10497268a3eb51ff26199ff7378a4adaec06`

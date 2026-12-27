@@ -3,7 +3,8 @@
 **Keep the existing keys.** Fresh entry supports `raw = action_frame = script key`
 for Popo `10:341–346` and Nana `11:341–342`. Seven have positive prediction
 checks. Popo `10:343` lacks movement at every pulse. Nana `11:343–346`
-have package checks only; recruited Nana uses `11:359/360`.
+have package checks only; [recruited Nana](#recruited-squall-recordings)
+uses `11:359/360` and starts at 1 alongside Popo.
 
 ## Native startup
 
@@ -80,7 +81,71 @@ Nana's side-B dispatch entries are null; `chara/ftCommon/ftCo_SpecialS.c:26–31
 and `ftCo_SpecialAir.c:32–40` reject them. In 359/360 her animation callbacks
 copy Popo's counter while paired and collision changes preserve it
 (`ftNn_SpecialS.c:168–201,258–369`). Neither dataset covers these motions.
-Do not substitute 343–346. Neither reviewed replay supplies a Climbers trace.
+Do not substitute 343–346.
+
+## Recruited Squall recordings
+
+Four offline NTSC 1.02 Final Destination matches against idle Fox give ten
+whiffs, five per port. The ground control starts at Slippi frame 60, the
+jump route at 220 and the repeated-B route at 390. Separate transfer trials
+start at 60 and 260. Each pair advances through 69 consecutive POST packets
+with `native counter = raw POST = public frame` for **both** fighters.
+
+On entry the previous POST has both climbers standing (14) or jumping (25).
+Popo's PRE still reports that motion. Nana's PRE already reports 359 or
+360. Both POSTs show key 1 on Popo's processed B edge. Nana's processed
+B arrives on key 7, six frames later. Her physical button field mirrors
+the pad and cannot establish when her follower input arrived.
+
+| Route | Airborne keys, inclusive | Sixth and seventh pulses |
+| --- | --- | --- |
+| Ground, either port | none | 34, 41 |
+| Jump, either port | 1–43 | 35, 42 |
+| Repeated B, P1 / P2 | 8–69 / 31–62 | 35, 42 |
+| Transfer at 60, P1 | 32–45 | 35, 42 |
+| Transfer at 60, P2 | 34–47 | **34–35**, 42 |
+| Transfer at 260, P1 | 39–52 | 34, 42 |
+| Transfer at 260, P2 | 41–54 | 34, **41–42** |
+
+Both fighters have IDs 0 and 1 together at the other six pulses: 10, 14,
+18, 23, 28 and 52. Both damage fields on each ID alternate 2/4 for Popo
+and 4/2 for Nana, beginning with 2 and 4 respectively. The two bold ranges
+each count once. At Slippi 93→94 and 300→301 the same two airborne IDs
+on each fighter change state 2→3 with damage unchanged, then clear.
+Taking off two keys earlier leaves both IDs empty at 34 or 41 and shows
+state 2 at 35 or 42. Port and input timing vary together in these controls.
+The airborne motion and counter alone cannot distinguish these histories.
+These are per-frame snapshots; they do not resolve intermediate callbacks,
+collision acceptance, actual damage, hitlag, interrupted recruitment or
+landing exactly on a disputed pulse.
+
+### Verification
+
+The private archive contains the four completed runs, harness revisions
+and offline verifier. The two `failed/squall-*` logs failed during summary
+serialization **after** finalization and packet export. The archived verifier
+replayed all four retained streams with the `459d8b8` wheel, checking
+`players[port].nana` separately against follower PRE/POST. The original
+replays stayed in temporary profiles. Ten opaque `0x10` packets per match
+survive only as lengths and hashes; the original file and raw-stream hashes
+cannot be recomputed from the projection.
+
+The reducer pins `SHA256SUMS`, verifies the retained bytes, accounts for
+omitted offsets and checks 17,757 PRE/POST pairs through the final bookend
+and one terminal method-2 GAME_END. Declared raw lengths were 695730 and
+663704 bytes for the transfer trials, 762172 and 731580 for the controls.
+Native reads at `0x80390CFC` align to POST at scene tick minus 124;
+the separate follower object supplies Nana's counter and four slot states.
+Only numeric samples enter the fixture. From the libmelee root:
+
+```sh
+python -B scripts/reduce_squall.py "$SQUALL_ARCHIVE" | cmp - test_artifacts/squall_clocks.jsonl
+python -B -m unittest test_squall_clocks test_climber_clocks
+```
+
+The tests need only the checked-in fixture. They compare all 1,380 fighter
+samples with current Console counter handling and check slot IDs, states,
+damage fields and empty intervals independently of the catalog.
 
 ## Offline checks
 
@@ -95,7 +160,7 @@ With a left-facing, grounded synthetic attacker, one-step `in_range` checks sele
 unfiltered keys for `10:341,342,344,345,346` and `11:341,342`, plus package-only
 `11:344–346`. Both 343 records return 0 for every selected pulse because
 movement is missing. These checks establish lookup behavior only. Live
-contact, article timing, partner damage and carried slot histories remain open.
+contact, article timing and accepted partner damage remain open.
 
 [ft]: https://github.com/doldecomp/melee/tree/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft
 [ice]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftPopo/ftPp_SpecialN.c
