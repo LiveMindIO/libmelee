@@ -1179,6 +1179,19 @@ class PostFrameParsingTests(unittest.TestCase):
                 self.assertEqual(stream.step(4, start + 1, raw, air=air).action_frame, raw + 1)
         self.assertEqual(stream.step(4, 354, 3).action_frame, 4)
 
+    def test_shadow_ball_preserves_charge_time_through_promotion_and_wrap(self) -> None:
+        stream = CounterStream()
+        for loop in (342, 347):
+            with self.subTest(loop=loop):
+                air = loop == 347
+                self.assertEqual(stream.step(16, loop - 1, 1, air=air).action_frame, 1)
+                for raw in range(7):
+                    self.assertEqual(stream.step(16, loop, raw, air=air).action_frame, raw + 1)
+                for raw in (7, 7, 0, 1, 2):
+                    self.assertEqual(stream.step(16, loop + 1, raw, air=air).action_frame, raw + 1)
+                other_full = 343 if air else 348
+                self.assertEqual(stream.step(16, other_full, 3, air=not air).action_frame, 4)
+
     def test_peach_bomber_jump_restarts_at_zero_but_parasol_advances_on_entry(self) -> None:
         stream = CounterStream()
         for startup in (354, 357):

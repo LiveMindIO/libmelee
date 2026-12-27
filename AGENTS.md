@@ -343,6 +343,10 @@ uv pip install --python .venv/bin/python .
   [Inhale 354/372](docs/hitbox-phases.md#inhale) wraps on an 18-frame
   clock. Preserve CSV 1, omit 2 and start poses at 2. Landing can keep
   the air slot instead of creating both grounded slots.
+  [Shadow Ball](docs/hitbox-phases.md#shadow-ball) carries an eight-frame
+  clock into full charge. Only 342/347 recordings omit public 2 by
+  projection. Keep 343/348 recordings and all four catalogs unchanged;
+  a five-tick pulse does not track animation wraps.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

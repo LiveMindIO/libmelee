@@ -29,6 +29,8 @@ POST_FRAME_ZERO_STARTS = (
     # docs/hitbox-phases.md#charge-loops-and-cutter.
     (Character.DK, (370, 371, 375, 376)),
     (Character.KIRBY, (388, 390, 391, 392, 394, 397)),
+    # Shadow Ball carries charge time into the full loop, including wraps.
+    (Character.MEWTWO, (343, 348)),
     *((Character(fighter), (213, 215, 216, 217)) for fighter in range(27) if fighter != Character.SAMUS.value),
     (Character.SAMUS, (213, 215, 217)),
     # LandingAir sets the rate after entry. Supply only the remaining
@@ -118,6 +120,7 @@ CSV_PROMOTED_STARTS = _THUNDER | frozenset(
         (12, (212, 214)),
         (13, (45, 212, 214, 357)),
         (15, (45, 212, 214)),
+        (16, (342, 347)),
         (18, (45, 212, 214, *range(350, 358), *range(359, 367))),
         (22, (45, 48, 212, 214)),
         (25, (214, 350)),
@@ -132,6 +135,8 @@ CSV_FRAME_OFFSETS = {
     (Character.ZELDA, Action.ZELDA_SPECIAL_AIR_HI): -1,
     (Character.DK, Action.DK_SPECIAL_AIR_N_LOOP): 1,
     (Character.NESS, Action.NESS_SPECIAL_AIR_HI): 1,
+    (Character.MEWTWO, Action.MEWTWO_SPECIAL_N_LOOP): 1,
+    (Character.MEWTWO, Action.MEWTWO_SPECIAL_AIR_N_LOOP): 1,
     **dict.fromkeys(_THUNDER, 1),
     (Character.PIKACHU, Action(350)): 1,
     (Character.PICHU, Action(350)): 1,
