@@ -1,4 +1,4 @@
-"""Reduce finalized Slippi recordings of dance inputs, grounded entries, ledge timeouts and launches."""
+"""Reduce finalized Slippi recordings of dance inputs, grounded entries, ledge timeouts, launches and wavedashes."""
 
 import argparse
 import json
@@ -11,9 +11,11 @@ from dance_windows import ARCHIVES, reduce_windows
 from knockdown_clocks import ARCHIVES as LAUNCHES
 from knockdown_clocks import reduce_launch
 from recording_witness import DOLPHIN, SETTINGS, UNLOCK, archive_hashes, packets, recording
+from wavedash_clocks import WAVEDASH_MANIFEST, reduce_wavedash
 
 RECORD = "b17a1800c53a844cbab72206f2fd92d38b51e8d0197fcfc57da7cf9d39b02d9a"
 MOVEMENT_RECORD = "725cf8903cb9e8ca86ba17db18a7c30d59cf11718ef9e4be7b186acaa97e4dcb"
+WAVEDASH_RECORD = "53b130d4eeee1004abc17764f2f6ddf95cab9a8c020b41549efdbf0044dfc3f0"
 DANCES = "978697d0073040a154152603c8f8420752cb772995336668efb3b639568bc8eb"
 THIRDS = "636473da4f4ec73d0e5db2c0e853716a97c3c27bb06b58c740a3d9ff1d013eae"
 GRABS = "4673b60166eb5358b59fc9705155ebad4e6b69e38cbc80f73609ac567bac0849"
@@ -210,6 +212,15 @@ def reduce_grab(posts, port: int):
     }
 
 
+def extract_wavedash(root: Path):
+    hashes = archive_hashes(root, WAVEDASH_MANIFEST)
+    for fighter, stem in ((1, "fox"), (9, "peach"), (19, "zelda")):
+        rows = recording(root, f"{stem}-30.jsonl", hashes)
+        events = recording(root, f"{stem}-30.packets.jsonl", hashes)
+        posts = verify(rows, events, fighter, "30", hashes, record=WAVEDASH_RECORD, end_tick=554)
+        yield from reduce_wavedash(rows, events, posts, fighter)
+
+
 def extract_launches(root: Path):
     for folder, digest, trials in LAUNCHES:
         archive = root / folder
@@ -279,8 +290,11 @@ if __name__ == "__main__":
     group.add_argument("--windows", action="store_true", help="reduce dance input trials under the trace root")
     group.add_argument("--cliff", action="store_true", help="reduce mirrored Peach ledge timeouts")
     group.add_argument("--knockdown", action="store_true", help="reduce Fox launches under the trace root")
+    group.add_argument("--wavedash", action="store_true", help="reduce mirrored 30-degree wavedash trials")
     args = parser.parse_args()
-    if args.knockdown:
+    if args.wavedash:
+        records = extract_wavedash(args.archive)
+    elif args.knockdown:
         records = extract_launches(args.archive)
     elif args.cliff:
         records = extract_cliff(args.archive)
