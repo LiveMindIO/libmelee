@@ -340,6 +340,9 @@ uv pip install --python .venv/bin/python .
   [Peach Bomber 360](docs/hitbox-phases.md#peach-bomber) has both
   opening CSV rows. Add one to Console and catalog keys only. Detection
   at 1–10 is not explosion damage.
+  [Inhale 354/372](docs/hitbox-phases.md#inhale) wraps on an 18-frame
+  clock. Preserve CSV 1, omit 2 and start poses at 2. Landing can keep
+  the air slot instead of creating both grounded slots.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

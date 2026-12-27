@@ -54,6 +54,8 @@ _SHARED_FRAME_OFFSETS = {
     # Both recordings include an extra tick, unlike the ground action.
     (Character.ZELDA, Action.ZELDA_SPECIAL_AIR_N): -1,
     (Character.FOX, Action(356)): 1,
+    (Character.KIRBY, Action.KIRBY_SPECIAL_N_LOOP): 1,
+    (Character.KIRBY, Action.KIRBY_SPECIAL_AIR_N_LOOP): 1,
     (Character.KIRBY, Action.KIRBY_SPECIAL_AIR_HI2): 1,
     (Character.DK, Action.DK_SPECIAL_LW_LOOP): 1,
     (Character.LUIGI, Action.TAUNT_RIGHT): 1,
@@ -110,7 +112,7 @@ CSV_PROMOTED_STARTS = _THUNDER | frozenset(
         (1, (45, 48, 212, 214, 356)),
         (2, (45, 46, 48, 212, 214, 350)),
         (3, (214, 375)),
-        (4, (48, 390)),
+        (4, (48, 354, 372, 390)),
         (7, (45, 48, 212, 214)),
         (8, (365,)),
         (12, (212, 214)),
