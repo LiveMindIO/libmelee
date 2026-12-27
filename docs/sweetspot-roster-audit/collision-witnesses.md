@@ -91,9 +91,9 @@ percent and hitlag were zero. The same probes recorded 22 negative
 tests during startup. Carried re-entry was not observed.
 
 The [static 4% sample at key 1](zelda-teleport-followup.md) remains valid
-script evidence. The historical CSV starts at 2. Neither reports the
-two-dispatch sequence. Grounded, carried, interrupted and forced entries
-remain outside this result.
+script evidence. Historical CSV key 2 supplies [movement at public 1](zelda-clocks.md#reappearance-movement),
+not an enabled slot. Neither source reports the two-dispatch sequence.
+Grounded, carried, interrupted and forced entries remain outside this result.
 
 ## Loop, landing and tether runs
 
@@ -107,7 +107,8 @@ counters; they do not infer contact from slot activity.
   after 36, 40, 20 and 36 ticks. All 600 sets of (ID, base damage)
   match the catalog at raw + 1, including Kirby's public 2. Comparing
   at raw or raw + 2 instead gives 204 or 208 mismatches respectively.
-  Falco has script and historical evidence only.
+  Kirby's CSV retained inactive raw 0 at key 1 and omitted raw 1. Its first
+  predictable active sample is public 3. Falco has script and historical evidence only.
 - Landing speed changes **after** raw-zero entry. The table lists
   public keys at collision passes with slots enabled, including repeats.
   Each trace retains all passes before animation time 7. These are

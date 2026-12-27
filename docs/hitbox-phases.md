@@ -75,10 +75,11 @@ This mapping is not an offset table for the catalog or historical CSV: the
 extractor's script timing, pose sampling and compatibility adjustments are
 separate from the raw post-frame counter.
 
-**110 pairs** project both CSV and catalog timing (484 phases, 1,356 poses).
-Seven more project only the catalog. Sixteen more project only the CSV:
+**111 pairs** project both CSV and catalog timing (508 phases, 1,380 poses).
+Seven more project only the catalog. Seventeen more project only the CSV:
 three [tether aerials](#tether-aerials), six [grounded tether grabs](#grounded-tether-grabs),
-three [flights](#carried-launches) and four [Thunder recordings](#recorder-collisions).
+three [flights](#carried-launches), four [Thunder recordings](#recorder-collisions)
+and [Zelda's airborne reappearance](#zelda).
 Use the public keys directly. A CSV conversion need not be a constant offset.
 
 - [Normal follow-up jabs and grabs](sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
@@ -115,6 +116,26 @@ script time, original pose key, CSV provenance and public boundaries, test the
 adjacent inactive frames where recorded and already-normalized controls, and
 translate exactly once. Do not infer a correction from CSV activity or `zeroindex` alone.
 
+### Zelda
+
+Both [neutral-special entries](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftZelda/ftZd_SpecialN.c#L62-L93)
+advance immediately. DAT 295 and 296 share the same commands, including
+the absolute wait to 12. Ground `19:341` already has the correct keys.
+For air `19:342`, subtract one from CSV keys 2–60 and undo the extractor's
+extra tick on the 24 poses. Both attacks pulse at 12, 15, 18, 21, 24 and 27.
+Neither Console counter changes. No live air-neutral hit is implied.
+
+For airborne reappearance `19:354`, subtract one from **CSV only**.
+All eleven measured vertical deltas at counters 1–11 match historical
+keys 2–12 uniquely within 0.0001. The contiguous recording becomes 1–61;
+the zero tail alone cannot identify the origin. The static pose remains
+at 1. Fresh 353→354 clears before collision; its first movement sample is
+not an active slot. [Carried 351→354](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftZelda/ftZd_SpecialHi.c#L615-L621)
+remains unverified. Do not translate travel `353`: its 20 movement rows
+cannot be aligned by an offset to a counter frozen at 34.
+See [#72](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/72) for the
+collision fixture and comparisons.
+
 ### Recorder collisions
 
 The [historical recorder][capture-zero] promoted an initial zero to key 1.
@@ -122,8 +143,8 @@ On the next sample it checked the **new** row's flag, not the saved flag.
 It [kept the first duplicate][capture-first]. Where that collision is
 established, `csv_public_frame` keeps key 1 and adds one to later keys.
 Public 2 has **no row**. Raw CSV filters still use historical keys.
-This applies to [58 earlier projections](sweetspot-roster-audit/branch-frame-origins.md#limits-of-the-first-row-and-iasa),
-the four Thunder recordings below and Fox's aerial launch. Another 60
+This applies to [59 earlier projections](sweetspot-roster-audit/branch-frame-origins.md#limits-of-the-first-row-and-iasa),
+the four Thunder recordings below and Fox's aerial launch. Another 59
 recordings still begin at public 2 provisionally. This does not establish
 which inactive sample survived.
 

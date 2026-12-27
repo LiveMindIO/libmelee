@@ -25,9 +25,6 @@ CSV_KEYS = {
 }
 AIR = (342, 352, 353, 354)
 PULSES = (12, 15, 18, 21, 24, 27)
-# Known discrepancies at 813b60f. Set each to zero with its corresponding correction.
-AIR_N_PUBLIC_LAG = 1
-REAPPEAR_CSV_LAG = 1
 
 
 def recorded_slots(motion: int, key: int) -> tuple[int, ...]:
@@ -92,7 +89,6 @@ class ZeldaClockTests(unittest.TestCase):
         for motion, keys in CSV_KEYS.items():
             with self.subTest(motion=motion):
                 historical_lag = int(motion in (342, 354))
-                public_lag = {342: AIR_N_PUBLIC_LAG, 354: REAPPEAR_CSV_LAG}.get(motion, 0)
                 self.assertEqual([int(row["frame"]) for row in rows[motion]], list(keys))
                 expected = []
                 for key, row in zip(keys, rows[motion], strict=True):
@@ -101,7 +97,7 @@ class ZeldaClockTests(unittest.TestCase):
                     self.assertEqual((row["iasa"], row["projectile"]), ("False", "False"))
                     if motion == 353:
                         self.assertAlmostEqual(float(row["locomotion_y"]), 4.2, delta=0.000004)
-                    expected.append((key - historical_lag + public_lag, slots))
+                    expected.append((key - historical_lag, slots))
                 result = get_framedata(19, motion)
                 self.assertFalse(any(s.iasa or s.projectile for s in result.segments))
                 self.assertEqual(
@@ -148,7 +144,7 @@ class ZeldaClockTests(unittest.TestCase):
             self.assertEqual((after["motion"], after["anim"]), (354, key))
             delta = after["xy"][1] - before["xy"][1]
             self.assertEqual([k for k, y in dy.items() if abs(y - delta) < 0.0001], [key + 1])
-            self.assertEqual(public[key + REAPPEAR_CSV_LAG], dy[key + 1])
+            self.assertEqual(public[key], dy[key + 1])
         for key in range(3, 63):
             expected = dy[key - 1] * 0.9 if key <= 9 else max(0, dy[key - 1] - 0.073)
             self.assertAlmostEqual(dy[key], expected, delta=0.000006)
@@ -196,7 +192,7 @@ class ZeldaClockTests(unittest.TestCase):
                         )
                         for pose in phase.frames:
                             poses[pose.frame].append(pose)
-                self.assertEqual(windows, phase_windows(motion, AIR_N_PUBLIC_LAG))
+                self.assertEqual(windows, phase_windows(motion, air_n_lag=0))
                 if motion in (353, 354):
                     continue
                 for segment in result.segments:
@@ -208,14 +204,13 @@ class ZeldaClockTests(unittest.TestCase):
                             self.assertAlmostEqual(slot.y, pose.y, delta=0.000002)
                             self.assertAlmostEqual(slot.size, pose.radius, delta=0.000002)
 
-    def test_predictions_from_native_counters_including_air_n_discrepancy(self) -> None:
+    def test_predictions_from_native_counters(self) -> None:
         data = melee.FrameData()
         stream = CounterStream()
         stage = melee.Stage.FINAL_DESTINATION
         target = melee.PlayerState(character=melee.Character.FOX, on_ground=False)
         size = data.characterdata[target.character]["size"]
         for motion in (341, 342, 349, 352):
-            lag = AIR_N_PUBLIC_LAG if motion == 342 else 0
             native_keys = PULSES if motion in (341, 342) else (10, 11)
             for group in get_framedata(19, motion).phase_hitboxes:
                 samples = ((phase, pose) for phase in group.phases for pose in phase.frames)
@@ -226,8 +221,8 @@ class ZeldaClockTests(unittest.TestCase):
                         row = data.framedata[actor.character][actor.action][pose.frame]
                         target.position.x = np.float32(pose.x + row["locomotion_x"])
                         target.position.y = np.float32(pose.y + row["locomotion_y"] - size)
-                        self.assertEqual(data.in_range(actor, target, stage, phase_id=phase.phase_id), native + lag)
-                        self.assertEqual(data.in_range(actor, target, stage), native + lag)
+                        self.assertEqual(data.in_range(actor, target, stage, phase_id=phase.phase_id), native)
+                        self.assertEqual(data.in_range(actor, target, stage), native)
                         target.position.x = np.float32(1000)
                         self.assertEqual(data.in_range(actor, target, stage, phase_id=phase.phase_id), 0)
                 for phase in group.phases:
@@ -243,11 +238,11 @@ class ZeldaClockTests(unittest.TestCase):
         stream = CounterStream()
         stage = melee.Stage.FINAL_DESTINATION
         target = melee.PlayerState(character=melee.Character.FOX, on_ground=False)
-        for motion, counter in ((353, 34), (354, 8)):
+        for motion, counter in ((353, 34), (354, 1), (354, 8)):
             actor = stream.step(19, motion, counter, air=True)
             actor.facing = True
             rows = data.framedata[actor.character][actor.action]
-            expected = set(CSV_KEYS[353]) if motion == 353 else set(range(1 + REAPPEAR_CSV_LAG, 62 + REAPPEAR_CSV_LAG))
+            expected = set(CSV_KEYS[353]) if motion == 353 else set(range(1, 62))
             self.assertEqual(set(rows), expected)
             (group,) = get_framedata(19, motion).phase_hitboxes
             (phase,) = group.phases

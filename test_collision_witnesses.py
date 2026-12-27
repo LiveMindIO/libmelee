@@ -299,7 +299,9 @@ class CollisionWitnessTests(unittest.TestCase):
         (group,) = get_hitbox_phases(19, 354)
         (phase,) = group.phases
         self.assertEqual((group.hitbox_id, phase.start_frame, phase.end_frame, phase.combat.damage), (0, 1, 1, 4))
-        self.assertEqual(get_framedata(19, 354).segments[0].start_frame, 2)
+        entry = get_framedata(19, 354).segments[0]
+        self.assertEqual(entry.start_frame, 1)
+        self.assertFalse(any(h.active for h in entry.hitboxes))
 
     def test_zelda_close_target_overlaps_only_a_disabled_slot_projection(self):
         rows = [r for r in self.entries if r["run"] == "zelda-c"]

@@ -1,9 +1,9 @@
 # Zelda: Nayru's Love and Farore's Wind
 
-At `813b60f`, **keep all six Console origins**. Two recordings are one
+`bd02104` **keeps all six Console origins**. Two recordings are one
 frame late. Project `19:342` by **−1 for CSV and catalog**, and `19:354`
-by **−1 for CSV only**. Preserve the source files, static poses and phase
-IDs. The [offline tests][test] document the discrepancies before correction.
+by **−1 for CSV only**. The [offline tests][test] check the original
+keys, corrected predictions, static poses and phase IDs separately.
 
 | Motion | DAT | Source CSV keys | Source catalog keys | Decision |
 | --- | ---: | --- | --- | --- |
@@ -16,19 +16,19 @@ IDs. The [offline tests][test] document the discrepancies before correction.
 
 Bounds are inclusive. **265 rows, 52 phases, 55 poses** break down as:
 
-- **Three aligned attacks** (341/349/352): 125 rows, 26 phases, 28 poses.
-- **One misaligned attack** (342): 59 rows, 24 phases, 24 poses.
+- **Three unchanged attacks** (341/349/352): 125 rows, 26 phases, 28 poses.
+- **One corrected attack** (342): 59 rows, 24 phases, 24 poses.
 - **Two static-only windows** (353/354): 81 inactive rows, two phases,
   three poses. Neither contributes a verified future attack.
 
 ## Clock and evidence
 
-The local NTSC-U 1.02 [disc report][setup] (`w325-verify-60e8a24/disc.json`,
+The local NTSC-U 1.02 [disc report][setup] (`disc-report.json`,
 SHA-256 `16dcdf471d2cb802f92f26fc83506016a8ada8bc8515443e042ba7d57dd404b8`)
 uses extractor `d255abefd162cfb63aabe875fb99aec4b62726ef` and the packaged
 CSV (`8e0d811290b511902076c0011db1a0116356a7ddaa68dfa369ea4f5dcdc93777`).
 Read `contexts["19:<motion>"]` for waits, events, DAT offsets and extractor
-adjustments. No new disc extraction or emulator run was used.
+adjustments. Regenerating the report reproduced the same digest.
 
 Native paths are relative to [doldecomp `d15c9cffe`, `src/melee/ft`][native].
 `ftdata.c:380,488,524,596` dispatches the four specials.
@@ -136,21 +136,19 @@ known counters before recording. The exact capture configuration is unknown.
   (`_SHARED_FRAME_OFFSETS`), and for 354 in `CSV_FRAME_OFFSETS` alone.
   These affect **120 CSV rows, 24 phases and 24 poses**. Preserve raw CSV
   filters and keys. Neither recording has a promoted key 1.
-  Set `AIR_N_PUBLIC_LAG` and `REAPPEAR_CSV_LAG` in [the test][test] to
-  zero with the respective changes. Leave 353 and the 354 catalog alone.
+  Leave 353 and the 354 catalog alone.
 - Run `python -B -m unittest test_zelda_clocks`. [CounterStream][stream]
   checks synthetic switches and repeats. The suite checks all slot windows,
   damage, phase IDs, target masks and pose keys. No CSV row flags IASA
   or a projectile. All 52 active slot samples match X-sorted pose centers
   and radii within `0.000002`; this establishes no general slot-ID mapping.
 - From one counter before each native sample, selected and plain
-  [`in_range`][range] return the expected key for 28 poses and a key
-  one late for all 24 air-neutral poses. Selected phase-end and distance
-  probes miss. At `813b60f` all three static teleport poses lack movement
-  rows; even artificial pre-pose queries miss without inserting rows.
-  Re-keying 354 movement leaves slot 1 inactive. Its static pose is already
-  past the future search at public 1; an artificial counter 0 cannot
-  establish a live hit.
+  [`in_range`][range] return the expected key for all 52 poses. At
+  `813b60f` all 24 air-neutral poses returned one late. Selected phase-end
+  and distance probes miss. Both static travel poses lack movement rows;
+  artificial pre-pose queries miss without inserting rows. Re-keying 354
+  movement leaves all slots inactive. Its static pose is already past the
+  future search at public 1; an artificial counter 0 cannot establish a live hit.
 
 [test]: ../../test_zelda_clocks.py
 [setup]: public-frame-verification.md#reproduce

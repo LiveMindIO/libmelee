@@ -286,6 +286,10 @@ uv pip install --python .venv/bin/python .
 
 ## Simple Controls
 
+- Run `python -m unittest test_recorder_origins test_pikachu_witnesses
+  test_space_animal_clocks test_zelda_clocks` for recorder collisions,
+  frozen travel, launch and reappearance evidence. The [verification inventory](docs/sweetspot-roster-audit/public-frame-verification.md)
+  separates positive offline lookups from live collision evidence.
 - `python -m unittest test_hand_slap_witnesses` checks [both DK loops and
   floor placement](docs/sweetspot-roster-audit/hand-slap-witnesses.md).
   For identity clocks, run `python -m unittest test_game_watch_clocks
@@ -347,6 +351,9 @@ uv pip install --python .venv/bin/python .
   [Skull Bash and Green Missile](docs/hitbox-phases.md#carried-launches)
   carry release time into flight at public 5. Static release poses are
   not flight recordings or proof of same-action collision.
+  [Zelda](docs/hitbox-phases.md#zelda) 342 subtracts one from catalog
+  and CSV keys; 354 subtracts one from CSV only. Never shift Console
+  or infer collision from the reappearance movement row.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

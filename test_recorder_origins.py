@@ -87,6 +87,41 @@ class RecorderOriginTests(unittest.TestCase):
                 self.assertGreater(activation[1], activation[2])
                 self.assertAlmostEqual(activation[2], activation[3], delta=1e-6)
 
+    def test_dk_running_grab_after_removing_the_opposing_ground_nudge(self) -> None:
+        stream = SLPFileStreamer(str(ARTIFACTS / "test_game_2.slp"))
+        self.assertTrue(stream.connect())
+        self.addCleanup(stream.shutdown)
+        dk: dict[int, float] = {}
+        marth: dict[int, float] = {}
+        while event := stream.dispatch():
+            packet = event["payload"]
+            if not packet or packet[0] != EventType.POST_FRAME.value:
+                continue
+            frame, port, follower, fighter, motion, x, _, face = struct.unpack_from(">iBBBHfff", packet, 1)
+            if follower or not 898 <= frame <= 913:
+                continue
+            if port == 2:
+                self.assertEqual((fighter, motion), (18, 72 if frame < 910 else 14))
+                marth[frame] = x
+            if port == 1 and frame >= 903:
+                self.assertEqual((fighter, motion, face), (3, 20 if frame == 903 else 214, -1))
+                if frame >= 904:
+                    self.assertEqual(struct.unpack_from(">f", packet, 0x22)[0], frame - 904)
+                dk[frame] = x
+
+        # Infer push independently from Marth's landing friction, then idle displacement.
+        speed = marth[899] - marth[898]
+        for frame in range(900, 914):
+            speed = max(0, speed - 0.06)
+            push = speed - (marth[frame] - marth[frame - 1])
+            self.assertAlmostEqual(push, 0 if frame < 903 else 0.3, delta=5e-6)
+        recorded = self.movement(3, 214)
+        for frame in range(904, 914):
+            dx = dk[frame - 1] + 0.3 - dk[frame]
+            matches = [k for k, x in recorded.items() if math.isclose(dx, x, abs_tol=2e-6)]
+            raw = frame - 904
+            self.assertEqual(matches, {0: [1], 1: []}.get(raw, [raw]))
+
     def test_falcon_detection_tick_still_moves_with_startup(self) -> None:
         """The separate boost2 capture detects at 34. The CSV match at 25 is recording-specific."""
         with (ARTIFACTS / "entry_passes.jsonl").open(encoding="utf-8") as source:

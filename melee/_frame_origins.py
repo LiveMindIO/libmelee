@@ -32,12 +32,14 @@ POST_FRAME_ZERO_STARTS = (
     (Character.ROY, (70, 71, 73, 74)),
 )
 
-# DESNOTE(jbarber, 2026-11-16): Both packaged sources retain raw frame keys
+# DESNOTE(jbarber, 2026-11-16): Both packaged sources need the same correction
 # for these independently checked transitions. Marth and Roy's openers (349/358) run
 # an extra animation update on entry and are already one-based. Do not extend
 # this mapping from actiondata.csv alone; it only describes the Console counter.
 # See docs/sweetspot-roster-audit/timing-conflicts.md and branch-frame-origins.md.
 _SHARED_FRAME_OFFSETS = {
+    # Both recordings include an extra tick, unlike the ground action.
+    (Character.ZELDA, Action.ZELDA_SPECIAL_AIR_N): -1,
     (Character.FOX, Action(356)): 1,
     (Character.DK, Action.DK_SPECIAL_LW_LOOP): 1,
     (Character.LUIGI, Action.TAUNT_RIGHT): 1,
@@ -91,6 +93,7 @@ CSV_PROMOTED_STARTS = _THUNDER | frozenset(
     for fighter, motions in (
         (1, (45, 48, 212, 214, 356)),
         (2, (45, 46, 48, 212, 214, 350)),
+        (3, (214,)),
         (4, (48,)),
         (7, (45, 48, 212, 214)),
         (12, (212, 214)),
@@ -106,6 +109,8 @@ CSV_PROMOTED_STARTS = _THUNDER | frozenset(
 
 CSV_FRAME_OFFSETS = {
     **_SHARED_FRAME_OFFSETS,
+    # The first movement delta belongs to counter 1. The static pose already uses 1.
+    (Character.ZELDA, Action.ZELDA_SPECIAL_AIR_HI): -1,
     **dict.fromkeys(_THUNDER, 1),
     (Character.PIKACHU, Action(350)): 1,
     (Character.PICHU, Action(350)): 1,

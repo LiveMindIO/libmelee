@@ -8,6 +8,9 @@ for source signatures versus public frame keys and
 jabs and Link's Spin Attack.
 The [public frame verification](public-frame-verification.md) records catalog
 regeneration, roster-wide projection checks and remaining replay gaps.
+See [Pikachu](pikachu-witnesses.md) for frozen travel, Thunder loops and
+carried flight, [Fox and Falco](space-animal-clocks.md) for launch clocks,
+and [Zelda](zelda-clocks.md) for extra recording ticks and carried reappearance.
 The [live collision witnesses](collision-witnesses.md) separate Link's
 replacement at 14 from Zelda's create-and-clear within one tick.
 The [counter runs](collision-witnesses.md#loop-landing-and-tether-runs)
