@@ -62,6 +62,7 @@ from melee.bot.match_history import (
     OtherPlayerRelation,
     PlayerMatchRecord,
 )
+from melee.bot.montage_executor import MontageEnd, MontageExecutor
 from melee.bot.protocol import BotProtocol, CharacterSelection, CrowdControl
 from melee.bot.simple_controls import (
     MIN_SHIELD,
@@ -158,6 +159,8 @@ __all__ = [
     "MatchHistory",
     "MatchRoundOutcome",
     "MewtwoShadowBallMontage",
+    "MontageEnd",
+    "MontageExecutor",
     "MontageState",
     "MultishineMontage",
     "NanaAction",
