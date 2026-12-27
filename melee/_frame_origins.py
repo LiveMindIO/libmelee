@@ -8,7 +8,7 @@ from melee.enums import Action, Character
 POST_FRAME_ZERO_STARTS = (
     (Character.DK, (35, 43, 71, 72, 74, 180, 181, 224, 227, 351, 356, 358)),
     (Character.MARTH, (72,)),
-    (Character.PEACH, (212, 214)),
+    (Character.PEACH, (212, 214, 360)),
     (Character.ZELDA, (212, 214)),
     (Character.CPTFALCON, (350,)),
     (Character.GANONDORF, (350,)),
@@ -88,6 +88,8 @@ _SHARED_FRAME_OFFSETS = {
 # not an action ID. See docs/hitbox-phases.md#carried-launches.
 PACKAGED_FRAME_OFFSETS = {
     **_SHARED_FRAME_OFFSETS,
+    # Bomber's later recording includes the entry pose; the extractor starts at animation time 1.
+    (Character.PEACH, Action.PEACH_SPECIAL_AIR_S_JUMP): 1,
     (Character.FALCO, Action(356)): 1,
     **{(Character.PICHU, Action(motion)): 1 for motion in (347, 352)},
     **{(Character.LUIGI, Action(motion)): 1 for motion in (347, 348, 353, 354)},

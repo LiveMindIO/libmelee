@@ -337,6 +337,9 @@ uv pip install --python .venv/bin/python .
   lack public row 2. Only Cutter also shifts catalog keys. Its opening
   pose samples raw 1, not the first activation at raw 0. Do not shift
   every recording when correcting a Console clock.
+  [Peach Bomber 360](docs/hitbox-phases.md#peach-bomber) has both
+  opening CSV rows. Add one to Console and catalog keys only. Detection
+  at 1–10 is not explosion damage.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

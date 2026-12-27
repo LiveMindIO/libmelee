@@ -1169,6 +1169,15 @@ class PostFrameParsingTests(unittest.TestCase):
                 player = stream.step(4, motion, raw, air=motion not in (385, 388, 394))
                 self.assertEqual(player.action_frame, expected)
 
+    def test_peach_bomber_jump_restarts_at_zero_but_parasol_advances_on_entry(self) -> None:
+        stream = CounterStream()
+        for startup in (354, 357):
+            self.assertEqual(stream.step(9, startup, 1, air=startup == 357).action_frame, 1)
+            for raw in (0, 1, 9, 10, 24):
+                self.assertEqual(stream.step(9, 360, raw, air=True).action_frame, raw + 1)
+        for motion in (361, 363, 369):
+            self.assertEqual(stream.step(9, motion, 1, air=motion != 361).action_frame, 1)
+
     def test_pk_thunder_body_clock_survives_changes_of_surface(self) -> None:
         stream = CounterStream()
         for raw in (0, 1, 8, 9, 35, 36):

@@ -1768,6 +1768,20 @@ class HitboxPhaseTests(unittest.TestCase):
         self.assertEqual(data.in_range(actor, target, melee.Stage.FINAL_DESTINATION, phase_id="0:0:1"), 0)
         self.assertNotIn(2, recorded)
 
+    def test_peach_bomber_search_has_a_recorded_entry_before_the_first_static_pose(self):
+        character, action = melee.Character.PEACH, melee.Action.PEACH_SPECIAL_AIR_S_JUMP
+        result = query.get_framedata(9, 360)
+        self.check_source_phases(result.phase_hitboxes, _action_hitboxes(character, action), 1)
+        group, = result.phase_hitboxes
+        phase, = group.phases
+        self.assertEqual((phase.phase_id, phase.start_frame, phase.end_frame, phase.combat.damage), ("0:4:1", 2, 10, 0))
+        samples = {k: s for s in result.segments for k in range(s.start_frame, s.end_frame + 1)}
+        self.assertEqual(sorted(samples), list(range(1, 26)))
+        self.assertEqual([k for k, s in samples.items() if s.hitboxes[0].active], list(range(1, 11)))
+        self.assertGreater(abs(phase.frames[0].y - samples[1].hitboxes[0].y), 0.1)
+        for pose in phase.frames:
+            self.assertAlmostEqual(pose.y, samples[pose.frame].hitboxes[0].y, delta=0.000002)
+
     def test_pk_thunder_body_recording_omits_one_rise_not_a_hitbox_clear(self):
         result = query.get_framedata(8, 365)
         summary, = result.resolved_actions

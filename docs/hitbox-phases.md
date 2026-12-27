@@ -76,7 +76,9 @@ extractor's script timing, pose sampling and compatibility adjustments are
 separate from the raw post-frame counter.
 
 **112 pairs** project both CSV and catalog timing (515 phases, 1,394 poses).
-Seven more project only the catalog. Nineteen more project only the CSV:
+Eight more project only the catalog: [Peach Bomber](#peach-bomber),
+[Falco's launch](#up-special-launches) and [six release tails](#carried-launches).
+Nineteen more project only the CSV:
 three [tether aerials](#tether-aerials), six [grounded tether grabs](#grounded-tether-grabs),
 three [flights](#carried-launches), four [Thunder recordings](#recorder-collisions),
 [Zelda's airborne reappearance](#zelda), [DK's aerial charge loop and
@@ -208,6 +210,19 @@ Jigglypuff and Zelda 186; Fox, Pikachu and Zelda 194. No recording changes.
 [clock-tests]: https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/72
 [dk-air]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/ef679270ff95f0d42339dcdf1608282a35023349
 [cutter-rows]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/0dc17211a234a2b2c926e5308786ffce5014ed41
+
+### Peach Bomber
+
+Both [startup paths](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftPeach/ftPe_SpecialS.c#L114-L279)
+enter `9:360` fresh at raw 0 without an extra advance. Console adds one.
+The zero-damage detector starts immediately and clears at raw 10.
+The [later recording](https://git.jacoby6000.com/LiveMindIO/libmelee/commit/5ac03ac1384d45bcde2b8ca977585be28a2defdc)
+already covers public 1–25 with distinct samples at 1 and 2. Keep its
+active keys **1–10**. The extractor starts at animation time 1. Translate
+phase `0:4:1` from 1–9 to **2–10**; all nine poses match recorded X/Y
+and radius within 0.000002. No static pose describes the opener.
+Detection does not establish damage from the separate explosion.
+Parasol 361, 363 and 369 advance on entry and keep their keys.
 
 ### Up special launches
 
@@ -348,12 +363,13 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console supplements 241 pairs: these 14 starts, DK's
+`actiondata.csv`. Console supplements 242 pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
 [Fox 355](#up-special-launches), [three carried flights](#carried-launches),
-[93 additional aerial landings](#aerial-landings) and [18 getup and
-special clocks](#charge-loops-and-cutter). Only 17 supplements have CSV rows.
+[93 additional aerial landings](#aerial-landings), [18 getup and
+special clocks](#charge-loops-and-cutter) and [Peach Bomber](#peach-bomber).
+Only 18 supplements have CSV rows.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
 
