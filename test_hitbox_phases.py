@@ -73,7 +73,7 @@ def _expected_csv_key(fighter: int, motion: int, key: int) -> int:
         (motion == 45 and fighter in (1, 2, 7, 13, 15, 18, 22))
         or (motion == 48 and fighter in (1, 2, 4, 7, 22))
         or (motion == 212 and fighter in (1, 2, 7, 12, 13, 15, 18, 22))
-        or (motion == 214 and fighter in (1, 2, 3, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 25, 26))
+        or (motion == 214 and fighter not in (9, 19))
         or (fighter == 18 and 350 <= motion <= 366 and motion != 358)
         or (fighter == 26 and 352 <= motion <= 357)
         or (fighter, motion) in ((2, 46), (13, 357), (2, 350), (25, 350), (1, 356))

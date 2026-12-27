@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `46d8a5322a59cd3ae424e28b4a76e03d9714281a`. The checks below verify
+at `4445d68dd19e9e7573835b4d1e0cfb43602435a5`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -28,15 +28,15 @@ specific paths, not roster-wide live timing.
   Tests derive expected shifts independently of `actiondata.csv` and the runtime map.
 - Checked all 64,717 historical CSV rows across 1,592 pairs. Parsed rows use
   the last observation at a duplicate key (49 repeats, six changed values).
-  **138** pairs use a CSV projection (5,050 rows, 4,973 changed keys).
+  **138** pairs use a CSV projection (5,050 rows, 4,967 changed keys).
   Of these, 114 also project the catalog. The 24 CSV-only corrections
   cover nine tethers, four Thunder recordings, three flights, Zelda 354,
   [DK 375](special-witnesses.md), [Ness 365](ness-clocks.md),
   [four Shadow Ball loops](mewtwo-clocks.md) and [air Rollout](puff-clocks.md).
   The six release tails, Falco 356 and Peach 360 change only the catalog.
 - [Recorder collisions](branch-frame-origins.md#limits-of-the-first-row-and-iasa)
-  preserved raw 0 at key 1 in **77** recordings. Do not invent public 2.
-  Another 53 provisionally start at 2. Both full-charge recordings also
+  preserved raw 0 at key 1 in **83** recordings. Do not invent public 2.
+  Another 47 provisionally start at 2. Both full-charge recordings also
   start at 2: key 1 fits raw 1, not raw 0. Three flights start at 5.
   Two Zelda recordings and air Rollout subtract one to start at 1. Kirby `4:48` has
   inactive raw 0, **missing** movement at public 2 despite live and
@@ -636,12 +636,41 @@ from every row of its action by more than 0.008. The uninterrupted
 grounded path avoids the platform clipping in the earlier Stadium runs.
 This is evidence for [entry movement](branch-frame-origins.md#grounded-movement-at-entry),
 not live hitbox geometry or a general rule for other branches.
-Compared with `ac57e9f`, only `26:352–357` change in the paired and
+From `ac57e9f` to `46d8a53`, only `26:352–357` change in the paired and
 disc-free reports. Neither replay changes.
 
 ```sh
-python -B scripts/extract-dance-witnesses.py "$TRACE_ROOT/roy-flat" | cmp - test_artifacts/dance_entries.jsonl
+python -B scripts/extract-grounded-entries.py "$TRACE_ROOT/roy-flat" | cmp - test_artifacts/dance_entries.jsonl
 ```
+
+### Running grab recordings
+
+Six more matches (16,984 POST_FRAME packets) cover both directions for
+Mario, Kirby, Ness, Luigi, Dr. Mario and Pichu. Each whiff enters motion
+214 on frame 34 from Dash 6 and returns to standing on 74. The
+[fixture](../../test_artifacts/grab_entries.jsonl) retains X from frame
+33 and raw 0–39. [All 468 comparisons](../../test_recorder_origins.py)
+at raw 0 and 2–39 match CSV 1–39 within 0.000002. No row matches
+[raw 1](branch-frame-origins.md#running-grabs-with-animation-driven-movement)
+within 0.01. Only those six first keys change versus `46d8a53`.
+
+The [native entry](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Catch.c#L103-L113)
+starts at zero and [clears the root displacement](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/fighter.c#L1307-L1313).
+[CatchDash physics](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Catch.c#L153-L158)
+uses [animation movement](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ft_084E.c#L78-L88)
+on these six paths. Independently, the pinned extractor finds TransN
+root motion on DAT 243 in each case. Its nominal deltas match the 228
+CSV keys 2–39 within 0.000008. Do not apply the friction test to these
+animations or treat these whiffs as evidence for hit or pull timing.
+
+```sh
+python -B scripts/extract-grounded-entries.py --grabs "$TRACE_ROOT/grab-flat" | cmp - test_artifacts/grab_entries.jsonl
+PYTHONPATH="$EXTRACTOR" python -B scripts/audit-grab-displacement.py "$ISO" melee/framedata.csv
+```
+
+The first command needs the private archive. The second needs only
+the extractor and disc described below. The checked-in fixtures and
+their unit tests need neither.
 
 ## Reproduce
 
@@ -700,8 +729,9 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/jump_passes.jsonl`: `ae8116a4d0367f3eeb5a694898d095f52d6c57821d01b9b4d0d88e2a012335c8`
 - `test_artifacts/movement_passes.jsonl`: `52426bd7a53a6dc726f834d90bd55c77ca2ae269603f4a08bd17e8a659d7ae00`
 - `test_artifacts/dance_entries.jsonl`: `93369aa400ab4ccea4a06752584daea186643e54c70e53100e92db6e0f1f3ad5`
-- `origins.json`: `11cd6eec27216dc6218d6996e2384c1883bacbc28bd4cb27c39fc5fb53222d42`
-- `origins.json` without `--disc-report`: `c00b316385019576cc8a4663a25d7f7a28f422a1dce5bbd0e2956e3654b8d84d`
+- `test_artifacts/grab_entries.jsonl`: `2865fba877397c332988afc2670627ca6bdd5db5ae6e33629a5692ccb1b4bc18`
+- `origins.json`: `0b30731ceaf539b03f656916c19c36982b2f3a7f20c0338770dea332421be698`
+- `origins.json` without `--disc-report`: `427951c2fe6b75ff904ca8f9d6e545601eef3c99399e828919188ca59abc8fd4`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.
