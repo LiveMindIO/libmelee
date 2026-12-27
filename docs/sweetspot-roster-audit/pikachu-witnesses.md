@@ -1,11 +1,12 @@
-# Pikachu collision clocks
+# Pikachu and Pichu collision clocks
 
 **Count eight pairs for offline prediction checks:** Pikachu
 `12:353,354,356,357` (Quick Attack) and `12:361,365`, Pichu `23:361,365`
-(Thunder). Six have native Pikachu whiffs. Exclude six static release tails
-and three CSV-only flights from same-motion phase predictions. These traces
-show slot timing only. They supply no live grab, intersection, accepted
-damage, second-hit or Slippi sampling evidence.
+(Thunder). All eight have native whiffs. Separate finalized Slippi recordings
+cover both fighters' Thunder and Skull Bash. Exclude six static release tails
+and three CSV-only flights from same-motion phase predictions. The whiffs
+show fighter slot timing; they cannot establish intersection, accepted damage
+or second-hit behavior.
 
 ## Capture and reproduction
 
@@ -46,6 +47,59 @@ for motion changes, creates, damage writes, waits and clears.
 `hits` stores `[ID, state, integer damage, effective damage]`; `geom` stores
 `[ID, x4, radius, world X, Y, Z]` ([capsule fields][capsule]).
 
+## Paired recordings
+
+The [launch fixture](../../test_artifacts/launch_passes.jsonl) adds six pairs
+of independent GALE01 revision 2 runs and one [native-only double
+misfire](luigi-clocks.md#green-missile-captures). Each recording repeats
+the native run's input schedule. Both ports use the same fighter. P1
+starts grounded. P2 jumps before side-B and double jumps for aerial
+Thunder. Ticks below are inclusive.
+
+| Native `side-probes/` | Recording `side-post/` | Ticks | Matched | Target | Active |
+| --- | --- | --- | ---: | ---: | ---: |
+| `skull` (Pichu) | `skull` | 150–218 | 138 | 80 | 72 |
+| `pikaskull` | `pikaskull` | 150–218 | 138 | 80 | 72 |
+| `thunder` (Pichu) | `thunder` | 150–269 | 240 | 66 | 18 |
+| `pikathunder` | `pikathunder` | 150–269 | 240 | 66 | 18 |
+| `missile` | `missile` | 150–218 | 138 | 86 | 78 |
+| `missilefull2` | `missilefull` | 150–228 | 158 | 88 | 80 |
+
+Each finalized replay supplied 1,048 `POST_FRAME` packets (−123 through 400,
+two ports). All **1,052** native late samples matched the recording at
+`frame = tick − 123` on fighter, motion, float32 animation bits and percent.
+Both adjacent frames missed every time. Collision, apply and late agreed;
+the next pre-tick snapshot retained motion, animation, position, air flag,
+percent and hitlag. These comparisons align separate runs. Slippi does not
+report the native slot state.
+
+The [tests](../../test_launch_witnesses.py) compare synthetic `Console.step()`
+results to the archived parser values throughout those windows. All **466**
+target samples (release and flight, or Thunder attack) parsed as raw + 1;
+**338** had an active slot. `alignment` lists pre-tick count, late count
+and misses at offsets −1, 0, +1. Each port's `spans` holds
+`[tick, length, motion, raw, script, parsed, air, slot 0 state, damage, percent]`.
+Clocks advance by one within a span. State 0 means no slot. `create` gives
+tick, motion, raw and ordered damage writes; `disable` retains tick, motion
+and the animation counter at the callback. `dx` is the first flight X delta;
+`dy` lists the first ten Thunder Y deltas. `halo` holds [later replay
+observations](luigi-clocks.md#halo-wait) outside the paired windows.
+
+Run from the libmelee root. Only regeneration needs `TRACE_ROOT` pointing
+to the private archive containing `side-probes/` and `side-post/`.
+
+```sh
+python -B -m unittest test_launch_witnesses
+python -B scripts/extract-launch-witnesses.py "$TRACE_ROOT" | cmp - test_artifacts/launch_passes.jsonl
+```
+
+SHA-256: `800c33d7729d3bd7f676db1dbf4d3ee0704ce58fce8f3af17f96ba8461ac658d`.
+The [reducer](../../scripts/extract-launch-witnesses.py) uses the [shared
+checks](../../scripts/recording_witness.py) for each directory's `SHA256SUMS`,
+capture and runner scripts, profile, build, 42 probe sites and completion.
+Native `pikathunder`, `missilefull` and `missilefull2` reached `end` before
+teardown status −9. All other runs exited zero.
+
 ## Quick Attack
 
 [Startup][quick] advances immediately. P1 went 353→357 and P2 went
@@ -68,7 +122,7 @@ for all four motions.
 
 ## Thunder
 
-Each window starts with one empty pass in 360/364. [Bolt activation][bolt]
+Each original Pikachu window starts with one empty pass in 360/364. [Bolt activation][bolt]
 enters 361/365 (DAT 314/318) at raw 0, public 1. ID 0 has damage 17. The [dispatcher]
 subtracts one before the [relative wait][wait] adds 10. The timer starts
 at 9; clear precedes collision at raw 9. Across all four windows, the first
@@ -80,10 +134,22 @@ returns to public 1. These are fighter slots; bolt reach is separate.
 The [recorder] promoted raw 0 to key 1 and [dropped the duplicate][duplicate]
 at raw 1. Aerial Y deltas were 0.644, **0.628**, 0.612, 0.596; both
 fighters' aerial CSVs omit 0.628. Grounded deltas are zero. Keep CSV key
-1, map 2–9 to 3–10 and leave public 2 missing. Recorded activity is
+1, map 2–9 to 3–10 and leave public 2 missing. Historical CSV activity is
 **1, 3–9**, inactive at 10; `hitbox_count` reports one pulse. Keep the
-catalog at 1–9. [Pichu] shares the callbacks and wait sequence; its
-catalog damage is 13. Pichu has no native capture here.
+catalog at 1–9.
+
+The paired runs include the full wait. Both enter 360 at tick 168 and
+364 at 200. [Pichu] waits 22/29 ticks and Pikachu waits 21/28. Each
+attack lasts 33 ticks. Script time runs 0–32; animation wraps at 10, 20
+and 30 without reactivating. Both aerial traces show the missing 0.628
+step at public 2 while the slot is active.
+
+| Fighter | Motion | Create | Clear | End motion starts | Slot damage | Self-damage |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Pichu | 361 | 190 | 199 | 223 | 13 | 3 |
+| Pichu | 365 | 229 | 238 | 262 | 13 | 3 |
+| Pikachu | 361 | 189 | 198 | 222 | 17 | 0 |
+| Pikachu | 365 | 228 | 237 | 261 | 17 | 0 |
 
 ## Launch and prediction limits
 
@@ -93,12 +159,18 @@ the callback wrote 9, then transferred the slot to 350 (DAT 300) before
 collision. Flight stayed active at raw 4–39, public **5–40**. Motion 351
 then started empty at public 1. Pikachu has no packaged release rows or phases.
 
-Pichu 347/352 → 350 and [Luigi Green Missile](luigi-clocks.md)
-347/348/353/354 → 351 rely on callbacks, scripts and recordings. Release
-catalog tails and flight CSV keys share launch time: public **5–40 for
-Pichu**, **5–44 for Luigi**. Each release retains three inactive CSV rows;
-each flight lacks a local create and catalog phase. Keep poses with their
-source motion. No other charge or misfire trajectory was captured.
+`skull` and `pikaskull` confirm the same transfer for both fighters at
+charge 20. At ticks 168/177 (P1/P2) the slot passes from 347/352 to 350
+at raw 4 before collision. The writes are 4→7 for Pichu and 4→9 for
+Pikachu. Only Pichu gains 1 percent. At ticks 204/213 the disable callback
+sees raw 40; collision and the corresponding replay show 351 at raw 0.
+
+Pichu and [Luigi Green Missile](luigi-clocks.md#green-missile-captures)
+share launch time across release catalog tails and flight CSV keys:
+public **5–40 for Pichu**, **5–44 for Luigi**. Each of these six releases
+retains three inactive CSV rows; each flight lacks a local create and
+catalog phase. Keep poses with their source motion. Other charge levels
+remain unverified.
 
 The [tests](../../test_pikachu_witnesses.py) feed synthetic counters through
 `Console.step()`. With a stationary Fox at the selected pose plus recorded

@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `91999c41ab217ce35adc7f7337a70d1ad88a0b79`. The checks below verify
+at `e515b4a06c1eca1399b857ec23e2757f3175e1e2`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -432,8 +432,9 @@ accepted damage. Exclude Zelda's carried re-entry when testing fresh 353→354.
 
 ## Offline roster profile
 
-The [Shadow Ball](mewtwo-clocks.md#native-whiffs), [relative jab](rapid-loop-timers.md#native-whiffs)
-and [Rollout](puff-clocks.md#separate-recordings-and-collision-passes)
+The [Shadow Ball](mewtwo-clocks.md#native-whiffs), [relative jab](rapid-loop-timers.md#native-whiffs),
+[Rollout](puff-clocks.md#separate-recordings-and-collision-passes),
+[Skull Bash and Thunder](pikachu-witnesses.md) and [Green Missile](luigi-clocks.md)
 runs use the existing offline roster selector, **not** the earlier
 no-cheat profile. A temporary Dolphin home disables the six system groups
 and enables only Runner's `Crowd Control Unlock All` group (SHA-256
@@ -487,6 +488,21 @@ use the same recording protocol. They match 2,146 late samples, but
 at the accepted contact, collision evaluation sees 350 while the later
 packet already reports 362. The two observations answer different questions.
 
+Six more recordings match all 1,052 late samples for Pikachu and Pichu
+Skull Bash and Thunder, plus ordinary Luigi Green Missile. Both adjacent
+frames fail every comparison. On a separate run, both Luigi launches
+misfired. The same inputs gave ordinary launches in the recording and
+in a second trace. Only that second trace matches the recording. Keep
+the misfire evidence separate. None of these whiffs proves contact,
+resolves the six inactive release recordings or adds a prediction pair.
+The [launch tests](../../test_launch_witnesses.py) check 466 release,
+flight and Thunder attack samples, 338 with an enabled slot. To regenerate
+the fixture from `side-probes/` and `side-post/` in the private archive:
+
+```sh
+python -B scripts/extract-launch-witnesses.py "$TRACE_ROOT" | cmp - test_artifacts/launch_passes.jsonl
+```
+
 ## Reproduce
 
 From this checkout, use a clean extractor worktree at
@@ -508,7 +524,7 @@ python -m unittest test_climber_clocks test_luigi_clocks test_dk_clocks test_fal
 python -m unittest test_special_witnesses test_bowser_clocks test_ness_clocks test_link_clocks test_samus_clocks test_sing_clocks
 python -m unittest test_peach_clocks test_yoshi_clocks
 python -m unittest test_charge_witnesses test_relative_witnesses
-python -m unittest test_rollout_witnesses
+python -m unittest test_rollout_witnesses test_launch_witnesses
 python -m unittest test_loop_witnesses test_inhale_clocks test_sheik_clocks test_puff_clocks test_mewtwo_clocks test_landing_clocks
 python -m unittest test.PostFrameParsingTests.test_grab_clocks_keep_pull_time_and_restart_wait_and_pummel \
   test.SLPFile.test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction
@@ -536,6 +552,7 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/special_passes.jsonl`: `4782805ef26bb39d2da9e237af41e727206b3d3282eb31e51b825efbe609adb6`
 - `test_artifacts/loop_passes.jsonl`: `cb19a376f878e6e39c07b53fa44b7f375cc587d9514fcb585147ba16dbac56dd`
 - `test_artifacts/rollout_passes.jsonl`: `7e5693bd100853dd8b848ee98cb710c7a2e374ee370d72fa33579190967abef4`
+- `test_artifacts/launch_passes.jsonl`: `800c33d7729d3bd7f676db1dbf4d3ee0704ce58fce8f3af17f96ba8461ac658d`
 - `origins.json`: `40eda3c60bd115350df6a135471462a26245af82bee986700ac8b2d334a51ad6`
 - `origins.json` without `--disc-report`: `90d62f6391e68d70f2c3cec7ed01221b72bdf4978b3c08a85a9fc99c4df2d03f`
 

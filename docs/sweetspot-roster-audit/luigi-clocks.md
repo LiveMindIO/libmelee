@@ -73,6 +73,61 @@ All slots target both ground and air. No recorded IASA or projectile flags.
    Dealing damage can replace 351 afterward. Expiry also ends flight;
    346/352 restart at zero (`100–112,618–683,792–813`).
 
+## Green Missile captures
+
+Two ordinary GALE01 revision 2 whiffs have independent Slippi recordings.
+Both start at charge 20. P1 uses grounded 347, P2 aerial 353. Each release
+has four empty passes at raw 0–3. At ticks **172/181** (P1/P2) the script
+creates ID 0 at raw 4, damage changes 10→9 and the callback transfers the
+slot to 351. `UpdateCmd` retains raw 4 and the same damage before collision.
+Flight stays active through raw 43. At **212/221** the disable callback
+sees 352 with outgoing raw 44; collision sees 352 empty at raw 0.
+
+| Native `side-probes/` | Recording `side-post/` | Ticks | Native samples | Active |
+| --- | --- | --- | ---: | ---: |
+| `missile` | `missile` | 150–218 | 138 | 78 |
+| `missilefull2` | `missilefull` | 150–228 | 158 | 80 |
+| `missilefull` | — | 150–228 | 158 | 80 |
+
+The short trace ends at P2 raw 41, still active. The extended ordinary
+trace covers both disables. All 296 paired samples match at Slippi frame
+`tick − 123`; release parses as public 1–4 and flight as **5–44**.
+
+The first long trace, `missilefull`, rolled **two natural misfires**
+(348/354) with the same inputs. The activation and disable ticks match
+ordinary flight, but damage is 25, radius is 4.6872 versus 3.5154 and the
+first X delta is 4 versus 1.73333. The ordinary recording differs on
+13 motion samples and 5 animation samples. Only `missilefull2` pairs
+with that recording. The misfire's `alignment` and parsed counters are
+`null`; its public counters come solely from synthetic parser checks.
+These whiffs provide no accepted damage, wall impact or other charge data.
+
+### Halo wait
+
+Outside both paired windows, the Luigi recordings show P2 changing from
+12 raw 59 to **13 raw 0 at frame 306**. The archived parser returned 0.
+[RebirthWait entry][halo] requests start 0, speed 1. At frame 366 the
+counter wraps from 59 to 0 within 13. Only frame 306 is a fresh start.
+Pichu and Pikachu enter 13 at frames 288 and 289 respectively with raw 0
+parsed as 1. The fixture stores `[port, frame, prior motion, prior raw,
+archived parsed]` for each raw-zero 13 packet. These are replay-only
+observations, independent of hurtbox telemetry.
+
+### Reproduction
+
+From the libmelee root, run the [tests](../../test_launch_witnesses.py).
+For regeneration, set `TRACE_ROOT` to the private archive containing
+`side-probes/` and `side-post/`. See [paired recordings](pikachu-witnesses.md#paired-recordings)
+for the shared checks, schema and teardown status.
+
+```sh
+python -B -m unittest test_launch_witnesses
+python -B scripts/extract-launch-witnesses.py "$TRACE_ROOT" | cmp - test_artifacts/launch_passes.jsonl
+```
+
+[Fixture](../../test_artifacts/launch_passes.jsonl) SHA-256:
+`800c33d7729d3bd7f676db1dbf4d3ee0704ce58fce8f3af17f96ba8461ac658d`.
+
 ## Projection decision
 
 - At `813b60f`, synthetic Console packets gave public 1–4 for each launch,
@@ -117,6 +172,7 @@ cannot verify live sampling, blending, switch reachability or accepted hits.
 [hi]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftLuigi/ftLg_SpecialHi.c#L28-L54
 [lw]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftLuigi/ftLg_SpecialLw.c#L69-L336
 [side]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftLuigi/ftLg_SpecialS.c#L43-L813
+[halo]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ft_0D4D.c#L252-L279
 [order]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/sysdolphin/baselib/gobj.c#L88-L141
 [old]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/756f3aadd0d41e448b9ad7bfcdf34def748dc508/melee/framedata.py#L702-L838
 [zero]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/062ed4f6cbbbb66a33150636794d11b4551229a9

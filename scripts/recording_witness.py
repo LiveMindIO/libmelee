@@ -69,10 +69,11 @@ def matches(sample, post):
     )
 
 
-def compare(trace, recording, posts):
-    def controls(rows):
-        return [r for r in rows if r["event"] in ("input", "origin", "disc_check")]
+def controls(rows):
+    return [r for r in rows if r["event"] in ("input", "origin", "disc_check")]
 
+
+def compare(trace, recording, posts):
     def before(rows):
         return [(r["tick"], r["vs"], r["players"]) for r in rows if r["event"] == "before"]
 

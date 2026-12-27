@@ -304,6 +304,9 @@ uv pip install --python .venv/bin/python .
   for [Rollout](docs/sweetspot-roster-audit/puff-clocks.md).
   Compare collision passes with separate recordings. On accepted contact
   the recorded motion can already be the hit reaction.
+- Run `python -m unittest test_launch_witnesses` for Skull Bash, Thunder
+  and Green Missile. Identical inputs can produce different misfire outcomes.
+  Compare the actual release IDs before pairing recordings with traces.
 - Run `python -m unittest test_recorder_origins test_pikachu_witnesses
   test_space_animal_clocks test_zelda_clocks` for recorder collisions,
   frozen travel, launch and reappearance evidence. The [verification inventory](docs/sweetspot-roster-audit/public-frame-verification.md)
