@@ -1,0 +1,87 @@
+"""Compare Slippi jump inputs and archived raw counters with the current Console."""
+
+import hashlib
+import json
+import unittest
+from collections import Counter
+from pathlib import Path
+
+from frame_witness import CounterStream
+
+FIXTURE = Path(__file__).with_name("test_artifacts") / "jump_passes.jsonl"
+SQUAT = {9: 5, 19: 6}
+
+
+def observations():
+    for run in map(json.loads, FIXTURE.read_bytes().splitlines()):
+        for port, data in enumerate(run["ports"], 1):
+            yield run["fighter"], run["trial"], port, data
+
+
+class JumpWitnessTests(unittest.TestCase):
+    def test_first_and_last_samples_across_independent_clocks(self) -> None:
+        self.assertEqual(
+            hashlib.sha256(FIXTURE.read_bytes()).hexdigest(),
+            "ae8116a4d0367f3eeb5a694898d095f52d6c57821d01b9b4d0d88e2a012335c8",
+        )
+        stream = CounterStream()
+        counts: Counter[int] = Counter()
+        for fighter, trial, port, data in observations():
+            frame = data["x"][0][0]
+            for start, motion, raw in data["spans"]:
+                with self.subTest(fighter=fighter, trial=trial, port=port, motion=motion):
+                    self.assertEqual(start, frame)
+                    self.assertEqual(raw[0], 0)
+                    if motion != 32:
+                        self.assertEqual(raw, list(range(len(raw))))
+                    public = [stream.step(fighter, motion, key, air=motion != 24).action_frame for key in raw]
+                    self.assertEqual(public, [key + 1 for key in raw])
+                frame += len(raw)
+                counts[motion] += len(raw)
+        self.assertEqual(counts, {24: 77, 25: 251, 26: 89, 27: 220, 28: 220, 32: 410})
+
+    def test_landing_x_edges_in_both_port_orders(self) -> None:
+        stream = CounterStream()
+        for fighter, trial, port, data in observations():
+            if isinstance(trial, int):
+                continue
+            with self.subTest(fighter=fighter, trial=trial, port=port):
+                jumped = port == (2 if trial == "tap" else 1)
+                landing = (564 if fighter == 9 else 584) + (port - 1) * 24
+                edge = landing + (4 if jumped else 3)
+                duration = 9 if jumped and trial != "tap" else 1
+                self.assertEqual(data["x"], [[edge + i, int(trial == "back" and i >= 2)] for i in range(duration)])
+                before, after = data["edge"]
+                raw = 3 if jumped else 2
+                self.assertEqual(before, [42, raw, raw + int(fighter == 9)])
+                self.assertEqual(after, [24, 0, 0] if jumped else [42, 3, 3 + int(fighter == 9)])
+                public = [stream.step(fighter, motion, key).action_frame for motion, key, _ in data["edge"]]
+                self.assertEqual(public, [4, 1] if jumped else [3, 4])
+                if not jumped:
+                    self.assertEqual(data["spans"], [])
+                    continue
+                squat, takeoff = data["spans"]
+                self.assertEqual(squat, [edge, 24, list(range(SQUAT[fighter]))])
+                self.assertEqual(takeoff[:2], [edge + SQUAT[fighter], 26 if trial == "back" else 25])
+                lengths = {"tap": (42, 47), "neutral": (50, 50), "back": (44, 45)}
+                self.assertEqual(len(takeoff[2]), lengths[trial][int(fighter == 19)])
+
+    def test_second_x_edge_and_fall_after_both_aerial_directions(self) -> None:
+        for fighter, trial, port, data in observations():
+            if not isinstance(trial, int):
+                continue
+            with self.subTest(fighter=fighter, trial=trial, port=port):
+                squat, takeoff, aerial, fall = data["spans"]
+                self.assertEqual(squat, [73, 24, list(range(SQUAT[fighter]))])
+                self.assertEqual(takeoff[1], 25)
+                release = takeoff[0] + 2
+                edge = release + (6, 9, 4)[trial]
+                back = port == (1 if trial == 1 else 2)
+                stick = (1 if port == 2 else -1) if back else 0
+                self.assertEqual(data["x"], [[i, 0] for i in range(73, release)] + [[edge, stick]])
+                self.assertEqual(aerial[:2], [edge, 28 if back else 27])
+                self.assertEqual(len(aerial[2]), 60 if fighter == 9 else 50)
+                self.assertEqual(fall[:2], [edge + len(aerial[2]), 32])
+                expected = [0, 1, 3, 5, 7, 1] if fighter == 9 and back else list(range(6))
+                self.assertEqual(fall[2][:6], expected)
+                self.assertEqual(data["finish"], 258 if fighter == 9 and trial == 1 and port == 1 else None)

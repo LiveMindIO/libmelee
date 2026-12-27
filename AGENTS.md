@@ -302,6 +302,9 @@ uv pip install --python .venv/bin/python .
   and [relative jabs](docs/sweetspot-roster-audit/rapid-loop-timers.md#native-whiffs).
   An animation wrap need not resume a script. Compare elapsed ticks and
   timer state before attributing activity to a public counter.
+- Run `python -m unittest test_respawn_witnesses test_jump_witnesses`
+  for halo restarts and jump inputs. Distinguish the archived parser,
+  current public counter and the next tick that consumes pending input.
 - Run `python -m unittest test_rollout_witnesses test_puff_clocks`
   for [Rollout](docs/sweetspot-roster-audit/puff-clocks.md).
   Compare collision passes with separate recordings. On accepted contact

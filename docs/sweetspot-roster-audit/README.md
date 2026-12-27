@@ -8,6 +8,9 @@ for source signatures versus public frame keys and
 jabs and Link's Spin Attack.
 The [public frame verification](public-frame-verification.md) records catalog
 regeneration, roster-wide projection checks and remaining replay gaps.
+See [respawns](public-frame-verification.md#respawn-recordings) for halo
+restarts and [jump recordings](public-frame-verification.md#jump-recordings)
+for landing inputs, jump squat, takeoff and fall.
 See [Pikachu](pikachu-witnesses.md) for frozen travel, Thunder loops and
 carried flight, [Fox and Falco](space-animal-clocks.md) for launch clocks,
 and [Zelda](zelda-clocks.md) for extra recording ticks and carried reappearance.

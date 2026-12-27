@@ -103,6 +103,19 @@ def check_landing_animations(disc):
                 raise ValueError(f"{fighter}:{action}: missing or unexpected landing animation")
 
 
+def check_jump_animations(disc):
+    """Cross-check common dispatches independently of the Console origin flags."""
+    for fighter in range(27):
+        for motion, index in ((24, 15), (25, 16), (26, 17), (27, 18), (28, 19), (32, 23)):
+            record = disc.action_for_state(Character(fighter), Action(motion))
+            present = record is not None and (record.animation_frame_count or 0) > 0
+            if (motion in (27, 28) and fighter in (4, 15)) or (motion == 28 and fighter == 14):
+                if present:
+                    raise ValueError(f"{fighter}:{motion}: unexpected common aerial jump")
+            elif record is None or not present or record.dat_action_index != index:
+                raise ValueError(f"{fighter}:{motion}: missing or unexpected jump animation")
+
+
 def normal_windows(disc, facade, pairs, catalog):
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(("fighter", "action", "dat_index", "first_raw", "extractor_offset", "public_active"))
@@ -210,6 +223,7 @@ def main():
         if build != catalog["build"] or hashlib.sha256(args.csv.read_bytes()).hexdigest() != catalog["csv_sha256"]:
             raise ValueError("expected the packaged catalog build and CSV")
         check_landing_animations(disc)
+        check_jump_animations(disc)
         normal_windows(disc, facade, pairs, catalog)
         return
     report = {

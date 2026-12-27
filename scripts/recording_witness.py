@@ -8,6 +8,25 @@ from pathlib import Path
 DOLPHIN = "bfb51eb54a3c7bd4fbe615261247d7a8cdb5cc9e35bc007c0eaece6b0dcc4f46"
 UNLOCK = "201dbf900f2870592bcfd66da001dd43d7cf18842bc48b73103ee7b0af04a568"
 SETTINGS = "b30b294df5c0d92deb3129afdfbc894a48aabeb1bce0cf92cce8c4e5408a2587"
+BASELINE = "5851577dbe73a845a0c6de0a27565d19b16d9304b4771d2c58984638d260718a"
+
+
+def archive_hashes(root: Path, expected: str, *extra: str) -> dict[str, str]:
+    manifest = (root / "SHA256SUMS").read_bytes()
+    if hashlib.sha256(manifest).hexdigest() != expected:
+        raise ValueError("wrong recording manifest")
+    hashes = {name: digest for digest, name in (line.split() for line in manifest.decode("ascii").splitlines())}
+    for name in ("run.py", "capture.py", *extra):
+        if hashlib.sha256((root / name).read_bytes()).hexdigest() != hashes[name]:
+            raise ValueError(f"unverified harness: {name}")
+    return hashes
+
+
+def recording(root: Path, name: str, hashes: dict[str, str]):
+    data = (root / name).read_bytes()
+    if hashlib.sha256(data).hexdigest() != hashes[name]:
+        raise ValueError(f"unverified recording: {name}")
+    return list(map(json.loads, data.splitlines()))
 
 
 def load(root: Path, source: str, *, fighter: int, recording: bool, scenario: str | None = None):

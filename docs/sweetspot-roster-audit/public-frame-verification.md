@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `e370af47525a8c8352c9505eabcf7f6e945945fb`. The checks below verify
+at `fc291467fa35d27915ebb3b9de62372ec2933dc8`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -149,6 +149,10 @@ supplements. The [respawn recordings](#respawn-recordings) reproduce
 the earlier parser's incorrect zeros. Correcting the clocks alone left
 `can_jump()` true at raw 3 for Peach and Zelda. Both now compare the
 current landing counter against public 5.
+
+From `e370af4` to `fc29146`, both reports add only 27 Console
+supplements. The earlier wheel fails all 27 parser cases and misses
+both final squat inputs. See [jump recordings](#jump-recordings).
 
 ### Special actions retaining their keys
 
@@ -406,13 +410,14 @@ These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
 entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
-outside `actiondata.csv`. The 267 Console supplements include those 14,
+outside `actiondata.csv`. The 294 Console supplements include those 14,
 54 pulls, four grab overrides, 24 additional waits, 27 pummels,
 two grounded side-B activations, 93 additional aerial landings,
 three carried flights, Fox 355, DK 227, seven DownStand entries, four
 Giant Punch loop/cancel entries, six Kirby Cutter/Stone motions, Ness
-361, Peach 360, Mewtwo 343/348, [13 Jigglypuff motions](puff-clocks.md)
-and [ten respawn and movement clocks](#respawn-recordings).
+361, Peach 360, Mewtwo 343/348, [13 Jigglypuff motions](puff-clocks.md),
+[ten respawn and movement clocks](#respawn-recordings) and
+[27 jump and fall clocks](#jump-recordings).
 DK 227 shares DK 224's clock but is absent from the fixture.
 Twelve public zeros remain: eight action-91 wraps
 across DK and Marth, and four fractional throw entries (`18:219,221`,
@@ -546,6 +551,44 @@ feed the raw counters through the current Console, not the archived parser.
 python -B scripts/extract-respawn-witnesses.py "$TRACE_ROOT/halo-post" | cmp - test_artifacts/respawn_passes.jsonl
 ```
 
+### Jump recordings
+
+Ten finalized recordings pair PRE_FRAME input with POST_FRAME action on
+both ports. Six start with a normal landing after respawn. On both Peach
+and Zelda, X after raw 2 leaves the fighter in landing at raw 3. After
+raw 3 it enters squat at raw 0. Reversing the port order and holding
+through takeoff gives the same boundary. `can_jump()` describes the
+current snapshot, not the next tick. The final public squat frames are
+5 and 6. The scheduling test checks when the montage requests L; these
+matches did not test wavedash execution.
+
+Four more matches start the jump from standing. A fresh X edge after
+release gives both directions of aerial jump. Each starts at raw 0,
+lasts 60 samples for Peach or 50 for Zelda and enters FallAerial at 0.
+After Peach's backward jump the fall starts 0, 1, 3, 5, 7, 1. The
+finishing stick input at 258 overlaps only the tail of one such fall.
+The [native dispatch audit](../hitbox-phases.md#jump-clocks) covers
+157 nonempty animations, not 157 live paths. Only 12 of the 27 new
+supplements have these direct recordings.
+
+The [fixture](../../test_artifacts/jump_passes.jsonl) retains all 1,267
+samples of 24–28 and 32 among 38,230 packets. Each port gives X-held
+`[frame, stick X]` pairs, any overlapping finishing input, the first
+edge's preceding and resulting `[motion, raw, archived parsed]` and
+`[first frame, motion, raw counters]` spans. The archived parser returned
+the raw counter on these spans. The [tests](../../test_jump_witnesses.py)
+check every sample against the current Console.
+
+Regenerate from `landing-input/`, `landing-reversed/` and `aerial-input/`.
+The old aerial recorder rejected a processed direction bit after the
+first Zelda match finalized. The reducer checks that recording offline
+using physical X and the separate direction bits. Two unfinalized
+attempts are excluded. No recordings or game files ship with these tests.
+
+```sh
+python -B scripts/extract-jump-witnesses.py "$TRACE_ROOT" | cmp - test_artifacts/jump_passes.jsonl
+```
+
 ## Reproduce
 
 From this checkout, use a clean extractor worktree at
@@ -567,7 +610,7 @@ python -m unittest test_climber_clocks test_luigi_clocks test_dk_clocks test_fal
 python -m unittest test_special_witnesses test_bowser_clocks test_ness_clocks test_link_clocks test_samus_clocks test_sing_clocks
 python -m unittest test_peach_clocks test_yoshi_clocks
 python -m unittest test_charge_witnesses test_relative_witnesses
-python -m unittest test_rollout_witnesses test_launch_witnesses test_respawn_witnesses
+python -m unittest test_rollout_witnesses test_launch_witnesses test_respawn_witnesses test_jump_witnesses
 python -m unittest test_loop_witnesses test_inhale_clocks test_sheik_clocks test_puff_clocks test_mewtwo_clocks test_landing_clocks
 python -m unittest test.PostFrameParsingTests.test_grab_clocks_keep_pull_time_and_restart_wait_and_pummel \
   test.SLPFile.test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction
@@ -597,8 +640,9 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/rollout_passes.jsonl`: `7e5693bd100853dd8b848ee98cb710c7a2e374ee370d72fa33579190967abef4`
 - `test_artifacts/launch_passes.jsonl`: `800c33d7729d3bd7f676db1dbf4d3ee0704ce58fce8f3af17f96ba8461ac658d`
 - `test_artifacts/respawn_passes.jsonl`: `d7eb78f90176d71d91c2e86ee5bec33d3e8420dbf6a1db74b4ed3a333db497c6`
-- `origins.json`: `cbf8164801b88e1bfccea00d2ad63ee312403fbba4593d8f7eeba6116727c444`
-- `origins.json` without `--disc-report`: `0ba1467a0e91e9abb06c4dfe979f3cd2a0e90c142a09bd46eccad6554a4e7f12`
+- `test_artifacts/jump_passes.jsonl`: `ae8116a4d0367f3eeb5a694898d095f52d6c57821d01b9b4d0d88e2a012335c8`
+- `origins.json`: `f2c3197f69203991af87a4c6c786b63a95289476311e4fd5a83bc4c158294cb6`
+- `origins.json` without `--disc-report`: `c09adcacd63e2ebd137b23a6807a86002fc6d60262f12639137249136d23a33e`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.

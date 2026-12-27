@@ -1,15 +1,13 @@
 """Reduce eight finalized Slippi recordings to entry, movement and halo counters."""
 
 import argparse
-import hashlib
 import json
 from itertools import groupby, pairwise
 from pathlib import Path
 
-from recording_witness import DOLPHIN, SETTINGS, UNLOCK, packets
+from recording_witness import BASELINE, DOLPHIN, SETTINGS, UNLOCK, archive_hashes, packets, recording
 
 MANIFEST = "696e5de6262dae7defa54298d1ae428ae90feb7c6df197d28d5c1be35211f12e"
-BASELINE = "5851577dbe73a845a0c6de0a27565d19b16d9304b4771d2c58984638d260718a"
 
 
 def verify(rows, fighter, delay, hashes):
@@ -66,20 +64,11 @@ def reduce_port(posts, port):
 
 
 def extract(root: Path):
-    manifest = (root / "SHA256SUMS").read_bytes()
-    if hashlib.sha256(manifest).hexdigest() != MANIFEST:
-        raise ValueError("wrong recording manifest")
-    hashes = {name: digest for digest, name in (line.split() for line in manifest.decode("ascii").splitlines())}
-    for name in ("run.py", "capture.py"):
-        if hashlib.sha256((root / name).read_bytes()).hexdigest() != hashes[name]:
-            raise ValueError(f"unverified harness: {name}")
+    hashes = archive_hashes(root, MANIFEST)
     for fighter, stem in ((7, "sheik"), (9, "peach"), (17, "luigi"), (19, "zelda")):
         for delay, suffix in ((24, ""), (67, "-67")):
             name = f"{stem}{suffix}.jsonl"
-            data = (root / name).read_bytes()
-            if hashlib.sha256(data).hexdigest() != hashes[name]:
-                raise ValueError(f"unverified recording: {name}")
-            posts = verify(list(map(json.loads, data.splitlines())), fighter, delay, hashes)
+            posts = verify(recording(root, name, hashes), fighter, delay, hashes)
             yield {"fighter": fighter, "delay": delay, "ports": [list(reduce_port(posts, p)) for p in (1, 2)]}
 
 
