@@ -52,8 +52,11 @@ and multiply by facing. Both ports stayed grounded without contact.
 | 356 | 0 | 0.357803 | 1.251820 |
 | 357 | 0 | 1.286812 | 1.515259 |
 
-CSV keys 1–5 match raw 0 and 2–5 within 0.000004 in both directions.
-Only raw 0 matches the inactive, stationary key 1. Retain **public 1**,
+CSV key 1 matches raw 0, not raw 1. Keys 2 onward match the same raw
+counter within 0.000004 in both directions through each
+[observed span](public-frame-verification.md#grounded-dance-recordings):
+raw 27 for 352–354, 49 for 355–356 and 59 for 357. The fourth input
+interrupts each third move before CSV keys 28–45. Retain **public 1**,
 leave **2 missing** and map keys 2 onward to 3 onward. This identifies
 the matching sample, not the exact recorder build. Marth already uses
 this mapping. Stadium's platforms constrained the fourth move near

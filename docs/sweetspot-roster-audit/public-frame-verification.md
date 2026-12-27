@@ -644,17 +644,34 @@ python -B scripts/extract-jump-witnesses.py "$TRACE_ROOT" --movement | cmp - tes
 Six finalized Final Destination matches (15,420 POST_FRAME packets)
 cover Marth and Roy, each choosing up, side or down twice after 349 → 351.
 On both ports 349 starts at raw 1 on frame 28, then 351 at raw 0 on 43.
-The third and fourth moves start at raw 0 on 67 and 95. The
-[fixture](../../test_artifacts/dance_entries.jsonl) keeps the predecessor
-and the first six counters and positions for each of those 24 entries.
+The [fixture](../../test_artifacts/dance_entries.jsonl) retains all 976
+observed third- and fourth-move counters and X positions across 24 spans,
+plus the preceding and following packets' motion, counters and X.
+Both ports face inward and their positions mirror exactly.
+
+| Motion | Slippi frames (inclusive) | Raw | Next motion at raw 0 | CSV keys compared |
+| --- | --- | --- | --- | --- |
+| 352, 353, 354 | 67–94 | 0–27 | 355, 356, 357 respectively | 1–27 |
+| 355, 356 | 95–144 | 0–49 | 14 (standing) | 1–49 |
+| 357 | 95–154 | 0–59 | 14 (standing) | 1–59 |
 
 The [displacement test](../../test_dance_witnesses.py) compares
-`facing × (X − previous X)` to the historical CSV. All 120 deltas at raw
-0 and 2–5 match keys 1–5 within 0.000004. Each raw-1 delta differs
-from every row of its action by more than 0.008. The uninterrupted
-grounded path avoids the platform clipping in the earlier Stadium runs.
-This is evidence for [entry movement](branch-frame-origins.md#grounded-movement-at-entry),
-not live hitbox geometry or a general rule for other branches.
+`facing × (X − previous X)` to the historical CSV, starting with the
+predecessor's X. All **952** comparisons agree within 0.000004 per delta,
+including **832** from raw 6 onward. Key 1 matches stationary raw 0.
+Each raw-1 delta differs from every row of its action by more than 0.008;
+public 2 remains missing. Keys 2 onward match the same raw counters
+(`public frame = raw + 1`). At raw 6 both adjacent CSV keys differ by more than
+0.001 on all 24 spans. Stationary runs cannot distinguish adjacent
+samples: Roy 354 stays still from raw 12 through 26.
+
+The fourth input cuts off each third move, leaving CSV keys 28–45
+untested. The first standing packet after 356 still moves backward
+(Marth 0.048676, Roy 0.053337); it belongs to motion 14. These grounded
+whiffs avoid the [Stadium platform clipping](branch-frame-origins.md#grounded-movement-at-entry).
+They establish movement on the observed routes only. Hitbox geometry,
+collision timing and [prediction direction](#timing-does-not-verify-direction)
+require separate checks.
 From `ac57e9f` to `46d8a53`, only `26:352–357` change in the paired and
 disc-free reports. Neither replay changes.
 
@@ -774,7 +791,7 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/respawn_passes.jsonl`: `d7eb78f90176d71d91c2e86ee5bec33d3e8420dbf6a1db74b4ed3a333db497c6`
 - `test_artifacts/jump_passes.jsonl`: `ae8116a4d0367f3eeb5a694898d095f52d6c57821d01b9b4d0d88e2a012335c8`
 - `test_artifacts/movement_passes.jsonl`: `52426bd7a53a6dc726f834d90bd55c77ca2ae269603f4a08bd17e8a659d7ae00`
-- `test_artifacts/dance_entries.jsonl`: `93369aa400ab4ccea4a06752584daea186643e54c70e53100e92db6e0f1f3ad5`
+- `test_artifacts/dance_entries.jsonl`: `9224bf8fe11dfbdd41d2dae9bb08066a1944d7f16d180f6027067cb83f7911d0`
 - `test_artifacts/grab_entries.jsonl`: `2865fba877397c332988afc2670627ca6bdd5db5ae6e33629a5692ccb1b4bc18`
 - `origins.json`: `0b30731ceaf539b03f656916c19c36982b2f3a7f20c0338770dea332421be698`
 - `origins.json` without `--disc-report`: `427951c2fe6b75ff904ca8f9d6e545601eef3c99399e828919188ca59abc8fd4`

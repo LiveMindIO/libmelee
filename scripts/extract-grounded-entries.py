@@ -111,26 +111,37 @@ def reduce_dance(posts, port: int, offset: int):
     samples = [r for (p, _), r in sorted(posts.items()) if p == port]
     spans = [list(g) for m, g in groupby(samples, key=lambda r: r["motion"]) if 349 <= m <= 366]
     starts = [(s[0]["frame"], s[0]["motion"]) for s in spans]
-    if starts != [(28, 349), (43, 351), (67, 352 + offset), (95, 355 + offset)]:
+    route = [(28, 349), (43, 351), (67, 352 + offset), (95, 355 + offset), (155 if offset == 2 else 145, 14)]
+    if starts != route[:-1]:
         raise ValueError("wrong dance route")
     facing = 1 if port == 1 else -1
     previous = 14
-    for span in spans:
+    for span, (next_frame, next_motion) in zip(spans, route[1:], strict=True):
         first = span[0]
         motion = first["motion"]
         before = posts[port, first["frame"] - 1]
-        if before["motion"] != previous or any(before["pad"]) or len(span) < 6:
-            raise ValueError("interrupted or incomplete dance entry")
+        if before["motion"] != previous or any(before["pad"]) or len(span) != next_frame - first["frame"]:
+            raise ValueError("interrupted or incomplete dance span")
+        after = posts.get((port, next_frame))
+        if after is None or (after["motion"], after["raw"], after["parsed"]) != (next_motion, 0, 1):
+            raise ValueError("wrong dance successor")
+        if next_motion == 14 and any(after["pad"]):
+            raise ValueError("expected neutral return to standing")
         x = facing if motion == 349 else 0
         y = 1 - offset if motion >= 352 else 0
         direction = {-1: 0x40000, 0: 0, 1: 0x80000}[x] | {-1: 0x20000, 0: 0, 1: 0x10000}[y]
         if first["pad"] != [x, y, 0, 0, 0, direction | 0x200, 0x200]:
             raise ValueError("wrong B input")
-        if any(r["hitlag"] or r["percent"] or r["airborne"] or r["stock"] != 4 for r in [before, *span]):
-            raise ValueError("interrupted grounded dance")
+        for row in [before, *span, after]:
+            if row["hitlag"] or row["percent"] or row["airborne"] or row["stock"] != 4:
+                raise ValueError("interrupted grounded dance")
+            if row["facing"] != facing or abs(row["y"]) > 0.001 or not -61 < row["x"] * facing < -28:
+                raise ValueError("expected inward dance away from edges and the opponent")
+            if row["x"] != -posts[3 - port, row["frame"]]["x"]:
+                raise ValueError("asymmetric dance positions")
         for i, row in enumerate(span):
-            if row["facing"] != facing or abs(row["y"]) > 0.001 or (i and any(row["pad"])):
-                raise ValueError("unexpected facing, height or input")
+            if row["frame"] != first["frame"] + i or (i and any(row["pad"])):
+                raise ValueError("unexpected dance frame or input")
             if (row["raw"], row["parsed"]) != (i + int(motion == 349), i + 1):
                 raise ValueError("unexpected raw or normalized dance counter")
         previous = motion
@@ -141,9 +152,11 @@ def reduce_dance(posts, port: int, offset: int):
                 "motion": motion,
                 "frame": first["frame"],
                 "before": [before["motion"], int(before["raw"]), before["parsed"]],
-                "raw": [int(r["raw"]) for r in span[:6]],
-                "parsed": [r["parsed"] for r in span[:6]],
-                "x": [before["x"], *(r["x"] for r in span[:6])],
+                "raw": [int(r["raw"]) for r in span],
+                "parsed": [r["parsed"] for r in span],
+                "x": [before["x"], *(r["x"] for r in span)],
+                "after": [after["motion"], int(after["raw"]), after["parsed"]],
+                "after_x": after["x"],
             }
 
 
