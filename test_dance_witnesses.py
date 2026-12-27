@@ -8,6 +8,7 @@ from importlib.resources import files
 from itertools import chain, pairwise, product
 from pathlib import Path
 
+import melee
 from frame_witness import CounterStream
 
 FIXTURE = Path(__file__).with_name("test_artifacts") / "dance_entries.jsonl"
@@ -94,11 +95,17 @@ class DanceWitnessTests(unittest.TestCase):
                     key = int(sample["frame"])
                     self.assertNotIn(key, movement[pair])
                     movement[pair][key] = float(sample["locomotion_x"])
+        frame_data = melee.FrameData()
         for row in map(json.loads, chain(FIXTURE.read_bytes().splitlines(), THIRDS.read_bytes().splitlines())):
             fighter, motion, facing = row["fighter"], row["motion"], row["facing"]
             completes = row["after"][0] == 14
             with self.subTest(fighter=fighter, motion=motion, facing=facing, completes=completes):
                 recorded = movement[fighter, motion]
+                public = frame_data.framedata[melee.Character(fighter)][melee.Action(motion)]
+                self.assertEqual(
+                    {key: frame["locomotion_x"] for key, frame in public.items()},
+                    {1 if key == 1 else key + 1: delta for key, delta in recorded.items()},
+                )
                 dx = [facing * (b - a) for a, b in pairwise(row["x"])]
                 first, last, _ = (UNINTERRUPTED if completes and motion < 355 else WINDOWS)[motion]
                 self.assertEqual(len(dx), last - first + 1)
