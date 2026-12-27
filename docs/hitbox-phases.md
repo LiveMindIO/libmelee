@@ -675,7 +675,7 @@ observations are native callback traces, not Slippi packets.
 ## Prediction limitations
 
 The geometry is an unblended unit-rate fighter-root pose at scale 1, facing
-right; prediction mirrors X for a left-facing attacker. It is independent of
+right; prediction mirrors **pose X** for a left-facing attacker. It is independent of
 the CSV's four captured geometry slots, whose engine IDs are not known.
 Conditional/grabbed-owner hitboxes and articles are not included. Nine covered
 CSV actions fail static pose extraction and are explicitly marked unavailable.
@@ -693,6 +693,13 @@ A zero result means no predicted contact, not a confirmed miss. A positive
 result is an action-frame key, not a delay in simulation ticks. A contact
 prediction does **not** establish that a sour hitbox wins over an overlapping
 sweet hitbox, that the defender is vulnerable, or that the aerial survives landing.
+
+`in_range` adds recorded `locomotion_x` directly to world X in both modes.
+For [Mario's running grab](sweetspot-roster-audit/branch-frame-origins.md#running-grabs-with-animation-driven-movement)
+and [Roy's grounded third down](sweetspot-roster-audit/branch-frame-origins.md#grounded-movement-at-entry),
+the recorded deltas are facing-relative. Mirrored setups can therefore
+give different predictions even **after** the missing second sample.
+Do not adjust frame keys to compensate. See [#63](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/63).
 
 Both Challenger and Evolve receive local read-only `get_framedata`,
 `get_hitbox_phases`, and `get_raw_framedata_csv` tools. Raw CSV tools cannot
