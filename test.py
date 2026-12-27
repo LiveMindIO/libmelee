@@ -1082,6 +1082,17 @@ class PostFrameParsingTests(unittest.TestCase):
         for motion in (322, 324):
             self.assertEqual(stream.step(19, motion, -1).action_frame, -1)
 
+    def test_air_dodge_advances_on_entry_but_special_landing_restarts_at_zero(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            with self.subTest(fighter=fighter):
+                self.assertEqual(stream.step(fighter, 236, 1, air=True).action_frame, 1)
+                self.assertEqual(
+                    [stream.step(fighter, 43, raw).action_frame for raw in (0, 3.01, 6.02, 27.09)],
+                    [1, 4, 7, 28],
+                )
+                self.assertEqual([stream.step(fighter, 43, raw).action_frame for raw in (0, 0.7525, 1.505)], [1, 1, 2])
+
     def test_common_jumps_restart_independently_of_jump_squat(self) -> None:
         stream = CounterStream()
         for fighter in range(27):
@@ -1592,6 +1603,10 @@ class SLPFile(unittest.TestCase):
                 self.assertEqual(console.slp_version_tuple, (3, 6, 1))
                 self.assertEqual(gamestate.players[1].character.value, 1)
                 self.assertEqual(gamestate.players[2].character.value, 1)
+            if 46 <= gamestate.frame <= 49:
+                fox = gamestate.players[2]
+                expected = ((236, 1), (43, 1), (43, 4), (43, 7))
+                self.assertEqual((fox.action.value, fox.action_frame), expected[gamestate.frame - 46])
             if gamestate.frame == 297:
                 self.assertEqual(gamestate.players[1].action.value, 0)
                 self.assertEqual(gamestate.players[2].action.value, 27)
@@ -1633,6 +1648,7 @@ class SLPFile(unittest.TestCase):
         witnesses = {
             # (game frame, port): (raw action ID, public animation frame)
             (19, 2): (43, 1), (20, 2): (43, 4), (21, 2): (43, 7),
+            (1307, 2): (43, 1), (1308, 2): (43, 1), (1309, 2): (43, 2),
             (19, 3): (43, 1), (898, 3): (72, 1), (899, 3): (72, 3),
             (934, 2): (356, 1), (937, 2): (356, 1), (938, 2): (358, 1), (941, 2): (358, 1),
             (148, 2): (224, 1), (915, 3): (227, 1), (1119, 3): (227, 1),

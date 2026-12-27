@@ -52,6 +52,10 @@ POST_FRAME_ZERO_STARTS = (
     # Independent zero entries before and after rebirth, not a Wait1 inference.
     (Character.PEACH, (29,)),
     (Character.ZELDA, (14, 29, 42, 323)),
+    # LandingFallSpecial restarts at zero even when EscapeAir advances
+    # and lands on the same tick. See docs/hitbox-phases.md#special-landing.
+    (Character.PEACH, (43,)),
+    (Character.ZELDA, (43,)),
     # Common jump squat, ground jumps, aerial jumps and FallAerial.
     # Only dispatches with an animation and no True row. See docs/hitbox-phases.md#jump-clocks.
     (Character.PEACH, (24, 25, 26, 27, 28, 32)),
