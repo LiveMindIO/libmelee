@@ -246,7 +246,7 @@ The [old recorder][recorder] promoted zero but
 tested the new row's flag rather than the remembered origin on later frames.
 Raw 0 and 1 collided at key 1; the recorder kept the **first** row.
 The previous blanket +1 projection at `3e73812` misplaced that row.
-For **58 of those 118** pairs, retain key 1 and shift only subsequent
+For **59 of those 118** pairs, retain key 1 and shift only subsequent
 rows. Public 2 is absent. The following evidence uses current fighter IDs:
 
 - **45 recorder-backed pairs.** [Initial capture][recorder], [Sheik][sheik-code]
@@ -260,12 +260,19 @@ rows. Public 2 is absent. The following evidence uses current fighter IDs:
   Marth's replay at 2808–2810 has deltas 1.71750, 1.65750, 1.59750;
   the CSV keeps the first and third. Nana copies Popo. Yoshi's captured
   0, 0.9608, 0.9837 matches the recorded 0, 0.98374 with raw 1 omitted.
+- **DK running grab.** In `test_game_2.slp`, Marth's X displacement
+  follows 0.06 friction plus a −0.3 [ground nudge](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ftcommon.c#L746-L773)
+  from frame 903 through 913. The nudge magnitude comes from the replay,
+  not a DAT read. Remove the opposite push from left-facing DK before
+  comparing [self-motion](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/fighter.c#L2313-L2349).
+  Frames 904–906 yield 0, 0.59643745, 0.59623909. Raw 0 followed by
+  2–9 matches keys 1–9 within 0.000002. No row matches raw 1.
 - **Three transitions.** Both [grounded activations](#grounded-side-b-activation)
   retain startup movement. Kirby's [rapid loop](../hitbox-phases.md#rapid-jab-loops)
   enters inactive at raw 0 with both slots enabled at raw 1; the CSV
   retains the inactive row.
 
-The other **60** retain the previous first parsed key 2 provisionally.
+The other **59** retain the previous first parsed key 2 provisionally.
 No raw-1 ownership is established. In particular, identical inactive
 samples for Hand Slap and Luigi's taunt cannot disambiguate the collision.
 Some later flags predate their rows; the [later recorder][later-code]

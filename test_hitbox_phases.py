@@ -1540,7 +1540,7 @@ class HitboxPhaseTests(unittest.TestCase):
         promoted = (
             (action == 45 and fighter in (1, 2, 7, 13, 15, 18, 22)) or (action == 46 and fighter == 2)
             or (action == 212 and fighter in (1, 2, 7, 12, 15, 18, 22))
-            or (action == 214 and fighter not in (0, 3, 4, 8, 17, 21, 23))
+            or (action == 214 and fighter not in (0, 4, 8, 17, 21, 23))
             or action == 350
         )
         self.assertEqual(result.segments[0].start_frame, 1 if promoted else 1 + shift)
@@ -1812,6 +1812,36 @@ class HitboxPhaseTests(unittest.TestCase):
                     clear = query.get_raw_framedata_csv(character.value, motion, frame_start=9, attack_state="cooldown")
                     self.assertEqual([row["frame"] for row in clear.rows], ["9"])
 
+    def test_zelda_air_neutral_removes_the_extra_tick_only_from_public_keys(self):
+        data = melee.FrameData()
+        pulses = [12, 15, 18, 21, 24, 27]
+        for motion, lag in ((341, 0), (342, 1)):
+            with self.subTest(motion=motion):
+                action = melee.Action(motion)
+                rows = data.framedata[melee.Character.ZELDA][action]
+                self.assertEqual(sorted(rows), list(range(1, 60)))
+                self.assertEqual([n for n, row in rows.items() if row["hitbox_1_status"]], pulses)
+                self.assertEqual(data.hitbox_count(melee.Character.ZELDA, action), 6)
+                result = query.get_framedata(19, motion)
+                self.assertEqual([p.start_frame for p in result.phase_hitboxes[0].phases], pulses)
+                self.check_source_phases(result.phase_hitboxes, _action_hitboxes(melee.Character.ZELDA, action), -lag)
+                raw = query.get_raw_framedata_csv(19, motion, frame_start=11 + lag, frame_end=12 + lag,
+                                                  attack_state="attacking")
+                self.assertEqual([r["frame"] for r in raw.rows], [str(12 + lag)])
+
+    def test_zelda_reappearance_movement_is_not_a_fighter_hit(self):
+        travel = query.get_framedata(19, 353)
+        self.assertEqual((travel.segments[0].start_frame, travel.segments[-1].end_frame), (35, 54))
+        result = query.get_framedata(19, 354)
+        self.assertEqual((result.segments[0].start_frame, result.segments[-1].end_frame), (1, 61))
+        self.assertEqual(result.resolved_actions[0].first_hitbox_frame, -1)
+        self.assertFalse(any(h.active for s in result.segments for h in s.hitboxes))
+        self.assertEqual(result.phase_hitboxes, _action_hitboxes(melee.Character.ZELDA, melee.Action(354)))
+        self.assertEqual(result.phase_hitboxes[0].phases[0].start_frame, 1)
+        raw = query.get_raw_framedata_csv(19, 354, frame_end=2)
+        self.assertEqual([r["frame"] for r in raw.rows], ["2"])
+        self.assertEqual(result.segments[0].locomotion_y, float(raw.rows[0]["locomotion_y"]))
+
     def test_predictions_do_not_fill_missing_samples(self):
         from melee._frame_origins import CSV_FRAME_OFFSETS
 
@@ -1825,7 +1855,7 @@ class HitboxPhaseTests(unittest.TestCase):
                 attacker.character, attacker.action = character, action
                 frames = data.framedata[character][action]
                 before = set(frames)
-                self.assertFalse({1, 2} <= before)
+                self.assertEqual({1, 2} <= before, (character.value, action.value) in ((19, 342), (19, 354)))
                 for _ in range(2):
                     data.range_forward(character, action, 0)
                     data.range_backward(character, action, 0)
