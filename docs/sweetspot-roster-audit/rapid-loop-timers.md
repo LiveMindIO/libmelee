@@ -133,7 +133,14 @@ An animation wrap alone does not identify a resumption.
 
 The [fixture](../../test_artifacts/relative_passes.jsonl) records dispatch,
 relative waits and collision order. Command offsets are relative to the
-first loop dispatch. [Replaying only the fresh traversal](../../test_relative_witnesses.py)
+first loop dispatch. The [disc-free check](../../test_relative_witnesses.py)
+compares every enabled ID and base damage with the catalog. For zero-based
+tick `t` within a traversal, use key `t` for Mewtwo and `t + 1` for Game &
+Watch. Subtract one on resumed traversals. This comparison requires known
+entry and uninterrupted unit-rate progression. It does not remap CSV
+movement or predict contact from `action_frame` alone.
+
+Replaying only the fresh traversal
 misclassifies 38 Mewtwo and 26 Game & Watch passes. Using the first
 observation at each raw counter instead misses 38 and 73 respectively.
 The capture includes both final clears before exit, outside the loop

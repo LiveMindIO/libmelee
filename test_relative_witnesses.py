@@ -117,6 +117,22 @@ class RelativeWitnessTests(unittest.TestCase):
             pulse = self.windows[GAME_WATCH][start : start + 3]
             self.assertEqual([(r.raw, r.hits[0][1]) for r in pulse], [(11, 2), (0, 3), (1, 3)])
 
+    def test_catalog_slots_follow_script_traversal_not_animation_wrap(self) -> None:
+        for loop, rows in self.windows.items():
+            groups = select_hitbox_phases(melee.Character(loop.fighter), melee.Action(loop.motion))
+            for row in rows:
+                traversal, tick = divmod(row.elapsed, loop.traversal)
+                # Stored keys count from 0 for Mewtwo and 1 for Game & Watch.
+                key = tick + int(loop == GAME_WATCH) - int(traversal > 0)
+                with self.subTest(fighter=loop.fighter, elapsed=row.elapsed):
+                    expected = [
+                        (group.hitbox_id, phase.combat.damage)
+                        for group in groups
+                        for phase in group.phases
+                        if phase.start_frame <= key <= phase.end_frame
+                    ]
+                    self.assertEqual(expected, [(slot, damage) for slot, _, damage in row.hits])
+
     def test_mewtwo_static_prediction_is_not_a_fresh_or_resumed_witness(self) -> None:
         rows = self.windows[MEWTWO]
         starts = [r.raw + 1 for r in rows if r.hits and r.raw < 7]
@@ -136,6 +152,11 @@ class RelativeWitnessTests(unittest.TestCase):
                 result = data.in_range(actor, target, melee.Stage.FINAL_DESTINATION, phase_id=phase.phase_id)
                 self.assertEqual(result, expected)
                 self.assertNotIn(result, starts)
+                if start in (5, 6):
+                    for slot in (None, group.hitbox_id):
+                        self.assertEqual(
+                            data.in_range(actor, target, melee.Stage.FINAL_DESTINATION, hitbox_id=slot), 12
+                        )
 
     def test_replaying_fresh_activity_mispredicts_resumed_slots(self) -> None:
         """Negative controls use only observed slot presence, independently of the timer prediction."""
