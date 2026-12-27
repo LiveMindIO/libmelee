@@ -499,8 +499,9 @@ class FrameData:
                 if character_state.jumps_left == 0:
                     return 0
                 return 33.218964577
-            # This isn't exact. But it's close
-            return 33.218964577 * (1 - (character_state.action_frame / 60))
+            # Preserve the estimate's zero-based time fraction on public frames 1-60.
+            elapsed = character_state.action_frame - 1
+            return 33.218964577 * (1 - elapsed / 60)
 
         gravity = self.characterdata[character_state.character]["Gravity"]
         initdjspeed = self.characterdata[character_state.character]["InitDJSpeed"]

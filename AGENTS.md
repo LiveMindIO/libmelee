@@ -508,6 +508,9 @@ uv pip install --python .venv/bin/python .
   aerial landing lag remain blocked. Actionable shield phases are jumpable for the
   roster; Yoshi can jump only from its character-owned GuardOn_1 powershield
   state. Shield stun is not jumpable.
+- [Jump clocks](docs/hitbox-phases.md#jump-clocks) restart independently.
+  Use the final public squat frame for wavedash input. Peach's approximate
+  double-jump height uses elapsed time, not a one-based counter.
 - `CharacterState.can_shield()` uses direct Guard-transition actions rather than
   the broader ground bucket. It rejects `KNEE_BEND`, turn-run, run brake, and
   landing states; an airborne shoulder input is an air dodge, not a shield.

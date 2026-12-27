@@ -44,6 +44,15 @@ POST_FRAME_ZERO_STARTS = (
     # Independent zero entries before and after rebirth, not a Wait1 inference.
     (Character.PEACH, (29,)),
     (Character.ZELDA, (14, 29, 42, 323)),
+    # Common jump squat, ground jumps, aerial jumps and FallAerial.
+    # Only dispatches with an animation and no True row. See docs/hitbox-phases.md#jump-clocks.
+    (Character.PEACH, (24, 25, 26, 27, 28, 32)),
+    (Character.ZELDA, (24, 25, 26, 27, 28, 32)),
+    (Character.NESS, (26,)),
+    (Character.POPO, (26,)),
+    (Character.NANA, (26,)),
+    (Character.MEWTWO, (28,)),
+    *((Character(fighter), (32,)) for fighter in (0, 1, 4, 6, 12, 15, 20, 23, 24, 25, 26)),
     *((Character(fighter), (213, 215, 216, 217)) for fighter in range(27) if fighter != Character.SAMUS.value),
     (Character.SAMUS, (213, 215, 217)),
     # LandingAir sets the rate after entry. Supply only the remaining
