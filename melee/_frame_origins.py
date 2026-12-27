@@ -12,6 +12,10 @@ POST_FRAME_ZERO_STARTS = (
     (Character.ZELDA, (212, 214)),
     (Character.CPTFALCON, (350,)),
     (Character.GANONDORF, (350,)),
+    (Character.PIKACHU, (350,)),
+    (Character.PICHU, (350,)),
+    (Character.LUIGI, (351,)),
+    (Character.FOX, (355,)),
     *((Character(fighter), (213, 215, 216, 217)) for fighter in range(27) if fighter != Character.SAMUS.value),
     (Character.SAMUS, (213, 215, 217)),
     # LandingAir sets the rate after entry. Supply only the remaining
@@ -33,7 +37,8 @@ POST_FRAME_ZERO_STARTS = (
 # an extra animation update on entry and are already one-based. Do not extend
 # this mapping from actiondata.csv alone; it only describes the Console counter.
 # See docs/sweetspot-roster-audit/timing-conflicts.md and branch-frame-origins.md.
-PACKAGED_FRAME_OFFSETS = {
+_SHARED_FRAME_OFFSETS = {
+    (Character.FOX, Action(356)): 1,
     (Character.DK, Action.DK_SPECIAL_LW_LOOP): 1,
     (Character.LUIGI, Action.TAUNT_RIGHT): 1,
     (Character.CPTFALCON, Action.CPTFALCON_SPECIAL_S): 1,
@@ -62,10 +67,50 @@ PACKAGED_FRAME_OFFSETS = {
     },
 }
 
-# Tether attacks have historical fighter slots but no catalog poses.
-# Do not assume the origin of any future article-aware extraction.
+# The release script creates a slot, then transfers it to flight before
+# collision. Its static tail and the flight recording share launch time,
+# not an action ID. See docs/hitbox-phases.md#carried-launches.
+PACKAGED_FRAME_OFFSETS = {
+    **_SHARED_FRAME_OFFSETS,
+    (Character.FALCO, Action(356)): 1,
+    **{(Character.PICHU, Action(motion)): 1 for motion in (347, 352)},
+    **{(Character.LUIGI, Action(motion)): 1 for motion in (347, 348, 353, 354)},
+}
+
+# DESNOTE(jbarber, 2026-12-26): At these starts the recorder retained raw
+# zero at key 1 and dropped raw 1. For later captures require independent
+# evidence, not just a zeroindex flag. See docs/hitbox-phases.md#recorder-collisions.
+_THUNDER = frozenset(
+    (character, Action(motion))
+    for character in (Character.PIKACHU, Character.PICHU)
+    for motion in (361, 365)
+)
+
+CSV_PROMOTED_STARTS = _THUNDER | frozenset(
+    (Character(fighter), Action(motion))
+    for fighter, motions in (
+        (1, (45, 48, 212, 214, 356)),
+        (2, (45, 46, 48, 212, 214, 350)),
+        (4, (48,)),
+        (7, (45, 48, 212, 214)),
+        (12, (212, 214)),
+        (13, (45, 212, 214, 357)),
+        (15, (45, 212, 214)),
+        (18, (45, 212, 214, *range(350, 358), *range(359, 367))),
+        (22, (45, 48, 212, 214)),
+        (25, (214, 350)),
+        *((fighter, (214,)) for fighter in (5, 6, 10, 11, 14, 16, 20, 24, 26)),
+    )
+    for motion in motions
+)
+
 CSV_FRAME_OFFSETS = {
-    **PACKAGED_FRAME_OFFSETS,
+    **_SHARED_FRAME_OFFSETS,
+    **dict.fromkeys(_THUNDER, 1),
+    (Character.PIKACHU, Action(350)): 1,
+    (Character.PICHU, Action(350)): 1,
+    (Character.LUIGI, Action(351)): 1,
+    # Tethers have historical fighter slots but no catalog poses.
     **{
         (character, action): 1
         for character in (Character.LINK, Character.YLINK, Character.SAMUS)
@@ -75,3 +120,11 @@ CSV_FRAME_OFFSETS = {
     (Character.YLINK, Action(360)): 1,
     (Character.SAMUS, Action(357)): 1,
 }
+
+
+def csv_public_frame(character: Character, action: Action, source_frame: int) -> int:
+    """Translate one recorded key, without filling an unrecorded frame."""
+    pair = character, action
+    if source_frame == 1 and pair in CSV_PROMOTED_STARTS:
+        return 1
+    return source_frame + CSV_FRAME_OFFSETS.get(pair, 0)

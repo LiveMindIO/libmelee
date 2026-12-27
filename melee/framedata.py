@@ -12,7 +12,7 @@ from collections import defaultdict
 from importlib.resources import files
 from pathlib import Path
 from melee.enums import Action, Character, AttackState
-from melee._frame_origins import CSV_FRAME_OFFSETS
+from melee._frame_origins import csv_public_frame
 from melee import stages
 
 
@@ -72,7 +72,7 @@ class FrameData:
                 # Pull out the character, action, and frame
                 character = Character(int(frame["character"]))
                 action = Action(int(frame["action"]))
-                action_frame = int(frame["frame"]) + CSV_FRAME_OFFSETS.get((character, action), 0)
+                action_frame = csv_public_frame(character, action, int(frame["frame"]))
                 self.framedata[character][action][action_frame] = \
                     {"hitbox_1_status": frame["hitbox_1_status"] == "True", \
                     "hitbox_1_size": float(frame["hitbox_1_size"]), \
@@ -665,8 +665,6 @@ class FrameData:
            By this we mean is it a multihit attack? (Peach's down B?)
            or a single-hit attack? (Marth's fsmash?)
         """
-        # Grab only the subset that have a hitbox
-
         # This math doesn't work for Samus's UP_B
         #   Because the hitboxes are contiguous
         if character == Character.SAMUS and action in [Action.SWORD_DANCE_3_MID, Action.SWORD_DANCE_3_LOW]:
@@ -674,24 +672,17 @@ class FrameData:
         if character == Character.YLINK and action == Action.SWORD_DANCE_4_MID:
             return 10
 
-        hitboxes = []
-        for action_frame, frame in self.framedata[character][action].items():
-            if frame:
-                #Does this frame have a hitbox?
-                if frame['hitbox_1_status'] or frame['hitbox_2_status'] \
-                    or frame['hitbox_3_status'] or frame['hitbox_4_status'] or \
-                        frame['projectile']:
-                    hitboxes.append(action_frame)
-        if not hitboxes:
-            return 0
-        hashitbox = False
+        # A missing sample is not an observed clear between hits.
+        active = False
         count = 0
-        # Every time we go from NOT having a hit box to having one, up the count
-        for i in range(1, max(hitboxes)+1):
-            hashitbox_new = i in hitboxes
-            if hashitbox_new and not hashitbox:
+        for _, frame in sorted(self._action_frames(character, action).items()):
+            if not frame:
+                continue
+            observed = (frame['hitbox_1_status'] or frame['hitbox_2_status'] or
+                        frame['hitbox_3_status'] or frame['hitbox_4_status'] or frame['projectile'])
+            if observed and not active:
                 count += 1
-            hashitbox = hashitbox_new
+            active = observed
         return count
 
     def iasa(self, character, action):

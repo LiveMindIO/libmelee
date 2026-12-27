@@ -75,10 +75,11 @@ This mapping is not an offset table for the catalog or historical CSV: the
 extractor's script timing, pose sampling and compatibility adjustments are
 separate from the raw post-frame counter.
 
-Phase queries, parsed `FrameData`, structured timing and range prediction
-add one to the packaged keys for **109 reviewed CSV/catalog pairs** (483 phases,
-1,327 poses). Nine more pairs shift CSV keys only: three [tether aerials](#tether-aerials)
-and six [grounded tether grabs](#grounded-tether-grabs).
+**110 pairs** project both CSV and catalog timing (484 phases, 1,356 poses).
+Seven more project only the catalog. Sixteen more project only the CSV:
+three [tether aerials](#tether-aerials), six [grounded tether grabs](#grounded-tether-grabs),
+three [flights](#carried-launches) and four [Thunder recordings](#recorder-collisions).
+Use the public keys directly. A CSV conversion need not be a constant offset.
 
 - [Normal follow-up jabs and grabs](sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
   account for 18 second jabs, six third jabs and 44 standing/running grabs.
@@ -90,6 +91,8 @@ and six [grounded tether grabs](#grounded-tether-grabs).
   Startup 349/351 stays unchanged; aerial hit 352 has no packaged data.
 - [Five rapid jabs](#rapid-jab-loops) use the counter within a loop.
   The startup and finish are separate actions.
+- [Fox and Falco](#up-special-launches) share a launch clock but not a
+  flight duration or CSV correction.
 - [Hand Slap and Luigi's taunt](sweetspot-roster-audit/branch-frame-origins.md#hand-slap-and-luigis-taunt)
   use public 6–7 and 17–18 within each DK loop, and 46 for Luigi.
   Hand Slap placement depends on the floor, not just the sampled bone.
@@ -112,12 +115,91 @@ script time, original pose key, CSV provenance and public boundaries, test the
 adjacent inactive frames where recorded and already-normalized controls, and
 translate exactly once. Do not infer a correction from CSV activity or `zeroindex` alone.
 
+### Recorder collisions
+
+The [historical recorder][capture-zero] promoted an initial zero to key 1.
+On the next sample it checked the **new** row's flag, not the saved flag.
+It [kept the first duplicate][capture-first]. Where that collision is
+established, `csv_public_frame` keeps key 1 and adds one to later keys.
+Public 2 has **no row**. Raw CSV filters still use historical keys.
+This applies to [58 earlier projections](sweetspot-roster-audit/branch-frame-origins.md#limits-of-the-first-row-and-iasa),
+the four Thunder recordings below and Fox's aerial launch. Another 60
+recordings still begin at public 2 provisionally. This does not establish
+which inactive sample survived.
+
+Pikachu and Pichu Thunder `361/365` start at raw 0 on fresh
+[bolt activation][thunder]. Their aerial recordings begin with vertical
+deltas `0.644, 0.612, 0.596`, skipping `0.628` at raw 1. Grounded
+recordings have the same flags and boundaries but no vertical evidence.
+The initial relative wait of 10 runs from timer −1. A Pikachu capture on
+each path shows active raw 0–8, then clear at 9. The catalog already uses
+public **1–9**; parsed CSV activity is **1, 3–9**, inactive at **10**.
+`hitbox_count` counts one pulse, not two. The structured active ranges split
+at the missing sample. Prediction skips the missing movement.
+
+The animation wraps at ten while script time continues. Repeated public
+1–9 do **not** prove another pulse. The last CSV key is not a duration
+or an interrupt window. The shared [Pichu callbacks][pichu] and script
+support the same fresh clock; the live capture was Pikachu only.
+
+### Up special launches
+
+[Fox and Falco][fire] enter both grounded 355 and airborne 356 at raw 0.
+Ground loss carries the clock to 356. Only Fox 355 needs an additional
+Console correction. Neither 355 has packaged movement or poses.
+
+For 356, the unrotated **static** poses at animation times 1–29 map to
+public **2–30**. Neither catalog has a time-zero pose. The flight callbacks
+end travel after 30 ticks for Fox and 22 for Falco, sooner on some terrain.
+Falco's last eight static poses therefore fall outside flight. Do not use
+the phase end as a duration. Preserve the source poses and their labels.
+
+The historical recordings are vertical launches, not arbitrary angles.
+Comparing X/Y after rotation about `XRotN` and checking vertical deceleration
+identifies Fox's raw 0, 2–29 and Falco's raw 0–21. The [older rows][fire-old]
+also distinguish the lost Fox displacement. Parsed Fox activity is **1,
+3–30**, one pulse; Falco's **1–22** already uses public keys. `in_range`
+cannot evaluate a pose without its movement row. The static and recorded
+centers need not predict the same contact.
+
+### Carried launches
+
+[Skull Bash][skull] and [Green Missile][missile] enter release at raw
+zero, then carry the animation counter into flight. Creation, any charge
+edit and transfer occur at raw 4 **before** fighter collision. Console
+adds one on both sides: release 1–4, flight starts at **5**, not another 4.
+
+| Fighter | Release ID | Flight ID | Recorded flight window, raw → public |
+| --- | --- | --- | --- |
+| Pikachu / Pichu | 347, 352 | 350 | 4–39 → 5–40 |
+| Luigi normal / misfire | 347, 353 / 348, 354 | 351 | 4–43 → 5–44 |
+
+The six Pichu/Luigi release scripts own static tails. Their public **keys**
+move by one on that launch clock (six phases, 232 poses). They do not
+establish active collision passes in the release action. Its three inactive
+CSV rows do not identify which early sample was lost; keep those source keys.
+Pikachu has no corresponding release rows or phases. Flight has recorded
+activity but no local create or catalog pose. Do not copy poses to another
+action, infer charge damage, or predict across the transfer with `in_range`.
+The flight samples reflect particular trajectories; Luigi's radius matches
+misfire, not every launch. Pikachu whiffs confirm both routes; Pichu and
+Luigi rely on callback, script and recording evidence.
+
+[capture-zero]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/1a5c45567e101d58f9677bdd2626266eb4aaaad0/melee/framedata.py#L354-L372
+[capture-first]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/1a5c45567e101d58f9677bdd2626266eb4aaaad0/melee/framedata.py#L458-L474
+[thunder]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftPikachu/ftPk_SpecialLw.c#L250-L310
+[pichu]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftPichu/ftPc_Init.c#L67-L297
+[skull]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftPikachu/ftPk_SpecialS.c#L257-L438
+[missile]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftLuigi/ftLg_SpecialS.c#L339-L728
+[fire]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftFox/ftFx_SpecialHi.c#L216-L534
+[fire-old]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/70691aaf9f72db9ed59ddb29358b9af0adaa05d5/melee/framedata.csv#L3069-L3098
+
 ### Rapid jab loops
 
 The [common rapid-jab callback][attack100] advances startup 47 immediately
 but enters loop 48 at raw 0 without a second advance. On these five paths
-the first wait is **absolute**. DAT 50, the CSV and the extractor all use
-the raw counter for the following two-frame pulses. Console already adds
+the first wait is **absolute**. DAT 50 and the extractor use the raw
+counter for the following two-frame pulses. Console already adds
 one. A wrap resets the public clock to 1; never accumulate the loop length.
 
 | Fighter | Raw pulse starts | Public pulse starts | Loop length |
@@ -132,15 +214,16 @@ active slot over 600 uninterrupted samples (Fox 155, Falcon 142, Kirby 155,
 Sheik 148), including wraps and the last partial traversal before exit.
 Falco's own script, [historical zero-based capture][early-csv] and recorded
 poses agree; he was not in these runs. Kirby has a live and catalog pulse
-at public 2, but the CSV observation there is inactive. Its first
-**recorded** active sample is 3. Never replace that row from the catalog.
+at public 2. The inactive first row belongs to **1**. There is no row at
+2. The first **recorded** active sample is 3, also the earliest movement-backed
+prediction. Never fill the gap from the catalog.
 Do not extrapolate to the initial relative waits in Mewtwo 48 or Game &
 Watch 343. Their pose and loop-resumption evidence is incomplete.
 
 ### Tether aerials
 
 [AirCatch][aircatch] enters at raw 0. Console already adds one. Apply
-`CSV_FRAME_OFFSETS` only to the recorded rows. All three catalog extractions
+`csv_public_frame` only to the recorded rows. All three catalog extractions
 failed on bone 139. There is no supported pose or selector for these moves.
 
 | Fighter:action | CSV fighter slots → public | Public projectile marker | Observed enabled passes (public) |
@@ -198,11 +281,12 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console supplements 219 pairs: these 14 starts, DK's
+`actiondata.csv`. Console supplements 223 pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
-and 27 pummels](#grab-to-pull), two grounded side-B activations and
+and 27 pummels](#grab-to-pull), two grounded side-B activations,
+[Fox 355](#up-special-launches), [three carried flights](#carried-launches) and
 [93 additional aerial landings](#aerial-landings).
-Only the four grab overrides and two activations have packaged rows.
+Only the four grab overrides, two activations and three flights have packaged rows.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
 
