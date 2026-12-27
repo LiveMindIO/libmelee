@@ -150,7 +150,8 @@ CSV_PROMOTED_STARTS = _THUNDER | frozenset(
         (18, (45, 212, 214, *range(350, 358), *range(359, 367))),
         (22, (45, 48, 212, 214)),
         (25, (214, 350)),
-        *((fighter, (214,)) for fighter in (5, 6, 10, 11, 14, 16, 20, 24, 26)),
+        (26, (214, *range(352, 358))),
+        *((fighter, (214,)) for fighter in (5, 6, 10, 11, 14, 16, 20, 24)),
     )
     for motion in motions
 )

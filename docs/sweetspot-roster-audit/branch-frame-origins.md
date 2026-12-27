@@ -34,6 +34,33 @@ agrees with the pinned move table, but the ground/air trajectory difference
 remains and no label is implied. Air/ground transitions that carry animation
 time, hitlag and actual collision evaluation were not tested live.
 
+### Grounded movement at entry
+
+The [original Roy rows](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/7d4899f5b4e9f77b97a7daaf686ce607771b377f/melee/framedata.csv#L25827-L26118)
+still have the same 292 horizontal deltas for `26:352–357`. On Final
+Destination, both ports started from standing, facing inward. Chain
+349 → 351, then choose up, side or down twice. For each follow-up,
+subtract the previous POST_FRAME X (including the predecessor at entry)
+and multiply by facing. Both ports stayed grounded without contact.
+
+| Motion | Raw 0 | Raw 1 (absent from CSV) | Raw 2 |
+| --- | ---: | ---: | ---: |
+| 352 | 0 | 0.343117 | 0.856815 |
+| 353 | 0 | 0.380749 | 0.754574 |
+| 354 | 0 | 2.377926 | 2.959320 |
+| 355 | 0 | 0.815094 | 0.855202 |
+| 356 | 0 | 0.357803 | 1.251820 |
+| 357 | 0 | 1.286812 | 1.515259 |
+
+CSV keys 1–5 match raw 0 and 2–5 within 0.000004 in both directions.
+Only raw 0 matches the inactive, stationary key 1. Retain **public 1**,
+leave **2 missing** and map keys 2 onward to 3 onward. This identifies
+the matching sample, not the exact recorder build. Marth already uses
+this mapping. Stadium's platforms constrained the fourth move near
+`|X| = 25`, so those runs are not free movement controls. Do not
+extrapolate to Roy's stationary second moves or aerial recordings.
+See [verification PR #72](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/72).
+
 ## Marth
 
 The same [native code][dance] handles Marth `18:349–366`. The pinned disc
@@ -246,7 +273,7 @@ The [old recorder][recorder] promoted zero but
 tested the new row's flag rather than the remembered origin on later frames.
 Raw 0 and 1 collided at key 1; the recorder kept the **first** row.
 The previous blanket +1 projection at `3e73812` misplaced that row.
-For **59 of those 118** pairs, retain key 1 and shift only subsequent
+For **65 of those 118** pairs, retain key 1 and shift only subsequent
 rows. Public 2 is absent. The following evidence uses current fighter IDs:
 
 - **45 recorder-backed pairs.** [Initial capture][recorder], [Sheik][sheik-code]
@@ -271,8 +298,10 @@ rows. Public 2 is absent. The following evidence uses current fighter IDs:
   retain startup movement. Kirby's [rapid loop](../hitbox-phases.md#rapid-jab-loops)
   enters inactive at raw 0 with both slots enabled at raw 1; the CSV
   retains the inactive row.
+- **Six grounded Roy follow-ups.** [Displacement](#grounded-movement-at-entry)
+  distinguishes raw 0 from raw 1 on each third and fourth move.
 
-The other **59** retain the previous first parsed key 2 provisionally.
+The other **53** retain the previous first parsed key 2 provisionally.
 No raw-1 ownership is established. In particular, identical inactive
 samples for Hand Slap and Luigi's taunt cannot disambiguate the collision.
 Some later flags predate their rows; the [later recorder][later-code]
