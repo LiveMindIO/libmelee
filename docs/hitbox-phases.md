@@ -159,16 +159,16 @@ Pikachu and Pichu Thunder `361/365` start at raw 0 on fresh
 [bolt activation][thunder]. Their aerial recordings begin with vertical
 deltas `0.644, 0.612, 0.596`, skipping `0.628` at raw 1. Grounded
 recordings have the same flags and boundaries but no vertical evidence.
-The initial relative wait of 10 runs from timer −1. A Pikachu capture on
-each path shows active raw 0–8, then clear at 9. The catalog already uses
+The initial relative wait of 10 runs from timer −1. Ground and air traces
+for both fighters show active raw 0–8, then clear at 9. The catalog already uses
 public **1–9**; parsed CSV activity is **1, 3–9**, inactive at **10**.
 `hitbox_count` counts one pulse, not two. The structured active ranges split
 at the missing sample. Prediction skips the missing movement.
 
 The animation wraps at ten while script time continues. Repeated public
 1–9 do **not** prove another pulse. The last CSV key is not a duration
-or an interrupt window. The shared [Pichu callbacks][pichu] and script
-support the same fresh clock; the live capture was Pikachu only.
+or an interrupt window. The [Pichu callbacks][pichu] share the clock,
+not the damage. Three observed wraps per path did not reactivate the slot.
 
 ### Charge loops and Cutter
 
@@ -338,8 +338,13 @@ Pikachu has no corresponding release rows or phases. Flight has recorded
 activity but no local create or catalog pose. Do not copy poses to another
 action, infer charge damage, or predict across the transfer with `in_range`.
 The flight samples reflect particular trajectories; Luigi's radius matches
-misfire, not every launch. Pikachu whiffs confirm both routes; Pichu and
-Luigi rely on callback, script and recording evidence.
+misfire, not every launch. Ground and air whiffs confirm the transfer
+for all three fighters. [Verification PR #72][launch-tests] compares
+collision passes with separate Slippi recordings for Skull Bash, Thunder
+and ordinary Green Missile. The natural misfires used the same clock
+but had no matching replay. None of these runs measured opponent damage.
+
+[launch-tests]: https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/72
 
 [capture-zero]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/1a5c45567e101d58f9677bdd2626266eb4aaaad0/melee/framedata.py#L354-L372
 [capture-first]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/1a5c45567e101d58f9677bdd2626266eb4aaaad0/melee/framedata.py#L458-L474
