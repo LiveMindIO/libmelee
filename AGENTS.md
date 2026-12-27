@@ -535,6 +535,9 @@ uv pip install --python .venv/bin/python .
 - [Jump clocks](docs/hitbox-phases.md#jump-clocks) restart independently.
   Use the final public squat frame for wavedash input. Peach's approximate
   double-jump height uses elapsed time, not a one-based counter.
+- [Special landing](docs/hitbox-phases.md#special-landing) starts at raw 0;
+  air dodge starts at raw 1 and can land before any dodge packet appears.
+  Preserve the landing rate, including skipped and repeated public keys.
 - [Run, CliffWait and DamageFall](docs/hitbox-phases.md#running-and-ledge-timeouts)
   can wrap to public 1 without a new action. A ledge wait wrap does not
   reset intangibility or the timeout.

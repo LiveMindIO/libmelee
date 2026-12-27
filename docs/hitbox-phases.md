@@ -442,7 +442,7 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console adds 305 zero-origin pairs: these 14 starts, DK's
+`actiondata.csv`. Console adds 307 zero-origin pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
 [Fox 355](#up-special-launches), [three carried flights](#carried-launches),
@@ -452,8 +452,9 @@ special clocks](#charge-loops-and-cutter), [Peach Bomber](#peach-bomber),
 adjacent movement clocks](#rollout), [five halo clocks](#halo-clocks),
 [five entry and movement clocks](#entry-and-movement),
 [27 jump and fall clocks](#jump-clocks),
-[six run, ledge and tumble clocks](#running-and-ledge-timeouts) and
-[five missed-tech bounces](#missed-tech-and-getup-wait).
+[six run, ledge and tumble clocks](#running-and-ledge-timeouts),
+[five missed-tech bounces](#missed-tech-and-getup-wait) and
+[two special landings](#special-landing).
 Only 27 additions have CSV rows. Separately, Console removes the
 historical increment for Falco's face-up wait.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
@@ -559,8 +560,8 @@ Recorded X taps after normal landing raw 2 left Peach and Zelda in
 landing at raw 3. An edge after raw 3 instead entered squat at raw 0.
 These are PRE_FRAME buttons and POST_FRAME actions, not controller request
 times. Peach showed squat 0–4 and Zelda 0–5. Their final public frames
-are 5 and 6, when `WavedashMontage` requests its dodge. This tests
-the input schedule, not an observed wavedash. Forward and backward
+are 5 and 6, when `WavedashMontage` requests its dodge. See the
+[separate L trials](#special-landing) for delivery. Forward and backward
 jumps both started at 1. [Warp Star][warp-jump] can enter 26 without
 KneeBend but also starts at raw 0. Do not infer live coverage from the
 dispatch totals.
@@ -570,6 +571,31 @@ dispatch totals.
 [warp-jump]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_WarpStar.c#L180-L191
 [air-jump]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_JumpAerial.c#L90-L279
 [air-fall]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_FallAerial.c#L13-L28
+
+### Special landing
+
+[Air dodge][dodge-entry] (236) requests time zero and immediately advances
+to raw 1. [Floor contact][dodge-floor] starts [special landing][special-land]
+(43) at raw 0 without that advance. Normalize only the latter: 24 fighters
+already have the increment, DK has a replay-backed supplement, and Peach
+and Zelda need one despite their historical `False` flags. Neither action
+has CSV movement rows or catalog poses.
+
+In [mirrored Final Destination trials](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/75),
+one tick of Y followed by down-diagonal L after the last public squat frame
+(Fox 3, Peach 5, Zelda 6) went straight from 24 to 43 in POST_FRAME.
+One tick early produced a jump and ordinary landing. One tick late showed
+one jump and one air-dodge sample before landing. Do not require a visible
+dodge packet for a wavedash or shift its input window.
+
+The scaled entry uses `(0.1 + fp->x2EC) / landing_lag`. All three fighters
+showed ten landing samples at public 1, 4, …, 28. DK's slower landing at
+frame 1307 of `test_game_2.slp` instead begins 1, 1, 2. Preserve repeats
+and skips. Neither the counter nor this input test measures live bot latency.
+
+[dodge-entry]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_EscapeAir.c#L54-L65
+[dodge-floor]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_EscapeAir.c#L109-L117
+[special-land]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Landing.c#L105-L125
 
 ### Running and ledge timeouts
 
