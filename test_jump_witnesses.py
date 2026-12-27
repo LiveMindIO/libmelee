@@ -9,6 +9,7 @@ from pathlib import Path
 from frame_witness import CounterStream
 
 FIXTURE = Path(__file__).with_name("test_artifacts") / "jump_passes.jsonl"
+MOVEMENT = FIXTURE.with_name("movement_passes.jsonl")
 SQUAT = {9: 5, 19: 6}
 
 
@@ -19,6 +20,46 @@ def observations():
 
 
 class JumpWitnessTests(unittest.TestCase):
+    def test_run_wraps_and_timeout_into_damage_fall(self) -> None:
+        self.assertEqual(
+            hashlib.sha256(MOVEMENT.read_bytes()).hexdigest(),
+            "52426bd7a53a6dc726f834d90bd55c77ca2ae269603f4a08bd17e8a659d7ae00",
+        )
+        stream = CounterStream()
+        counts: Counter[int] = Counter()
+        for row in map(json.loads, MOVEMENT.read_bytes().splitlines()):
+            fighter, trial, motion = row["fighter"], row["trial"], row["motion"]
+            raw = row["raw"]
+            counts[motion] += len(raw)
+            with self.subTest(fighter=fighter, trial=trial, motion=motion):
+                public = [stream.step(fighter, motion, key, air=motion != 21).action_frame for key in raw]
+                self.assertEqual(public, [int(key) + 1 for key in raw])
+                self.assertEqual(raw[:2], [0, 1])
+                if motion == 21:
+                    self.assertEqual(
+                        (row["port"], row["frame"], row["before"], row["after"]), (1, 744, [20, 15], [29, 0])
+                    )
+                    self.assertEqual(row["hurt"], [[0, len(raw)]])
+                    wraps = [i for i in range(1, len(raw)) if raw[i] < raw[i - 1]]
+                    self.assertEqual(len(wraps), 0 if trial == "back" else 1 if fighter == 9 else 2)
+                    for i in wraps:
+                        self.assertGreater(raw[i], 0)
+                        self.assertEqual(public[i - 1 : i + 1], [20, 1])
+                        if fighter == 9:
+                            self.assertEqual(public[i + 1], 1)
+                    continue
+                self.assertEqual((fighter, row["port"]), (19, 2))
+                ledge = {0: 174, 2: 170}[trial]
+                if motion == 253:
+                    self.assertEqual((row["frame"], row["before"], row["after"]), (ledge, [252, 7], [38, 0]))
+                    self.assertEqual(raw, list(range(160)) * 4)
+                    self.assertEqual(row["hurt"], [[2, 30], [0, 610]])
+                else:
+                    self.assertEqual((row["frame"], row["before"], row["after"]), (ledge + 640, [253, 159], [0, -1]))
+                    self.assertEqual(raw, list(range(30)) * 2 + list(range(14)))
+                    self.assertEqual(row["hurt"], [[0, 74]])
+        self.assertEqual(counts, {21: 249, 253: 1280, 38: 148})
+
     def test_first_and_last_samples_across_independent_clocks(self) -> None:
         self.assertEqual(
             hashlib.sha256(FIXTURE.read_bytes()).hexdigest(),

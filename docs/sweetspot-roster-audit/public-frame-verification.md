@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `fc291467fa35d27915ebb3b9de62372ec2933dc8`. The checks below verify
+at `ac57e9fe475036c90184738da625443c94c97db0`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -154,6 +154,12 @@ From `e370af4` to `fc29146`, both reports add only 27 Console
 supplements. The earlier wheel fails all 27 parser cases and misses
 both final squat inputs. See [jump recordings](#jump-recordings).
 
+From `fc29146` to `afd3e45`, both reports add only six Console
+supplements. Of 38,230 archived post-frames, 1,677 counters increased by
+one. The other 36,553 include all 3,100 negative sentinels. Public
+zeros fell from 160 to 133; all remaining zeros are fractional
+`WALK_FAST` samples, not fresh entries. See [movement recordings](#movement-recordings).
+
 ### Special actions retaining their keys
 
 | Reviewed contexts | Count | Limit |
@@ -254,8 +260,10 @@ cover Fox, Falcon, Kirby and Sheik, not Falco. The [independent timer replay](ra
 predicts a one-tick difference between fresh and resumed relative waits
 for Mewtwo `16:48` and Game & Watch `24:343`. The [native whiffs](rapid-loop-timers.md#native-whiffs)
 confirm this on all 386 observed loop passes. Do not apply a constant
-shift to either recording. At public 5, both Mewtwo lookups miss the
-fresh pulse at 6. At 4 they return 5, before the first activation.
+shift to either recording. From public 5 or 6, both first-phase
+selections for Mewtwo return 0; plain and hitbox-ID queries return 12.
+All miss the fresh pulse at 6 or resumed pulse at 7. From public 4
+both first-phase selections return 5, before the first activation.
 
 For Game & Watch `24:343`, count only the **first fresh pulse**. At unit
 rate the first dispatch subtracts one from zero; relative wait 6 leaves 5.
@@ -410,14 +418,15 @@ These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
 entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
-outside `actiondata.csv`. The 294 Console supplements include those 14,
+outside `actiondata.csv`. The 300 Console supplements include those 14,
 54 pulls, four grab overrides, 24 additional waits, 27 pummels,
 two grounded side-B activations, 93 additional aerial landings,
 three carried flights, Fox 355, DK 227, seven DownStand entries, four
 Giant Punch loop/cancel entries, six Kirby Cutter/Stone motions, Ness
 361, Peach 360, Mewtwo 343/348, [13 Jigglypuff motions](puff-clocks.md),
-[ten respawn and movement clocks](#respawn-recordings) and
-[27 jump and fall clocks](#jump-recordings).
+[ten respawn and movement clocks](#respawn-recordings),
+[27 jump and fall clocks](#jump-recordings) and
+[six run, ledge and tumble clocks](#movement-recordings).
 DK 227 shares DK 224's clock but is absent from the fixture.
 Twelve public zeros remain: eight action-91 wraps
 across DK and Marth, and four fractional throw entries (`18:219,221`,
@@ -589,16 +598,40 @@ attempts are excluded. No recordings or game files ship with these tests.
 python -B scripts/extract-jump-witnesses.py "$TRACE_ROOT" | cmp - test_artifacts/jump_passes.jsonl
 ```
 
+### Movement recordings
+
+The same ten recordings contain nine additional spans: five runs
+after dash and two ledge waits followed by timeout into tumble.
+The [fixture](../../test_artifacts/movement_passes.jsonl) preserves
+all 1,677 raw counters, adjacent `[motion, raw]` pairs and runs of
+`[hurtbox state, length]`. The archived parser returned `int(raw)`.
+Against `fc29146`, all nine spans fail the public-counter check.
+
+Peach and Zelda enter Run at raw 0 after Dash 15. Fractional wraps
+can repeat public frame 1. Zelda's two ledge waits start after
+CliffCatch 7. Four cycles of 160 frames do not refresh the first
+30 intangible frames. Timeout begins DamageFall at raw 0, without
+a hit, and it wraps twice. Peach's wait and tumble share the
+[callbacks and dispatch](../hitbox-phases.md#running-and-ledge-timeouts)
+but have no direct recording here. Neither RunDirect carry nor a
+damage launch was observed. No CSV or catalog keys change.
+
+```sh
+python -B scripts/extract-jump-witnesses.py "$TRACE_ROOT" --movement | cmp - test_artifacts/movement_passes.jsonl
+```
+
 ## Reproduce
 
 From this checkout, use a clean extractor worktree at
 `d255abefd162cfb63aabe875fb99aec4b62726ef` and a local NTSC-U 1.02 disc.
 Set `EXTRACTOR` and `ISO` to their paths. For a disc-free run omit the
-first command and the `--disc-report` argument.
+first two commands and the `--disc-report` argument.
 
 ```sh
 PYTHONPATH="$EXTRACTOR" python scripts/audit-disc-frame-origins.py \
   "$ISO" melee/framedata.csv > disc-report.json
+PYTHONPATH="$EXTRACTOR" python scripts/audit-disc-frame-origins.py \
+  "$ISO" melee/framedata.csv --normal-windows | cmp - test_artifacts/normal_windows.csv
 PYTHONPATH="$PWD" python scripts/audit-frame-origins.py \
   --disc-report disc-report.json --replay test_artifacts/test_game_1.slp \
   --replay test_artifacts/test_game_2.slp > origins.json
@@ -641,8 +674,9 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/launch_passes.jsonl`: `800c33d7729d3bd7f676db1dbf4d3ee0704ce58fce8f3af17f96ba8461ac658d`
 - `test_artifacts/respawn_passes.jsonl`: `d7eb78f90176d71d91c2e86ee5bec33d3e8420dbf6a1db74b4ed3a333db497c6`
 - `test_artifacts/jump_passes.jsonl`: `ae8116a4d0367f3eeb5a694898d095f52d6c57821d01b9b4d0d88e2a012335c8`
-- `origins.json`: `f2c3197f69203991af87a4c6c786b63a95289476311e4fd5a83bc4c158294cb6`
-- `origins.json` without `--disc-report`: `c09adcacd63e2ebd137b23a6807a86002fc6d60262f12639137249136d23a33e`
+- `test_artifacts/movement_passes.jsonl`: `52426bd7a53a6dc726f834d90bd55c77ca2ae269603f4a08bd17e8a659d7ae00`
+- `origins.json`: `f3c6ce0110652dbf56573e856ec04a0f32e2da59ba7c4ab5b3974b2194c31bf9`
+- `origins.json` without `--disc-report`: `f076b5deff21139ea396a2f58d8a4f84dd62871c7672419215129fdcc184ada3`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.

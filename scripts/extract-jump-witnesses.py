@@ -1,4 +1,4 @@
-"""Reduce finalized Slippi PRE/POST pairs to input edges and integer jump counters."""
+"""Reduce finalized Slippi PRE/POST pairs to jump inputs or movement clocks."""
 
 import argparse
 import json
@@ -51,6 +51,7 @@ def verify(rows, fighter, trial, hashes):
         game["first"] != -123
         or game["last"] < (230 if aerial else 700)
         or game["pre_size"] != 66
+        or game["game_end_size"] != 7
         or game["length"] != game["declared"]
         or game["length"] != game["game_end_offset"] + game["game_end_size"]
         or (aerial and game["game_end"] != 0x39)
@@ -104,7 +105,38 @@ def reduce_port(posts, port, trial):
     }
 
 
-def extract(root: Path):
+def movement_spans(posts, port):
+    samples = [r for (p, _), r in sorted(posts.items()) if p == port]
+    for motion, group in groupby(samples, key=lambda r: r["motion"]):
+        if motion not in (21, 253, 38):
+            continue
+        span = list(group)
+        start = span[0]["frame"]
+        pad = [1, 0, 0, 0, 0, 0x80000, 0] if motion == 21 else [0] * 7
+        if span[0]["bits"] or any(
+            r["pad"] != pad
+            or r["hitlag"]
+            or r["percent"]
+            or r["stock"] != span[0]["stock"]
+            or r["airborne"] != (motion != 21)
+            or r["parsed"] != int(r["raw"])
+            for r in span
+        ):
+            raise ValueError("unexpected movement input, counter or interruption")
+        before = posts[port, start - 1]
+        after = posts[port, start + len(span)]
+        yield {
+            "port": port,
+            "frame": start,
+            "motion": motion,
+            "before": [before["motion"], before["raw"]],
+            "after": [after["motion"], after["raw"]],
+            "raw": [int(r["raw"]) if r["raw"].is_integer() else r["raw"] for r in span],
+            "hurt": [[state, len(list(rows))] for state, rows in groupby(span, key=lambda r: r["hurt"])],
+        }
+
+
+def extract(root: Path, *, movement: bool = False):
     for folder, manifest, trials in (
         ("landing-input", TAPS, ("tap",)),
         ("landing-reversed", HOLDS, ("neutral", "back")),
@@ -120,11 +152,18 @@ def extract(root: Path):
                 prefix = "failed/" if trial == 0 else ""
                 name = f"{prefix}{stem}-{1 if trial == 'tap' else trial}.jsonl"
                 posts = verify(recording(archive, name, hashes), fighter, trial, hashes)
-                yield {"fighter": fighter, "trial": trial, "ports": [reduce_port(posts, p, trial) for p in (1, 2)]}
+                if movement:
+                    for port in (1, 2):
+                        for span in movement_spans(posts, port):
+                            yield {"fighter": fighter, "trial": trial, **span}
+                else:
+                    yield {"fighter": fighter, "trial": trial, "ports": [reduce_port(posts, p, trial) for p in (1, 2)]}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
-    for record in extract(parser.parse_args().archive):
+    parser.add_argument("--movement", action="store_true", help="Emit runs, ledge waits and tumbles instead")
+    args = parser.parse_args()
+    for record in extract(args.archive, movement=args.movement):
         print(json.dumps(record, separators=(",", ":"), allow_nan=False))
