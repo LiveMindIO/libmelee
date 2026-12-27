@@ -442,14 +442,14 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console supplements 257 pairs: these 14 starts, DK's
+`actiondata.csv`. Console supplements 262 pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
 [Fox 355](#up-special-launches), [three carried flights](#carried-launches),
 [93 additional aerial landings](#aerial-landings), [18 getup and
 special clocks](#charge-loops-and-cutter), [Peach Bomber](#peach-bomber),
 [two full-charge loops](#shadow-ball), [11 Rollout motions and two
-adjacent movement clocks](#rollout).
+adjacent movement clocks](#rollout) and [five halo clocks](#halo-clocks).
 Only 22 supplements have CSV rows.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
@@ -476,6 +476,32 @@ the clock. Action 91 enters at 1 for both fighters, then wraps 15→0→1.
 At frames 149 and 2849, Marth 221/219 and DK 241/239 enter near 0.877193,
 not zero. Keep the existing integer truncation for these throws and preserve
 negative counters. Do not infer a new origin from a nonpositive public value.
+
+### Halo clocks
+
+Descent (12), wait (13) and standing (14) [share an animation][rebirth-states],
+not an entry point. [Descent and wait][rebirth] each request time 0 at
+speed 1. Neither carries the previous counter. Normalize both to public 1.
+Verify standing separately. In two Luigi recordings, descent
+ended at raw 59 and wait started at raw 0 on game frame 306. At 366 the
+same 59→0 change occurred **within** wait. Both read as 60→1; only the
+first is a new action. The wrap neither resets the respawn timer nor
+changes the reported hurtbox state.
+
+Eight separate recordings confirm both entries on both ports for Peach,
+Zelda, Sheik and Luigi. All waits lasted 240 game frames without input.
+The [idle animation][rebirth-idle] can restart or change within that
+interval. Luigi restarted after 50 or 60 frames, Sheik after 74 or 90.
+Do not derive the time remaining from `action_frame`.
+
+Console supplements Peach and Zelda descent (`False`), and Sheik, Peach
+and Luigi wait (absent). The other 49 pairs already have `True`.
+No halo action has packaged movement or poses. Leave `actiondata.csv`,
+raw samples and hurtbox telemetry unchanged.
+
+[rebirth-states]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ftmotionstates.c#L270-L300
+[rebirth]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ft_0D4D.c#L129-L284
+[rebirth-idle]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ftwaitanim.c#L49-L106
 
 ### Aerial landings
 

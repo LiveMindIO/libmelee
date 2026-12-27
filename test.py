@@ -1048,6 +1048,22 @@ class PostFrameParsingTests(unittest.TestCase):
                 self.assertIs(game_state.players[1].invulnerable, expected)
                 self.assertEqual(game_state.players[1].invulnerability_left, 0)
 
+    def test_halo_descent_and_wait_have_independent_zero_origins(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (12, 13):
+                with self.subTest(fighter=fighter, motion=motion):
+                    for raw in (0, 1, 59):
+                        player = stream.step(fighter, motion, raw, air=True)
+                        self.assertEqual(player.action_frame, raw + 1)
+                        self.assertFalse(player.invulnerable)
+                        self.assertEqual(player.invulnerability_left, 0)
+        for fighter, after_59 in ((17, 0), (12, 60), (23, 60)):
+            for raw in (59, after_59, after_59 + 1):
+                self.assertEqual(stream.step(fighter, 13, raw, air=True).action_frame, raw + 1)
+        self.assertEqual(stream.step(17, 17, 0.370291).action_frame, 0)
+        self.assertEqual(stream.step(17, 0, -1).action_frame, -1)
+
     def test_frame_index_normalization_includes_nana(self) -> None:
         game_state = melee.GameState(frame=0)
         payload = self.post_frame_payload()

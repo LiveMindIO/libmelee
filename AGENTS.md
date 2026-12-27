@@ -33,6 +33,8 @@ uv pip install --python .venv/bin/python .
 - Halo descent can report hurtbox collision state zero. The boolean preserves
   that packet, not overall targetability; tactical code may separately exclude
   halo/entry actions without inventing a post-respawn timer.
+- [Halo descent and wait](docs/hitbox-phases.md#halo-clocks) each start at
+  public 1. A wait animation wrap does not signify another respawn.
 
 ## Bot Protocol And Base
 
