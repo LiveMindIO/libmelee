@@ -8,6 +8,8 @@ import unittest
 from importlib.resources import files
 from pathlib import Path
 
+import melee
+from frame_witness import CounterStream
 from melee.slippstream import EventType
 from melee.slpfilestreamer import SLPFileStreamer
 
@@ -86,6 +88,64 @@ class RecorderOriginTests(unittest.TestCase):
                 self.assertEqual(matches, [25])
                 self.assertGreater(activation[1], activation[2])
                 self.assertAlmostEqual(activation[2], activation[3], delta=1e-6)
+
+    def test_wraps_and_fractional_throws_are_not_zero_based_entries(self) -> None:
+        path = ARTIFACTS / "test_game_2.slp"
+        stream = SLPFileStreamer(str(path))
+        self.assertTrue(stream.connect())
+        self.addCleanup(stream.shutdown)
+        raw: dict[tuple[int, int], float] = {}
+        while event := stream.dispatch():
+            packet = event["payload"]
+            if not packet or packet[0] != EventType.POST_FRAME.value:
+                continue
+            frame, port, follower, _, action = struct.unpack_from(">iBBBH", packet, 1)
+            if not follower and action in (91, 219, 221, 239, 241):
+                raw[frame, port + 1] = struct.unpack_from(">f", packet, 0x22)[0]
+
+        console = melee.Console(is_dolphin=False, allow_old_version=True, path=str(path))
+        self.assertTrue(console.connect())
+        self.addCleanup(console.stop)
+        parsed: dict[tuple[int, int], tuple[int, int, int]] = {}
+        zeros = set[tuple[int, int]]()
+        while (state := console.step()) is not None:
+            for port, player in state.players.items():
+                key = int(state.frame), int(port)
+                if player.action_frame == 0:
+                    zeros.add(key)
+                if key in raw:
+                    self.assertEqual(player.action_frame, int(raw[key]), key)
+                    parsed[key] = player.action.value, int(player.action_frame), int(player.hitstun_frames_left)
+        self.assertEqual(parsed.keys(), raw.keys())
+        for start, port in ((1766, 2), (2983, 2), (2424, 3), (3512, 3)):
+            self.assertEqual([parsed[start + i, port][:2] for i in range(6)], [(91, 1)] * 5 + [(91, 2)])
+        for port, wraps in ((2, (1785, 1801, 3002, 3018, 3034)), (3, (2443, 2459, 2475))):
+            for frame in wraps:
+                zeros.remove((frame, port))
+                triple = [parsed[frame + i, port] for i in (-1, 0, 1)]
+                self.assertEqual([item[:2] for item in triple], [(91, 15), (91, 0), (91, 1)])
+                stun = triple[1][2]
+                self.assertGreater(stun, 1)
+                self.assertEqual([item[2] for item in triple], [stun + 1, stun, stun - 1])
+
+        for start, motions in ((149, (241, 221)), (2849, (239, 219)), (917, (219, 239)), (1129, (219, 239))):
+            slow = motions[0] != 219
+            counters = (0, 1, 2, 3, 4, 5, 6, 7, 7, 8) if slow else (1, 2, 3, 4, 5, 6, 8, 9, 10, 11)
+            for port, action in enumerate(motions, 2):
+                if slow:
+                    zeros.remove((start, port))
+                self.assertAlmostEqual(raw[start, port], 0.877193 if slow else 1.149425, places=6)
+                for i, expected in enumerate(counters):
+                    self.assertEqual(raw[start + i, 2], raw[start + i, 3])
+                    self.assertEqual(parsed[start + i, port][:2], (action, expected))
+        self.assertFalse(zeros)
+
+    def test_fractional_and_negative_counters_are_not_clamped(self) -> None:
+        stream = CounterStream()
+        for fighter, motion in ((18, 219), (18, 221), (3, 239), (3, 241), (15, 17)):
+            for raw in (-1.0, 0.0, 0.877193, 1.0, 1.149425, 1.754386):
+                self.assertEqual(stream.step(fighter, motion, raw).action_frame, int(raw))
+        self.assertEqual(stream.step(3, 35, 0, air=True).action_frame, 1)
 
     def test_dk_running_grab_after_removing_the_opposing_ground_nudge(self) -> None:
         stream = SLPFileStreamer(str(ARTIFACTS / "test_game_2.slp"))

@@ -300,6 +300,10 @@ uv pip install --python .venv/bin/python .
   and [relative jabs](docs/sweetspot-roster-audit/rapid-loop-timers.md#native-whiffs).
   An animation wrap need not resume a script. Compare elapsed ticks and
   timer state before attributing activity to a public counter.
+- Run `python -m unittest test_rollout_witnesses test_puff_clocks`
+  for [Rollout](docs/sweetspot-roster-audit/puff-clocks.md).
+  Compare collision passes with separate recordings. On accepted contact
+  the recorded motion can already be the hit reaction.
 - Run `python -m unittest test_recorder_origins test_pikachu_witnesses
   test_space_animal_clocks test_zelda_clocks` for recorder collisions,
   frozen travel, launch and reappearance evidence. The [verification inventory](docs/sweetspot-roster-audit/public-frame-verification.md)
@@ -382,6 +386,11 @@ uv pip install --python .venv/bin/python .
   clock into full charge. CSV 1 fits raw 0 on 342/347 but raw 1 on
   343/348. Project full-charge CSV 1–7 to 2–8; key 2's ownership
   remains uncertain. Keep static poses; pulses drift across wraps.
+  [Rollout](docs/hitbox-phases.md#rollout) freezes at public 1 from
+  charge through release, turn and hit. Only the air release CSV key
+  moves (2→1). Keep both static pose sets; lack of future movement
+  does not establish a clear. Startup and end counters advance. Puff
+  platform drop and helpless fall restart at 1 on their own clocks.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

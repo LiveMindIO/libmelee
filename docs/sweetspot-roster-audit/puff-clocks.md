@@ -12,12 +12,13 @@ belongs in the [positive recount][count]: 366 rows, 14 phases, 260 poses,
 | 367 Sing | 321 | 1 → 1 | 1–179 (28–125) | 28–125 | 98 |
 | 368 air Sing | 322 | 1 → 1 | 1–97 (28–97) | 28–125 | 70 |
 | 371 Rest | 325 | 1 → 1 | 1–249 (1) | 1 | 0 |
-| 350 Rollout release | 304 | 0 → 0, frozen | 1 only (1) | 1–59 static | 0 |
-| 358 air release | 312 | 0 → 0, frozen | 2 only (2) | 1–59 static | 0 |
+| 350 Rollout release | 304 | 0 → 1, frozen | 1 only (1) | 1–59 static | 0 |
+| 358 air release | 312 | 0 → 1, frozen | 2 only (2), parsed 1 | 1–59 static | 0 |
 
 Read `contexts["15:<motion>"]` in the [paired report](public-frame-verification.md#reproduce).
-All seven `actiondata.csv` flags are `False`. None has a Console supplement,
-extractor offset or package shift. Neither replay supplies these transitions.
+All seven `actiondata.csv` flags are `False`. Only 350/358 need Console
+supplements. Only 358 shifts a CSV key. Keep every pose. Neither bundled
+replay supplies these transitions.
 
 ## Advancing clocks
 
@@ -64,23 +65,84 @@ group, duration, speed-dependent enablement and damage (152–196, 270–298,
 The [import][import] already has ground key 1 and air key 2 (CSV lines
 6945, 7370). The [recorder][recorder] could promote a repeated zero to 2,
 but zero on the first sample would set `True`. Neither `False` flag nor either lone
-row establishes the original raw sequence. From raw 0, the candidate
-returns 1/2 respectively for an overlapping target. A hypothetical air
-counter 1 also returns 2, but no reviewed release path reaches raw 1.
-Exclude all three lookups. Missing rows supply no clear.
+row establishes the original raw sequence. At `2149831`, an overlapping
+target yielded predictions 1 and 2 from public 0. Neither release has
+an advancing successor. Project the single air sample to 1, retain ground
+1 and preserve raw filters. At public 1, unfiltered range and both forms
+of `in_range` return zero. Phase-selected range still sees static reach
+of about 1.953 in each direction. Neither result proves a clear.
 
-## Runtime correction candidates (separate review)
+## Separate recordings and collision passes
 
-Only 350/358 show a raw-zero conflict here. Verify repeated post-frame
-zeros on release and transitions before adopting a Console-only 0 → 1
-mapping. Keep both resource timelines unchanged. Even a normalized 1 → 2
-lookup on 358 would still describe a frozen animation. The exclusion test
-checks repetition without assuming which public key is correct.
+Eight [offline runs](public-frame-verification.md#offline-roster-profile)
+used two Jigglypuffs. Each was repeated with stock Slippi Recording,
+once with `2149831` and once with `91999c4`. The two recordings matched
+on all 8,384 retained POST_FRAME samples (frame, port, fighter, motion,
+percent and raw float bits). Separate collision runs matched both sets
+of inputs and all 1,423 pre-tick snapshots. Motion, counter and percent
+matched **2,146/2,146** late player samples at `tick − 123`. Comparing
+one frame earlier or later failed 603 and 595 times respectively.
 
-Run `python -m unittest test_puff_clocks` from the repository root.
-The test sets facing right after parsing and places a nearby Fox at each
-pose's X. It checks distant targets, phase ends and Sing's aerial exclusion.
-No live sampling, collision, sleep, damage or carried geometry was measured.
+| Motion | Observed raw | Public | POST_FRAME samples |
+| --- | --- | --- | ---: |
+| Startup 346/347/354/355 | 1–15 | 1–15 | 225 |
+| Charge 348/356 | 0 | 1 (already normalized) | 513 |
+| Full 349/357 | 0 | 1 | 200 |
+| Release 350/358 | 0 | 1 | 1,010 |
+| Ground turn 351 | 0 | 1 | 162 |
+| Air turn 359 | not seen | 1 on transferred 0 | 0 |
+| Hit 362 | 0 | 1 | 54 |
+| End 352/353/360/361 | 0–31 | 1–32 | 160 |
+
+Of **2,324** Rollout samples, 1,586 changed by +1, including 1,431
+previous zeros. No startup or already-corrected charge sample changed.
+Six grounded reversals took 27 ticks each. Edge attempts stopped at
+the boundary. Air turn and carried end counters are [callback][roll]
+and synthetic parser checks only, not captures.
+
+Two separate changes account for the other 185 corrected samples
+(14 previous zeros). Six platform drops from 39 enter 244 at raw 0
+and advance through 21. After 360/361, three helpless falls enter 35
+at raw 0 and can wrap 7→0. Three unrelated fast-walk samples on the
+`hit` path still truncate to zero after fractional wraps, not fresh entries.
+
+- `original` and `mirror`: landing can carry only ID 0 into 350,
+  and leaving the ground can carry IDs 0–2 into 358. All 417 airborne
+  release passes match the sole air recording's ID 0 radius and relative
+  X/Y within 0.000002. This supports the frozen key, not a universal trajectory.
+- `end`: both players keep only IDs 1 and 2 for 105 passes after the
+  first three-slot pass. The counter never changes.
+- `hit`: at tick 278 ID 0 on 350 was accepted for 18 damage. Before
+  POST_FRAME 155, the attacker switched to 362 and the victim to 87.
+  This is the only motion disagreement in 1,016 release, turn and hit
+  collision passes compared with the recordings. The next 53 collision
+  passes show no slots on 362. This does not establish another charge's damage.
+
+## Reproduce
+
+Run `python -m unittest test_puff_clocks test_rollout_witnesses` without
+a disc. The [witness tests](../../test_rollout_witnesses.py) expand
+recorded spans through synthetic Console packets. The positive tests use
+a stationary Fox at each pose's X, plus distant and air exclusions.
+Pound, Rest and Sing were not sampled in the Rollout runs.
+
+To regenerate from private captures, set `TRACE_ROOT` to the directory
+containing `offline/`, `turn/`, `rollout/`, `cross/`, `record/`,
+`cross-record/` and `puff-post/` with their manifests:
+
+```sh
+python -B scripts/extract-rollout-witnesses.py "$TRACE_ROOT" | cmp - test_artifacts/rollout_passes.jsonl
+```
+
+The [reducer](../../scripts/extract-rollout-witnesses.py) stores one
+row per run. `post` spans are `[port, first frame, count, motion,
+first raw, step, first public]`. `movement` retains the previous motion
+and raw sequence. `collision` spans are `[port, first tick, count, motion,
+enabled IDs, ID 0 damage or null]`; `air_geometry` stores the sample count
+and min/max radius and relative X/Y. `alignment` stores tick and late
+counts then mismatches at −1/0/+1. `comparison` stores packet, changed
+and corrected-zero counts. Only `hit` has `contact`: tick, motion, ID,
+next motion, pending damage, recorded attacker and victim motions, percent.
 
 [test]: ../../test_puff_clocks.py
 [count]: ../../scripts/audit-prediction-coverage.py

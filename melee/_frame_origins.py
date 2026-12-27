@@ -31,6 +31,11 @@ POST_FRAME_ZERO_STARTS = (
     (Character.KIRBY, (388, 390, 391, 392, 394, 397)),
     # Shadow Ball carries charge time into the full loop, including wraps.
     (Character.MEWTWO, (343, 348)),
+    # Rollout freezes at zero until the end animation. Startup advances
+    # on entry; the two charge loops (348/356) already have True flags.
+    (Character.JIGGLYPUFF, (349, 350, 351, 352, 353, 357, 358, 359, 360, 361, 362)),
+    # Separate fresh entries around Rollout: FallSpecial and platform drop.
+    (Character.JIGGLYPUFF, (35, 244)),
     *((Character(fighter), (213, 215, 216, 217)) for fighter in range(27) if fighter != Character.SAMUS.value),
     (Character.SAMUS, (213, 215, 217)),
     # LandingAir sets the rate after entry. Supply only the remaining
@@ -133,6 +138,8 @@ CSV_FRAME_OFFSETS = {
     **_SHARED_FRAME_OFFSETS,
     # The first movement delta belongs to counter 1. The static pose already uses 1.
     (Character.ZELDA, Action.ZELDA_SPECIAL_AIR_HI): -1,
+    # The lone air release row is keyed 2 on a clock frozen at public 1.
+    (Character.JIGGLYPUFF, Action.JIGGLYPUFF_SPECIAL_AIR_N_CHARGE_RELEASE): -1,
     (Character.DK, Action.DK_SPECIAL_AIR_N_LOOP): 1,
     (Character.NESS, Action.NESS_SPECIAL_AIR_HI): 1,
     (Character.MEWTWO, Action.MEWTWO_SPECIAL_N_LOOP): 1,

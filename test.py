@@ -43,6 +43,7 @@ from test_plumber_clocks import PlumberClockTests as PlumberClockTests
 from test_puff_clocks import PuffClockTests as PuffClockTests
 from test_recorder_origins import RecorderOriginTests as RecorderOriginTests
 from test_relative_witnesses import RelativeWitnessTests as RelativeWitnessTests
+from test_rollout_witnesses import RolloutWitnessTests as RolloutWitnessTests
 from test_samus_clocks import SamusClockTests as SamusClockTests
 from test_sheik_clocks import SheikClockTests as SheikClockTests
 from test_sing_clocks import SingClockTests as SingClockTests
@@ -1208,6 +1209,31 @@ class PostFrameParsingTests(unittest.TestCase):
             for raw in (0, 1, 2, 17, 0, 1, 2):
                 self.assertEqual(stream.step(4, start + 1, raw, air=air).action_frame, raw + 1)
         self.assertEqual(stream.step(4, 354, 3).action_frame, 4)
+
+    def test_puff_platform_drop_and_helpless_fall_use_their_own_clocks(self) -> None:
+        stream = CounterStream()
+        for raw in range(22):
+            self.assertEqual(stream.step(15, 244, raw, air=True).action_frame, raw + 1)
+        for end in (360, 361):
+            self.assertEqual(stream.step(15, end, 31, air=True).action_frame, 32)
+            for raw in (0, 1, 2, 7, 0, 1):
+                self.assertEqual(stream.step(15, 35, raw, air=True).action_frame, raw + 1)
+
+    def test_rollout_freezes_at_one_and_advances_only_on_startup_and_end(self) -> None:
+        stream = CounterStream()
+        for motion in (346, 347, 354, 355):
+            for raw in (1, 2, 15):
+                self.assertEqual(stream.step(15, motion, raw, air=motion >= 354).action_frame, raw)
+        for route in ((348, 349, 350, 351, 359, 351, 350, 358), (356, 357, 358, 350, 362)):
+            for motion in route:
+                with self.subTest(motion=motion):
+                    for _ in range(3):
+                        self.assertEqual(stream.step(15, motion, 0, air=motion >= 354).action_frame, 1)
+        for ground, air in ((352, 360), (353, 361)):
+            for start, carry in ((ground, air), (air, ground)):
+                for motion, raw in ((start, 0), (start, 1), (carry, 2), (carry, 2), (carry, 31)):
+                    with self.subTest(motion=motion, raw=raw):
+                        self.assertEqual(stream.step(15, motion, raw, air=motion == air).action_frame, raw + 1)
 
     def test_shadow_ball_preserves_charge_time_through_promotion_and_wrap(self) -> None:
         stream = CounterStream()

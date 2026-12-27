@@ -14,10 +14,10 @@ ROLL = ((1, 59, 500),)
 POUND = ((12, 27, 900),)
 SING = ((28, 35, 2800), (36, 68, 200), (69, 76, 2800), (77, 112, 200), (113, 125, 3300))
 REST = ((1, 1, 500),)
-# CSV end, first/last enabled keys, slot count; catalog bones, damage, windows.
+# Parsed end, first/last enabled keys, slot count; catalog bones, damage, windows.
 RECORDINGS = {
     350: (1, 1, 1, 3, (0,), 10, ROLL),
-    358: (2, 2, 2, 1, (0,), 10, ROLL),
+    358: (1, 1, 1, 1, (0,), 10, ROLL),
     363: (45, 12, 27, 2, (0, 30), 13, POUND),
     364: (45, 12, 27, 2, (0, 30), 13, POUND),
     367: (179, 28, 125, 1, (5,), 0, SING),
@@ -57,8 +57,8 @@ class PuffClockTests(unittest.TestCase):
                 rows = raw.rows
                 if raw.truncated:
                     rows += get_raw_framedata_csv(15, motion, frame_start=201).rows
-                keys = range(2 if motion == 358 else 1, last + 1)
-                self.assertEqual([int(r["frame"]) for r in rows], list(keys))
+                keys = range(1, last + 1)
+                self.assertEqual([int(r["frame"]) for r in rows], [2] if motion == 358 else list(keys))
                 result = get_framedata(15, motion)
                 self.assertIsNone(result.phase_data_error)
                 (summary,) = result.resolved_actions
@@ -130,7 +130,7 @@ class PuffClockTests(unittest.TestCase):
     def test_rest_entry_and_frozen_rollout_are_excluded(self) -> None:
         data, stream = melee.FrameData(), CounterStream()
         target = melee.PlayerState(character=melee.Character.FOX, on_ground=True)
-        for motion, key in ((371, 1), (350, 1), (358, 2)):
+        for motion in (371, 350, 358):
             (group,) = get_framedata(15, motion).phase_hitboxes
             (phase,) = group.phases
             self.assertEqual(len({(p.x, p.y, p.z, p.radius) for p in phase.frames}), 1)
@@ -142,7 +142,8 @@ class PuffClockTests(unittest.TestCase):
                     self.assertEqual(data.in_range(actor, target, STAGE, phase_id=phase.phase_id), 0)
             else:
                 actor = puff_at(stream, motion, 0)
-                first = actor.action_frame
                 repeat = puff_at(stream, motion, 0)
-                self.assertEqual(repeat.action_frame, first)
-                self.assertEqual(set(data.framedata[repeat.character][repeat.action]), {key})
+                self.assertEqual((actor.action_frame, repeat.action_frame), (1, 1))
+                self.assertEqual(data.in_range(repeat, target, STAGE, phase_id=phase.phase_id), 0)
+                self.assertEqual(data.in_range(repeat, target, STAGE), 0)
+                self.assertEqual(set(data.framedata[repeat.character][repeat.action]), {1})
