@@ -29,40 +29,38 @@ class _SwordDanceStep:
         return None
 
 
-# DESNOTE(jbarber, 2026-08-23): SmashWiki and PlayerState.action_frame are both
-# one-based. Request windows end one observed frame earlier because controller
-# input commits during the following Console.step. Marth and Roy share
-# motion-state IDs but not every timing window.
-# https://www.ssbwiki.com/Marth_(SSBM)/Side_special
-# https://www.ssbwiki.com/Roy_(SSBM)/Side_special
+# DESNOTE(OpenAI, 2026-12-27): Input follows script dispatch on the next tick.
+# The opener starts at raw 1, so request one before its raw gate. Continuations
+# start at raw 0: the public +1 cancels that lead. An early edge latches failure.
+# https://git.jacoby6000.com/LiveMindIO/libmelee/issues/73
 _FIRST_STEP: Final = _SwordDanceStep(
     frozenset({Action(349), Action(358)}),
-    (6, 24),
+    (7, 25),
     (7, 25),
 )
 _SECOND_UP: Final = _SwordDanceStep(
     frozenset({Action(350), Action(359)}),
-    (15, 30),
-    (16, 32),
+    (16, 31),
+    (16, 31),
 )
 _SECOND_SIDE: Final = _SwordDanceStep(
     frozenset({Action(351), Action(360)}),
-    (15, 31),
+    (16, 32),
     (16, 32),
 )
 _THIRD_UP: Final = _SwordDanceStep(
     frozenset({Action(352), Action(361)}),
-    (16, 36),
+    (17, 37),
     (17, 37),
 )
 _THIRD_SIDE: Final = _SwordDanceStep(
     frozenset({Action(353), Action(362)}),
-    (14, 35),
+    (15, 36),
     (15, 36),
 )
 _THIRD_DOWN: Final = _SwordDanceStep(
     frozenset({Action(354), Action(363)}),
-    (17, 33),
+    (18, 34),
     (22, 34),
 )
 _FOURTH_UP: Final = _SwordDanceStep(

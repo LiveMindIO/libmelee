@@ -176,6 +176,9 @@ uv pip install --python .venv/bin/python .
   extended reactively until the current character- and branch-specific request
   window closes. Each continuation is a fresh B edge, ground/air variants are
   one logical segment, and hitlag delays rather than consumes a queued input.
+  [Request windows](docs/sweetspot-roster-audit/branch-frame-origins.md#dance-input-windows)
+  use the previous public frame. Only the opener advances on entry.
+  Never press at public 6 to follow up: the premature edge blocks retries.
   `WavedashMontage` uses the
   character-specific final jump-squat frame and aborts if that state is missed.
   `SuperWavedashMontage(direction)` supports Samus's standard grounded bomb

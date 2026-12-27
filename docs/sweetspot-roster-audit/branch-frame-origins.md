@@ -31,8 +31,8 @@ and [Roy's MotionState table][roy].
 Re-key parsed CSV data and public phases for the follow-ups; preserve every
 original pose, combat value and label. The 13–14 public third-up clean window
 agrees with the pinned move table, but the ground/air trajectory difference
-remains and no label is implied. Air/ground transitions that carry animation
-time, hitlag and actual collision evaluation were not tested live.
+remains and no label is implied. The [input tests](#dance-input-windows)
+cover selected landings and hitlag, not the full collision timeline.
 
 ### Grounded movement at entry
 
@@ -92,6 +92,36 @@ active frames agree at source key + 1 (maximum error < 0.000023). None of
 the 64 comparisons to an adjacent active pose agrees within 0.001.
 Jab 1 and both openers instead agree without shifting. This tests pose
 identity without assuming a slot is an engine hitbox ID.
+
+## Dance input windows
+
+`SwordDanceMontage` schedules a fresh B edge from the **preceding public
+observation**, not the active hitbox interval. On an advancing tick the
+[script runs before input](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/fighter.c#L894-L899).
+The opener advances immediately to raw 1. All continuations enter at raw 0,
+so their public +1 cancels the one-tick lead. Bounds are inclusive.
+
+| Current ground/air motion | Raw gate | Request on public frame |
+| --- | --- | --- |
+| 349/358 | 8–26 | 7–25 |
+| 350/359 | 16–31 | 16–31 |
+| 351/360 | 16–32 | 16–32 |
+| 352/361 | 17–37 | 17–37 |
+| 353/362 | 15–36 | 15–36 |
+| 354/363 Marth | 18–34 | 18–34 |
+| 354/363 Roy | 22–34 | 22–34 |
+
+With the [input callback][dance] running, pressing A or B before the
+gate opens sets `cmd_vars[1]`. A later edge cannot rescue that segment.
+Successful transitions clear both the gate and this latch. Queue directions
+through `add_segment()`; let the montage release inputs during hitlag and
+check the selected motion. Landing can carry the clock and gate across
+the air/ground pair. Do not restart the window on the new motion ID.
+
+[#73](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/73) and
+[verification PR #72](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/72)
+cover both grounded boundaries, adjacent failures, retries and selected
+air and contact routes. These offline inputs do not measure live delivery latency.
 
 ## Grabs and follow-up jabs
 
