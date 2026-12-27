@@ -41,6 +41,9 @@ POST_FRAME_ZERO_STARTS = (
     (Character.ZELDA, (12,)),
     (Character.SHEIK, (13,)),
     (Character.LUIGI, (13,)),
+    # Independent zero entries before and after rebirth, not a Wait1 inference.
+    (Character.PEACH, (29,)),
+    (Character.ZELDA, (14, 29, 42, 323)),
     *((Character(fighter), (213, 215, 216, 217)) for fighter in range(27) if fighter != Character.SAMUS.value),
     (Character.SAMUS, (213, 215, 217)),
     # LandingAir sets the rate after entry. Supply only the remaining

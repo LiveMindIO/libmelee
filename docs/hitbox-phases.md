@@ -442,14 +442,15 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console supplements 262 pairs: these 14 starts, DK's
+`actiondata.csv`. Console supplements 267 pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
 [Fox 355](#up-special-launches), [three carried flights](#carried-launches),
 [93 additional aerial landings](#aerial-landings), [18 getup and
 special clocks](#charge-loops-and-cutter), [Peach Bomber](#peach-bomber),
 [two full-charge loops](#shadow-ball), [11 Rollout motions and two
-adjacent movement clocks](#rollout) and [five halo clocks](#halo-clocks).
+adjacent movement clocks](#rollout), [five halo clocks](#halo-clocks) and
+[five entry and movement clocks](#entry-and-movement).
 Only 22 supplements have CSV rows.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
@@ -502,6 +503,33 @@ raw samples and hurtbox telemetry unchanged.
 [rebirth-states]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ftmotionstates.c#L270-L300
 [rebirth]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ft_0D4D.c#L129-L284
 [rebirth-idle]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ftwaitanim.c#L49-L106
+
+### Entry and movement
+
+The same recordings show five more independent raw-zero starts. These
+override `False` only for Console. No packaged rows or poses change.
+
+- Peach and Zelda [fall][fall-start] (29) after entry, leaving the
+  platform and leaving halo wait. Both show raw 7→0. Peach can also
+  show 0, 1, 3, 5, 7, 1; preserve public 1, 2, 4, 6, 8, 2.
+- Zelda's [EntryStart][entry-start] (323) reaches raw 10 and stays there.
+  Repeat public 11. Keep the `-1` sentinels in 322 and 324.
+- Zelda's [basic landing][basic-land] (42) starts at 0. Both completed
+  landings and those interrupted after four samples have the same origin.
+  [Standing][stand-start] (14) starts at 0 after landing, independently
+  of the halo actions. Do not apply these offsets to other states.
+
+Both Peach and Zelda enter normal landing at raw 0. `can_jump()` compares
+the **current** public counter to `NormalLandingLag + 1` for all fighters:
+the [raw IASA threshold][landing-iasa] of 4 for both becomes public 5.
+This is not a prediction of which future tick will consume a button press.
+Special and aerial-attack landings remain excluded.
+
+[fall-start]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Fall.c#L51-L75
+[entry-start]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ft_0C31.c#L81-L105
+[basic-land]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Landing.c#L51-L102
+[landing-iasa]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Landing.c#L134-L162
+[stand-start]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ft_08A1.c#L55-L100
 
 ### Aerial landings
 
