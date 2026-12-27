@@ -137,6 +137,9 @@ CSV_FRAME_OFFSETS = {
     (Character.NESS, Action.NESS_SPECIAL_AIR_HI): 1,
     (Character.MEWTWO, Action.MEWTWO_SPECIAL_N_LOOP): 1,
     (Character.MEWTWO, Action.MEWTWO_SPECIAL_AIR_N_LOOP): 1,
+    # Full charge starts mid-cycle. Key 1 fits raw 1, not a promoted zero.
+    (Character.MEWTWO, Action.MEWTWO_SPECIAL_N_LOOP_FULL): 1,
+    (Character.MEWTWO, Action.MEWTWO_SPECIAL_AIR_N_LOOP_FULL): 1,
     **dict.fromkeys(_THUNDER, 1),
     (Character.PIKACHU, Action(350)): 1,
     (Character.PICHU, Action(350)): 1,

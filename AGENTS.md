@@ -344,9 +344,9 @@ uv pip install --python .venv/bin/python .
   clock. Preserve CSV 1, omit 2 and start poses at 2. Landing can keep
   the air slot instead of creating both grounded slots.
   [Shadow Ball](docs/hitbox-phases.md#shadow-ball) carries an eight-frame
-  clock into full charge. Only 342/347 recordings omit public 2 by
-  projection. Keep 343/348 recordings and all four catalogs unchanged;
-  a five-tick pulse does not track animation wraps.
+  clock into full charge. CSV 1 fits raw 0 on 342/347 but raw 1 on
+  343/348. Project full-charge CSV 1–7 to 2–8; key 2's ownership
+  remains uncertain. Keep static poses; pulses drift across wraps.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending

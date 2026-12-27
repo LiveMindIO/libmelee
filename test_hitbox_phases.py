@@ -1808,7 +1808,7 @@ class HitboxPhaseTests(unittest.TestCase):
         for pose in phase.frames:
             self.assertAlmostEqual(pose.y, samples[pose.frame].hitboxes[0].y, delta=0.000002)
 
-    def test_shadow_ball_charge_projects_recorded_keys_not_static_or_full_charge_keys(self):
+    def test_shadow_ball_charge_projects_recorded_keys_but_not_static_poses(self):
         data = melee.FrameData()
         for motion in (342, 347, 343, 348):
             with self.subTest(motion=motion):
@@ -1816,16 +1816,16 @@ class HitboxPhaseTests(unittest.TestCase):
                 action = melee.Action(motion)
                 result = query.get_framedata(16, motion)
                 samples = {k: s for s in result.segments for k in range(s.start_frame, s.end_frame + 1)}
-                self.assertEqual(sorted(samples), [1, *range(3, 9)] if charging else list(range(1, 8)))
+                self.assertEqual(sorted(samples), [1, *range(3, 9)] if charging else list(range(2, 9)))
                 self.assertEqual(set(data.framedata[melee.Character.MEWTWO][action]), set(samples))
                 self.assertEqual(
                     [k for k, s in samples.items() if s.hitboxes[0].active],
-                    [1, 5, 6, 7] if charging else [1, 3, 6],
+                    [1, 5, 6, 7] if charging else [2, 4, 7],
                 )
                 summary, = result.resolved_actions
                 self.assertEqual(
                     [(r.start_frame, r.end_frame) for r in summary.hitbox_active_ranges],
-                    [(1, 1), (5, 7)] if charging else [(1, 1), (3, 3), (6, 6)],
+                    [(1, 1), (5, 7)] if charging else [(2, 2), (4, 4), (7, 7)],
                 )
                 self.assertEqual(result.phase_hitboxes, _action_hitboxes(melee.Character.MEWTWO, action))
                 raw = query.get_raw_framedata_csv(16, motion, attack_state="attacking")

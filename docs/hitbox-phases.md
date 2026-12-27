@@ -78,11 +78,11 @@ separate from the raw post-frame counter.
 **114 pairs** project both CSV and catalog timing (518 phases, 1,445 poses).
 Eight more project only the catalog: [Peach Bomber](#peach-bomber),
 [Falco's launch](#up-special-launches) and [six release tails](#carried-launches).
-Twenty-one more project only the CSV:
+Twenty-three more project only the CSV:
 three [tether aerials](#tether-aerials), six [grounded tether grabs](#grounded-tether-grabs),
 three [flights](#carried-launches), four [Thunder recordings](#recorder-collisions),
 [Zelda's airborne reappearance](#zelda), [DK's aerial charge loop and
-Ness's aerial launch](#charge-loops-and-cutter) and two [Shadow Ball charge loops](#shadow-ball).
+Ness's aerial launch](#charge-loops-and-cutter) and four [Shadow Ball loops](#shadow-ball).
 Use the public keys directly. A CSV conversion need not be a constant offset.
 
 - [Normal follow-up jabs and grabs](sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
@@ -241,11 +241,15 @@ at key 1 fits raw 0, not raw 1. Preserve key 1, map 2–7 to **3–8**
 and leave 2 missing. Recorded activity is **1, 5–7**. Script replay
 predicts activity at 2 on the first uninterrupted pass.
 
-Keep the full-charge CSV unchanged. Its inactive key 2 could represent
-raw 0 or 2. Neither full-charge recording establishes a public pulse
-schedule. The script repeats every five ticks against an eight-frame
-animation. A constant shift cannot align the static poses to every pass.
-Keep their original keys; do not infer release time or projectile contact.
+On `343/348`, all active samples fit their raw numbers (1, 3, 6).
+Translate CSV 1–7 to **2–8**, with recorded activity at **2, 4, 7**.
+Inactive key 2 could represent raw 0 or 2. Apply the ordinary shift
+provisionally, not a special 2→1 remap. Neither the absence at public
+1 nor inactivity at 3 establishes a live boundary.
+
+The script repeats every five ticks against an eight-frame animation.
+A constant shift cannot align the static poses to every pass. Keep their
+original keys; do not infer release time or projectile contact.
 
 ### Peach Bomber
 
