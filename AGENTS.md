@@ -611,6 +611,9 @@ uv pip install --python .venv/bin/python .
   and hitlag.
 - DK grounded cargo wait/walk/turn (raw 351–355) also allow jumping. Cargo knee
   bend, airborne cargo, landing/recovery and other fighters' colliding IDs do not.
+  [Cargo 356–359](docs/hitbox-phases.md#cargo-clocks) freeze at public 1.
+  Jump can land directly without fall. Track landing time separately and
+  do not shift victim counters or ground/air throw transfers.
 - `Action.TUMBLING` is post-hitstun DamageFall and ignores stale positive
   hitstun counters; hitlag still blocks input. DamageFall permits aerial attacks, specials, tether Z-air, and
   aerial jump, but not air dodge or ground grab.

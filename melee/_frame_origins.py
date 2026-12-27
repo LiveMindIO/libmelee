@@ -10,7 +10,7 @@ POST_FRAME_ONE_STARTS = ((Character.FALCO, Action.LYING_GROUND_UP),)
 # Wait and pummel restart at zero. Only Samus's wait already has a True
 # flag. See docs/hitbox-phases.md#grab-to-pull.
 POST_FRAME_ZERO_STARTS = (
-    (Character.DK, (35, 43, 71, 72, 74, 180, 181, 224, 227, 351, 356, 358)),
+    (Character.DK, (35, 43, 71, 72, 74, 180, 181, 224, 227, 351, 356, 357, 358, 359)),
     (Character.MARTH, (72,)),
     (Character.PEACH, (212, 214, 360)),
     (Character.ZELDA, (212, 214)),

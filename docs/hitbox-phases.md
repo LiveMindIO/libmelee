@@ -442,7 +442,7 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console adds 343 zero-origin pairs: these 14 starts, DK's
+`actiondata.csv`. Console adds 345 zero-origin pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
 [Fox 355](#up-special-launches), [three carried flights](#carried-launches),
@@ -454,8 +454,9 @@ adjacent movement clocks](#rollout), [five halo clocks](#halo-clocks),
 [27 jump and fall clocks](#jump-clocks),
 [six run, ledge and tumble clocks](#running-and-ledge-timeouts),
 [five missed-tech bounces](#missed-tech-and-getup-wait),
-[two special landings](#special-landing) and
-[36 additional shield clocks](#shield-clocks).
+[two special landings](#special-landing),
+[36 additional shield clocks](#shield-clocks) and
+[two frozen cargo clocks](#cargo-clocks).
 Only 27 additions have CSV rows. Separately, Console removes the
 historical increment for Falco's face-up wait.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
@@ -483,6 +484,28 @@ the clock. Action 91 enters at 1 for both fighters, then wraps 15→0→1.
 At frames 149 and 2849, Marth 221/219 and DK 241/239 enter near 0.877193,
 not zero. Keep the existing integer truncation for these throws and preserve
 negative counters. Do not infer a new origin from a nonpositive public value.
+
+### Cargo clocks
+
+DK cargo squat (356), fall (357), jump (358) and landing (359) stay
+at **raw 0, public 1**. Only 357 and 359 needed new increments. Neither
+appears in the bundled replays. In two mirrored Battlefield recordings,
+jump stayed in 358 through descent. Passing through a platform or
+walking off an edge entered 357. Both jump and fall could land in 359.
+All eight landings lasted 16 observations at 1. The landing countdown
+is independent of animation time. Track game frames and motion changes.
+
+All four [motions][common] start at time 0 and set the rate to 0:
+`ftCo_CargoKneebend.c:29–33`, `ftCo_CargoFall.c:18–28`,
+`ftCo_09C4.c:23–29` (platform pass), `ftCo_CargoJump.c:31–40` and
+`ftCo_CargoLanding.c:18–35`. DAT 310–314 share a 50-frame `ThrowFWait`
+animation. Shared data does not establish entry timing for 360, which
+was not observed. No cargo movement rows or poses were added.
+
+The victim uses a separate clock. Fox 266 could first appear at 0 or
+1 depending on port order. DK throw transitions between 361–364 and
+365–368 carry the supplied time (`ftCo_CargoThrow.c:141–174,251–260`).
+Keep the existing throw counters, including the fractional entries above.
 
 ### Halo clocks
 
