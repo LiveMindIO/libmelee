@@ -6,6 +6,7 @@ import struct
 from itertools import groupby
 from pathlib import Path
 
+from cargo_clocks import extract_cargo
 from cliff_timeouts import CLIFF_MANIFEST, reduce_timeout
 from dance_windows import ARCHIVES, reduce_windows
 from guard_clocks import GUARD_MANIFEST, YOSHI_STARTS, reduce_guard
@@ -325,9 +326,12 @@ if __name__ == "__main__":
     group.add_argument("--knockdown", action="store_true", help="reduce Fox launches under the trace root")
     group.add_argument("--wavedash", action="store_true", help="reduce mirrored 30-degree wavedash trials")
     group.add_argument("--guard", action="store_true", help="reduce Peach and Yoshi shield trials")
+    group.add_argument("--cargo", action="store_true", help="reduce mirrored Battlefield DK cargo trials")
     group.add_argument("--reflector", action="store_true", help="reduce Fox and Falco grounded jump trials")
     args = parser.parse_args()
-    if args.reflector:
+    if args.cargo:
+        records = extract_cargo(args.archive, verify_stream)
+    elif args.reflector:
         records = extract_reflector(args.archive, verify)
     elif args.guard:
         records = extract_guards(args.archive)

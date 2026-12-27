@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `459d8b8a869a0f26602f1cd45ba823a874a3faa3`. The checks below verify
+at `9c1f8cdc2a05be502c1d95c18016700331c1f486`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -177,6 +177,8 @@ From `d593582` to `459d8b8`, both reports add only 14 common shield
 releases and 22 stuns. Neither bundled replay changes. The corrected
 [wavedash jump requests](#reflector-recordings) use existing public
 counters; they do not shift Reflector timing or change Multishine.
+
+From `459d8b8` to `9c1f8cd`, both reports add only [DK 357 and 359](#cargo-recordings).
 
 ### Special actions retaining their keys
 
@@ -458,7 +460,7 @@ These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
 entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
-outside `actiondata.csv`. The 343 Console additions include those 14,
+outside `actiondata.csv`. The 345 Console additions include those 14,
 54 pulls, four grab overrides, 24 additional waits, 27 pummels,
 two grounded side-B activations, 93 additional aerial landings,
 three carried flights, Fox 355, DK 227, seven DownStand entries, four
@@ -469,7 +471,8 @@ Giant Punch loop/cancel entries, six Kirby Cutter/Stone motions, Ness
 [six run, ledge and tumble clocks](#movement-recordings),
 [five missed-tech bounces](#knockdown-recordings),
 [two special landings](#wavedash-recordings) and
-[36 additional shield clocks](#shield-recordings). Of the 343, 27 have
+[36 additional shield clocks](#shield-recordings) and
+[two frozen cargo clocks](#cargo-recordings). Of the 345, 27 have
 CSV rows. Separately, Console removes one historical increment on
 Falco 184, a wait with no CSV rows.
 DK 227 shares DK 224's clock but is absent from the fixture.
@@ -738,6 +741,34 @@ whole wavedash from shine. The previous wheel failed all 48 handoffs.
 ```sh
 python -B scripts/extract-grounded-entries.py --reflector "$TRACE_ROOT/shine" | cmp - test_artifacts/reflector_inputs.jsonl
 python -m unittest test_reflector_inputs test_wavedash_inputs
+```
+
+### Cargo recordings
+
+Two finalized Battlefield games swap DK and Fox between ports. The
+[reducer](../../scripts/cargo_clocks.py) checks 7,192 PRE/POST pairs,
+46 input changes and 3,036 native reads against POST frames 26–784.
+Either adjacent alignment disagrees on 2,926 reads. The [fixture](../../test_artifacts/cargo_clocks.jsonl)
+keeps both players on frames 380–826. Frames 785–826 have replay evidence only.
+
+| DK motion | Frames in each game | POST samples | Native samples |
+| --- | --- | ---: | ---: |
+| 356 squat | 411–414, 519–522 | 16 | 16 |
+| 358 jump and descent | 415–456, 523–564 | 168 | 168 |
+| 357 drop, platform walk-off, stage walk-off | 479–496, 612–634, 770–826 | 196 | 112 |
+| 359 landing | 457–472, 497–512, 565–580, 635–650 | 128 | 128 |
+
+All 424 aligned samples have an animation tree, time zero and rate zero.
+Squat and landing count down separately from 3 and 15. Jump can land
+directly without passing through fall. [Console](../hitbox-phases.md#cargo-clocks)
+now reports 1 throughout all four motions. Only fall and landing change
+from the recorded `459d8b8` parse. Neither 360 nor a cargo release occurred.
+Fox did not mash. The 266 clock differs on 226 frames between port orders;
+do not apply DK's correction to the victim. No 269 was observed.
+
+```sh
+python -B scripts/extract-grounded-entries.py --cargo "$TRACE_ROOT/cargo" | cmp - test_artifacts/cargo_clocks.jsonl
+python -m unittest test_cargo_clocks
 ```
 
 ### Shield recordings
@@ -1141,13 +1172,14 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/knockdown_clocks.jsonl`: `71cd3cdc3f5cc57e4b253bec87c55ede1416e9180c028b58a12512a662749d58`
 - `test_artifacts/wavedash_clocks.jsonl`: `02ef36cff4c80babaa4f42a6e93d4d1cc2085bc6a3cfbdee332b18affd07cfd3`
 - `test_artifacts/reflector_inputs.jsonl`: `867b20f33426bd09debb1e86b50e83ce4c109796d03277dbdaaef8b3e733af16`
+- `test_artifacts/cargo_clocks.jsonl`: `d15ecbcf69871553086e46819d4e8a36d2a39997a11bf59de1e2fb52efd8878a`
 - `test_artifacts/guard_clocks.jsonl`: `33f5cfe26089bf83ae32cc4006c457fd5029d1da53d5055f1a7148a74f272947`
 - `test_artifacts/dance_entries.jsonl`: `9224bf8fe11dfbdd41d2dae9bb08066a1944d7f16d180f6027067cb83f7911d0`
 - `test_artifacts/dance_thirds.jsonl`: `7a78797d600b73a1ed4c7d2aa50d10497268a3eb51ff26199ff7378a4adaec06`
 - `test_artifacts/dance_windows.jsonl`: `9d378f6b08e5b24dda1061a12118fc36039a01aea9ced498977128aa276ed054`
 - `test_artifacts/grab_entries.jsonl`: `2865fba877397c332988afc2670627ca6bdd5db5ae6e33629a5692ccb1b4bc18`
-- `origins.json`: `4b4b6cd63ae7ea0535020b87cd83781e1f8f933c16da12f451c453370f7959c7`
-- `origins.json` without `--disc-report`: `2a374e8156a08cf512c7f66140dbb6c5b9d75232bca40ed43c93e4e67f366297`
+- `origins.json`: `3ae377a53c69ae3395c36f9feddaa2c3ca0ec2c6ee9f7433cafed7f6aadfff59`
+- `origins.json` without `--disc-report`: `2096d22e2cda171c4a365e2116fbbba7fedce63e6d59651e04ebc7f5100c3b83`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.

@@ -19,6 +19,7 @@ from typing_extensions import get_overloads
 import melee
 from frame_witness import CounterStream
 from test_bowser_clocks import BowserClockTests as BowserClockTests
+from test_cargo_clocks import CargoClockTests as CargoClockTests
 from test_charge_witnesses import ChargeWitnessTests as ChargeWitnessTests
 from test_climber_clocks import ClimberClockTests as ClimberClockTests
 from test_collision_witnesses import CollisionWitnessTests as CollisionWitnessTests
