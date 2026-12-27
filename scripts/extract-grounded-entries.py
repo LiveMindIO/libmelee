@@ -1,4 +1,4 @@
-"""Reduce finalized Slippi recordings to grounded dance or running-grab entries."""
+"""Reduce finalized Slippi recordings to dance inputs, grounded entries or running grabs."""
 
 import argparse
 import json
@@ -6,6 +6,7 @@ import struct
 from itertools import groupby
 from pathlib import Path
 
+from dance_windows import ARCHIVES, reduce_windows
 from recording_witness import DOLPHIN, SETTINGS, UNLOCK, archive_hashes, packets, recording
 
 RECORD = "b17a1800c53a844cbab72206f2fd92d38b51e8d0197fcfc57da7cf9d39b02d9a"
@@ -200,6 +201,19 @@ def reduce_grab(posts, port: int):
     }
 
 
+def extract_windows(root: Path):
+    for folder, digest, trials in ARCHIVES:
+        archive = root / folder
+        hashes = archive_hashes(archive, digest)
+        for fighter, stem in ((18, "marth"), (26, "roy")):
+            for trial in trials:
+                name = f"{stem}-{trial}"
+                rows = recording(archive, f"{name}.jsonl", hashes)
+                events = recording(archive, f"{name}.packets.jsonl", hashes)
+                posts = verify(rows, events, fighter, trial, hashes)
+                yield from reduce_windows(rows, posts, fighter, trial)
+
+
 def extract(root: Path, *, grabs: bool, thirds: bool):
     if grabs:
         hashes = archive_hashes(root, GRABS)
@@ -227,6 +241,10 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--grabs", action="store_true", help="reduce running grabs instead of sword dances")
     group.add_argument("--thirds", action="store_true", help="reduce sword dances without a fourth input")
+    group.add_argument("--windows", action="store_true", help="reduce dance input trials under the trace root")
     args = parser.parse_args()
-    for record in list(extract(args.archive, grabs=args.grabs, thirds=args.thirds)):
+    records = (
+        extract_windows(args.archive) if args.windows else extract(args.archive, grabs=args.grabs, thirds=args.thirds)
+    )
+    for record in list(records):
         print(json.dumps(record, separators=(",", ":"), allow_nan=False))
