@@ -147,12 +147,11 @@ On the next sample it checked the **new** row's flag, not the saved flag.
 It [kept the first duplicate][capture-first]. Where that collision is
 established, `csv_public_frame` keeps key 1 and adds one to later keys.
 Public 2 has **no row**. Raw CSV filters still use historical keys.
-This applies to [59 earlier projections](sweetspot-roster-audit/branch-frame-origins.md#limits-of-the-first-row-and-iasa),
+This applies to [65 earlier projections](sweetspot-roster-audit/branch-frame-origins.md#limits-of-the-first-row-and-iasa),
 the four Thunder recordings below, Fox's aerial launch, the three
 [air recordings](#charge-loops-and-cutter), [both Inhale loops](#inhale)
 and [both Shadow Ball charge loops](#shadow-ball).
-Another 59
-recordings still begin at public 2 provisionally. This does not establish
+Another 53 recordings still begin at public 2 provisionally. This does not establish
 which inactive sample survived.
 
 Pikachu and Pichu Thunder `361/365` start at raw 0 on fresh

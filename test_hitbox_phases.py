@@ -596,8 +596,13 @@ class HitboxPhaseTests(unittest.TestCase):
                     summary, = result.resolved_actions
                     self.assertEqual((summary.first_hitbox_frame, summary.last_hitbox_frame), bounds)
                     shift = int(branch != 0)
-                    first = 2 if branch and character == melee.Character.ROY else 1
-                    self.assertEqual(result.segments[0].start_frame, first)
+                    promoted = character == melee.Character.MARTH or 352 <= action_id <= 357
+                    missing = {2 if promoted else 1} if branch else set()
+                    observed = {
+                        key for segment in result.segments
+                        for key in range(segment.start_frame, segment.end_frame + 1)
+                    }
+                    self.assertEqual({1, 2, 3} - observed, missing)
                     self.assertEqual(
                         [row["frame"] for row in query.get_raw_framedata_csv(
                             character.value, action_id, frame_start=bounds[0] - shift - 1,
