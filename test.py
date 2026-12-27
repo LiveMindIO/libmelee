@@ -1082,6 +1082,18 @@ class PostFrameParsingTests(unittest.TestCase):
         for motion in (322, 324):
             self.assertEqual(stream.step(19, motion, -1).action_frame, -1)
 
+    def test_common_jumps_restart_independently_of_jump_squat(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (24, 25, 26, 27, 28, 32):
+                if (motion in (27, 28) and fighter in (4, 15)) or (motion == 28 and fighter == 14):
+                    continue
+                with self.subTest(fighter=fighter, motion=motion):
+                    self.assertEqual(
+                        [stream.step(fighter, motion, raw, air=motion != 24).action_frame for raw in (0, 1, 1, 3)],
+                        [1, 2, 2, 4],
+                    )
+
     def test_frame_index_normalization_includes_nana(self) -> None:
         game_state = melee.GameState(frame=0)
         payload = self.post_frame_payload()
@@ -5815,6 +5827,14 @@ class SimpleControlsInputTests(unittest.TestCase):
         controls, _ = self.controls(player)
         self.assertFalse(can_jump(player, self.frame_data))
         self.assertFalse(controls.character_state.can_jump())
+
+    def test_peach_double_jump_estimate_uses_elapsed_time_not_the_public_key(self) -> None:
+        stream = CounterStream()
+        for raw in (0, 1, 30, 59):
+            with self.subTest(raw=raw):
+                player = stream.step(9, 27, raw, air=True)
+                self.assertEqual(player.action_frame, raw + 1)
+                self.assertAlmostEqual(self.frame_data.dj_height(player), 33.218964577 * (1 - raw / 60))
 
     def test_can_jump_during_late_normal_landing_iasa(self) -> None:
         stream = CounterStream()
@@ -13429,6 +13449,24 @@ class TechniqueMontageTests(unittest.TestCase):
         )
         self.controls.take_calls()
         self.assertIs(self.tick(montage, melee.Action.STANDING), True)
+
+    def test_wavedash_reaches_the_last_parsed_peach_and_zelda_squat_frame(self) -> None:
+        stream = CounterStream()
+        for character, duration in ((melee.Character.PEACH, 5), (melee.Character.ZELDA, 6)):
+            with self.subTest(character=character):
+                montage = WavedashMontage(WavedashDirection.Left, angle_degrees=45.0)
+                self.assertIs(self.tick(montage, melee.Action.STANDING, character=character), montage)
+                self.controls.take_calls()
+                for raw in range(duration):
+                    player = stream.step(character.value, melee.Action.KNEE_BEND.value, raw)
+                    self.assertIs(
+                        self.tick(montage, player.action, character=character, action_frame=player.action_frame),
+                        montage,
+                    )
+                    self.assertEqual(
+                        ("press_button", melee.Button.BUTTON_L) in self.controls.take_calls(),
+                        raw == duration - 1,
+                    )
 
     def test_wavedash_uses_falcos_fifth_jump_squat_frame(self):
         montage = WavedashMontage(WavedashDirection.Left, angle_degrees=45.0)

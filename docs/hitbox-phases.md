@@ -442,15 +442,16 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console supplements 267 pairs: these 14 starts, DK's
+`actiondata.csv`. Console supplements 294 pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
 [Fox 355](#up-special-launches), [three carried flights](#carried-launches),
 [93 additional aerial landings](#aerial-landings), [18 getup and
 special clocks](#charge-loops-and-cutter), [Peach Bomber](#peach-bomber),
 [two full-charge loops](#shadow-ball), [11 Rollout motions and two
-adjacent movement clocks](#rollout), [five halo clocks](#halo-clocks) and
-[five entry and movement clocks](#entry-and-movement).
+adjacent movement clocks](#rollout), [five halo clocks](#halo-clocks),
+[five entry and movement clocks](#entry-and-movement) and
+[27 jump and fall clocks](#jump-clocks).
 Only 22 supplements have CSV rows.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
@@ -530,6 +531,42 @@ Special and aerial-attack landings remain excluded.
 [basic-land]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Landing.c#L51-L102
 [landing-iasa]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Landing.c#L134-L162
 [stand-start]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ft_08A1.c#L55-L100
+
+### Jump clocks
+
+[KneeBend][squat], [ground jump][ground-jump], [aerial jump][air-jump]
+and [FallAerial][air-fall] each start at raw 0, rate 1. Do not carry
+the last squat frame into the jump. Changing the drift animation during
+a fall is not a new action. The common dispatches have these nonempty
+animations on NTSC-U 1.02:
+
+| Motion | DAT | Contexts | Already `True` | Console additions |
+| --- | --- | ---: | ---: | ---: |
+| 24 squat | 15 | 27 | 25 | 2 |
+| 25/26 ground forward/back | 16/17 | 54 | 47 | 7 |
+| 27/28 aerial forward/back | 18/19 | 49 | 44 | 5 |
+| 32 fall after aerial jump | 23 | 27 | 14 | 13 |
+
+Kirby and Jigglypuff use separate aerial jumps. Yoshi uses 27 even
+when turning. Peach's separate physics callback still uses the shared
+aerial entry. Her `dj_height()` estimate for 27 uses elapsed animation
+time (`action_frame - 1`); the height curve itself is unchanged.
+
+Recorded X taps after normal landing raw 2 left Peach and Zelda in
+landing at raw 3. An edge after raw 3 instead entered squat at raw 0.
+These are PRE_FRAME buttons and POST_FRAME actions, not controller request
+times. Peach showed squat 0–4 and Zelda 0–5. Their final public frames
+are 5 and 6, when `WavedashMontage` requests its dodge. This tests
+the input schedule, not an observed wavedash. Forward and backward
+jumps both started at 1. [Warp Star][warp-jump] can enter 26 without
+KneeBend but also starts at raw 0. Do not infer live coverage from the
+dispatch totals.
+
+[squat]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_KneeBend.c#L22-L68
+[ground-jump]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Jump.c#L155-L173
+[warp-jump]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_WarpStar.c#L180-L191
+[air-jump]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_JumpAerial.c#L90-L279
+[air-fall]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_FallAerial.c#L13-L28
 
 ### Aerial landings
 
