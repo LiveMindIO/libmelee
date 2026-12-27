@@ -37,7 +37,7 @@ _SPOTS: tuple[Spot, Spot] = ("sweet", "sour")
 def _expected_shared_shift(character_id: int, action_id: int) -> int:
     if (character_id, action_id) == (19, 342):
         return -1
-    if (character_id, action_id) in ((1, 356), (4, 390)):
+    if (character_id, action_id) in ((1, 356), (4, 354), (4, 372), (4, 390)):
         return 1
     if (character_id, action_id) in ((3, 384), (17, 264)):
         return 1
@@ -63,7 +63,7 @@ def _expected_public_shift(character_id: int, action_id: int) -> int:
 
 
 def _expected_csv_key(fighter: int, motion: int, key: int) -> int:
-    if (fighter, motion) in ((3, 375), (4, 390), (8, 365)):
+    if (fighter, motion) in ((3, 375), (4, 354), (4, 372), (4, 390), (8, 365)):
         return 1 if key == 1 else key + 1
     if (fighter, motion) == (19, 354):
         return key - 1
@@ -1829,6 +1829,32 @@ class HitboxPhaseTests(unittest.TestCase):
         target.position.x = np.float32(6.127)
         self.assertEqual(data.in_range(actor, target, melee.Stage.FINAL_DESTINATION, phase_id="0:0:1"), 0)
         self.assertNotIn(2, recorded)
+
+    def test_inhale_loop_records_entry_but_samples_the_first_static_pose_one_tick_later(self):
+        data = melee.FrameData()
+        character = melee.Character.KIRBY
+        for motion, ids in ((354, [0, 1]), (372, [1])):
+            with self.subTest(motion=motion):
+                action = melee.Action(motion)
+                result = query.get_framedata(4, motion)
+                self.check_source_phases(result.phase_hitboxes, _action_hitboxes(character, action), 1)
+                self.assertEqual([g.hitbox_id for g in result.phase_hitboxes], ids)
+                recorded = data.framedata[character][action]
+                self.assertEqual(sorted(recorded), [1, *range(3, 19)])
+                self.assertEqual(data.hitbox_count(character, action), 1)
+                samples = {k: s for s in result.segments for k in range(s.start_frame, s.end_frame + 1)}
+                self.assertEqual(sorted(samples), sorted(recorded))
+                raw = query.get_raw_framedata_csv(4, motion, frame_start=2, frame_end=2, attack_state="attacking")
+                self.assertEqual([row["frame"] for row in raw.rows], ["2"])
+                for group in result.phase_hitboxes:
+                    phase, = group.phases
+                    slot = group.hitbox_id
+                    self.assertEqual((phase.phase_id, phase.start_frame, phase.end_frame), (f"{slot}:57:1", 2, 18))
+                    self.assertGreater(samples[1].hitboxes[slot].y - phase.frames[0].y, 0.00006)
+                    height = raw.rows[0]["hitbox_1_y"] if slot == 0 else raw.rows[0]["hitbox_2_y"]
+                    self.assertEqual(float(height), samples[3].hitboxes[slot].y)
+                    for pose in phase.frames[1:]:
+                        self.assertAlmostEqual(samples[pose.frame].hitboxes[slot].y, pose.y, delta=0.000005)
 
     def test_peach_bomber_search_has_a_recorded_entry_before_the_first_static_pose(self):
         character, action = melee.Character.PEACH, melee.Action.PEACH_SPECIAL_AIR_S_JUMP

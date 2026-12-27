@@ -29,14 +29,20 @@ from test_grab_witnesses import GrabWitnessTests as GrabWitnessTests
 from test_hand_slap_witnesses import HandSlapWitnessTests as HandSlapWitnessTests
 from test_hitbox_phases import HitboxPhaseTests as HitboxPhaseTests
 from test_hitbox_phases import PhaseLabelCsvTests as PhaseLabelCsvTests
+from test_inhale_clocks import InhaleClockTests as InhaleClockTests
+from test_landing_clocks import LandingClockTests as LandingClockTests
 from test_link_clocks import LinkClockTests as LinkClockTests
+from test_loop_witnesses import LoopWitnessTests as LoopWitnessTests
 from test_luigi_clocks import LuigiClockTests as LuigiClockTests
+from test_mewtwo_clocks import MewtwoClockTests as MewtwoClockTests
 from test_ness_clocks import NessClockTests as NessClockTests
 from test_peach_clocks import PeachClockTests as PeachClockTests
 from test_pikachu_witnesses import PikachuWitnessTests as PikachuWitnessTests
 from test_plumber_clocks import PlumberClockTests as PlumberClockTests
+from test_puff_clocks import PuffClockTests as PuffClockTests
 from test_recorder_origins import RecorderOriginTests as RecorderOriginTests
 from test_samus_clocks import SamusClockTests as SamusClockTests
+from test_sheik_clocks import SheikClockTests as SheikClockTests
 from test_sing_clocks import SingClockTests as SingClockTests
 from test_space_animal_clocks import SpaceAnimalClockTests as SpaceAnimalClockTests
 from test_special_witnesses import SpecialWitnessTests as SpecialWitnessTests
@@ -1190,6 +1196,16 @@ class PostFrameParsingTests(unittest.TestCase):
             with self.subTest(motion=motion, raw=raw):
                 player = stream.step(4, motion, raw, air=motion not in (385, 388, 394))
                 self.assertEqual(player.action_frame, expected)
+
+    def test_inhale_starts_at_one_then_wraps_the_zero_based_loop(self) -> None:
+        stream = CounterStream()
+        for start in (353, 371):
+            air = start == 371
+            for raw in (1, 17, 19):
+                self.assertEqual(stream.step(4, start, raw, air=air).action_frame, raw)
+            for raw in (0, 1, 2, 17, 0, 1, 2):
+                self.assertEqual(stream.step(4, start + 1, raw, air=air).action_frame, raw + 1)
+        self.assertEqual(stream.step(4, 354, 3).action_frame, 4)
 
     def test_peach_bomber_jump_restarts_at_zero_but_parasol_advances_on_entry(self) -> None:
         stream = CounterStream()

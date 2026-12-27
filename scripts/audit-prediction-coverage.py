@@ -35,6 +35,11 @@ PROBES = (
     "test_yoshi_clocks.YoshiClockTests.test_selected_next_keys",
     "test_yoshi_clocks.YoshiClockTests.test_frozen_roll_lookup_is_synthetic",
     "test_special_witnesses.SpecialWitnessTests.test_stone_second_key_is_a_package_lookup_not_a_live_advance",
+    "test_inhale_clocks.InhaleClockTests.test_selected_next_keys",
+    "test_sheik_clocks.SheikClockTests.test_selected_next_keys",
+    "test_puff_clocks.PuffClockTests.test_selected_next_keys",
+    "test_mewtwo_clocks.MewtwoClockTests.test_confusion_next_keys_and_target_masks",
+    "test_mewtwo_clocks.MewtwoClockTests.test_charge_next_keys_with_recorded_activity",
 )
 
 FROZEN = frozenset(("4:397", "12:354", "12:357", "14:357", "14:362"))

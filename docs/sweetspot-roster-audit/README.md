@@ -20,6 +20,11 @@ Link. [Bowser](bowser-clocks.md) separates fresh starts, seeks and landing.
 [Yoshi](yoshi-clocks.md) separates Egg Lay and Yoshi Bomb from frozen Egg Roll.
 [Peach](peach-clocks.md) distinguishes Bomber's recorded opener from
 its first static pose and Parasol's early projectile marker from fighter slots.
+[Inhale](inhale-clocks.md) wraps without recreating slots.
+[Chain](sheik-clocks.md) changes slot activity at a fixed counter.
+See [Pound, Sing, Rest and Rollout](puff-clocks.md), [Shadow Ball and
+Confusion](mewtwo-clocks.md) and [landing attacks](landing-clocks.md)
+for entry-only, carried and rate-dependent prediction limits.
 The [live collision witnesses](collision-witnesses.md) separate Link's
 replacement at 14 from Zelda's create-and-clear within one tick.
 The [counter runs](collision-witnesses.md#loop-landing-and-tether-runs)

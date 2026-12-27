@@ -75,7 +75,7 @@ This mapping is not an offset table for the catalog or historical CSV: the
 extractor's script timing, pose sampling and compatibility adjustments are
 separate from the raw post-frame counter.
 
-**112 pairs** project both CSV and catalog timing (515 phases, 1,394 poses).
+**114 pairs** project both CSV and catalog timing (518 phases, 1,445 poses).
 Eight more project only the catalog: [Peach Bomber](#peach-bomber),
 [Falco's launch](#up-special-launches) and [six release tails](#carried-launches).
 Nineteen more project only the CSV:
@@ -147,8 +147,9 @@ It [kept the first duplicate][capture-first]. Where that collision is
 established, `csv_public_frame` keeps key 1 and adds one to later keys.
 Public 2 has **no row**. Raw CSV filters still use historical keys.
 This applies to [59 earlier projections](sweetspot-roster-audit/branch-frame-origins.md#limits-of-the-first-row-and-iasa),
-the four Thunder recordings below, Fox's aerial launch and the three
-[air recordings](#charge-loops-and-cutter) below. Another 59
+the four Thunder recordings below, Fox's aerial launch, the three
+[air recordings](#charge-loops-and-cutter) and [both Inhale loops](#inhale).
+Another 59
 recordings still begin at public 2 provisionally. This does not establish
 which inactive sample survived.
 
@@ -210,6 +211,21 @@ Jigglypuff and Zelda 186; Fox, Pikachu and Zelda 194. No recording changes.
 [clock-tests]: https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/72
 [dk-air]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/ef679270ff95f0d42339dcdf1608282a35023349
 [cutter-rows]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/0dc17211a234a2b2c926e5308786ffce5014ed41
+
+### Inhale
+
+Kirby `4:353/371` starts at raw 1. [Animation exhaustion](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftKirby/ftkirbyspecialn.c#L714-L773)
+starts `354/372` at raw 0. Console already maps each loop's raw 0–17
+to **1–18**. In a [native whiff][clock-tests], the first recorded slot
+height matches raw 0, not raw 1. The [recorder](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/c981b48022796b058cb1ca495f057aa20f33c7f6/melee/framedata.py#L702-L837)
+kept that sample at 1. CSV keys 2–17 match raw 2–17; expose them at
+**3–18**. Static poses sample raw 1–17; expose them at **2–18**.
+There is no pose at 1 or movement at 2. Neither gap is a clear.
+
+Animation wraps without another create. A fresh grounded loop has IDs
+0 and 1; a fresh air loop has only the larger ID 1. Landing can carry
+that air slot into 354 without recreating either grounded slot. Do not
+infer capture, reactivation or release time from a pose or the final key.
 
 ### Peach Bomber
 

@@ -291,6 +291,10 @@ uv pip install --python .venv/bin/python .
   separately. [Five whiff traces](docs/sweetspot-roster-audit/special-witnesses.md)
   exercise ordered callbacks, not Slippi packet timing or accepted damage.
   Keep the test imports in `test.py` and the probe list in sync.
+- Run `python -m unittest test_loop_witnesses test_inhale_clocks test_sheik_clocks`
+  for [Inhale and Chain](docs/sweetspot-roster-audit/loop-witnesses.md).
+  An animation wrap need not recreate slots. At a repeated counter the
+  slots can move or clear. Never count an entry-only pose as a prediction.
 - Run `python -m unittest test_recorder_origins test_pikachu_witnesses
   test_space_animal_clocks test_zelda_clocks` for recorder collisions,
   frozen travel, launch and reappearance evidence. The [verification inventory](docs/sweetspot-roster-audit/public-frame-verification.md)
@@ -366,6 +370,9 @@ uv pip install --python .venv/bin/python .
   [Peach Bomber 360](docs/hitbox-phases.md#peach-bomber) has both
   opening CSV rows. Add one to Console and catalog keys only. Detection
   at 1–10 is not explosion damage.
+  [Inhale 354/372](docs/hitbox-phases.md#inhale) wraps on an 18-frame
+  clock. Preserve CSV 1, omit 2 and start poses at 2. Landing can keep
+  the air slot instead of creating both grounded slots.
 
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending
