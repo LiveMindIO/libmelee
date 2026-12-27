@@ -5,12 +5,13 @@ import hashlib
 import json
 import unittest
 from importlib.resources import files
-from itertools import pairwise, product
+from itertools import chain, pairwise, product
 from pathlib import Path
 
 from frame_witness import CounterStream
 
 FIXTURE = Path(__file__).with_name("test_artifacts") / "dance_entries.jsonl"
+THIRDS = FIXTURE.with_name("dance_thirds.jsonl")
 FIGHTERS = (18, 26)
 WINDOWS = {
     # Motion: (first Slippi frame, last inclusive frame, successor motion)
@@ -21,25 +22,38 @@ WINDOWS = {
     356: (95, 144, 14),
     357: (95, 154, 14),
 }
+UNINTERRUPTED = {motion: (67, 112, 14) for motion in (352, 353, 354)}
+STANDING_DX = {(18, 354): 0.030624, (26, 352): -0.138206, (18, 356): -0.048676, (26, 356): -0.053337}
 
 
 class DanceWitnessTests(unittest.TestCase):
-    def test_entry_counters_in_both_directions(self) -> None:
-        data = FIXTURE.read_bytes()
-        self.assertEqual(
-            hashlib.sha256(data).hexdigest(),
-            "9224bf8fe11dfbdd41d2dae9bb08066a1944d7f16d180f6027067cb83f7911d0",
+    def test_third_moves_without_the_fourth_input(self) -> None:
+        self.check_counters(
+            THIRDS,
+            "7a78797d600b73a1ed4c7d2aa50d10497268a3eb51ff26199ff7378a4adaec06",
+            UNINTERRUPTED,
         )
+
+    def test_entry_counters_in_both_directions(self) -> None:
+        self.check_counters(
+            FIXTURE,
+            "9224bf8fe11dfbdd41d2dae9bb08066a1944d7f16d180f6027067cb83f7911d0",
+            WINDOWS,
+        )
+
+    def check_counters(self, fixture: Path, digest: str, windows: dict[int, tuple[int, int, int]]) -> None:
+        data = fixture.read_bytes()
+        self.assertEqual(hashlib.sha256(data).hexdigest(), digest)
         entries = list(map(json.loads, data.splitlines()))
         self.assertCountEqual(
             [(r["fighter"], r["motion"], r["facing"]) for r in entries],
-            product(FIGHTERS, WINDOWS, (-1, 1)),
+            product(FIGHTERS, windows, (-1, 1)),
         )
         stream = CounterStream()
         for row in entries:
             fighter, motion = row["fighter"], row["motion"]
             with self.subTest(fighter=fighter, motion=motion, facing=row["facing"]):
-                first, last, successor = WINDOWS[motion]
+                first, last, successor = windows[motion]
                 count = last - first + 1
                 self.assertEqual(row["frame"], first)
                 self.assertEqual(row["before"], [351, 23, 24] if motion < 355 else [motion - 3, 27, 28])
@@ -53,17 +67,23 @@ class DanceWitnessTests(unittest.TestCase):
                 self.assertEqual(stream.step(fighter, successor, 0).action_frame, 1)
 
     def test_mirrored_positions_and_branch_handoffs(self) -> None:
-        entries = map(json.loads, FIXTURE.read_bytes().splitlines())
-        spans = {(r["fighter"], r["motion"], r["facing"]): r for r in entries}
-        for fighter, motion in product(FIGHTERS, WINDOWS):
-            with self.subTest(fighter=fighter, motion=motion):
-                right = spans[fighter, motion, 1]
-                left = spans[fighter, motion, -1]
-                self.assertEqual(right["x"], [-x for x in left["x"]])
-                self.assertEqual(right["after_x"], -left["after_x"])
-                if motion < 355:
-                    fourth = spans[fighter, motion + 3, 1]
-                    self.assertEqual([right["x"][-1], right["after_x"]], fourth["x"][:2])
+        interrupted = {}
+        for fixture in (FIXTURE, THIRDS):
+            entries = map(json.loads, fixture.read_bytes().splitlines())
+            spans = {(r["fighter"], r["motion"], r["facing"]): r for r in entries}
+            for (fighter, motion, facing), right in spans.items():
+                if facing != 1:
+                    continue
+                with self.subTest(fixture=fixture.name, fighter=fighter, motion=motion):
+                    left = spans[fighter, motion, -1]
+                    self.assertEqual(right["x"], [-x for x in left["x"]])
+                    self.assertEqual(right["after_x"], -left["after_x"])
+                    if fixture == FIXTURE and motion < 355:
+                        interrupted[fighter, motion] = right["x"]
+                        fourth = spans[fighter, motion + 3, 1]
+                        self.assertEqual([right["x"][-1], right["after_x"]], fourth["x"][:2])
+                    if fixture == THIRDS:
+                        self.assertEqual(right["x"][:29], interrupted[fighter, motion])
 
     def test_facing_relative_displacement_against_csv(self) -> None:
         movement: dict[tuple[int, int], dict[int, float]] = {pair: {} for pair in product(FIGHTERS, WINDOWS)}
@@ -74,12 +94,13 @@ class DanceWitnessTests(unittest.TestCase):
                     key = int(sample["frame"])
                     self.assertNotIn(key, movement[pair])
                     movement[pair][key] = float(sample["locomotion_x"])
-        for row in map(json.loads, FIXTURE.read_bytes().splitlines()):
+        for row in map(json.loads, chain(FIXTURE.read_bytes().splitlines(), THIRDS.read_bytes().splitlines())):
             fighter, motion, facing = row["fighter"], row["motion"], row["facing"]
-            with self.subTest(fighter=fighter, motion=motion, facing=facing):
+            completes = row["after"][0] == 14
+            with self.subTest(fighter=fighter, motion=motion, facing=facing, completes=completes):
                 recorded = movement[fighter, motion]
                 dx = [facing * (b - a) for a, b in pairwise(row["x"])]
-                first, last, _ = WINDOWS[motion]
+                first, last, _ = (UNINTERRUPTED if completes and motion < 355 else WINDOWS)[motion]
                 self.assertEqual(len(dx), last - first + 1)
                 self.assertEqual(sorted(recorded), list(range(1, 46 if motion < 355 else len(dx))))
                 self.assertEqual(dx[0], 0)
@@ -89,7 +110,10 @@ class DanceWitnessTests(unittest.TestCase):
                     self.assertAlmostEqual(dx[raw], recorded[raw], delta=4e-6, msg=f"raw {raw}")
                 for adjacent in (5, 7):
                     self.assertGreater(abs(dx[6] - recorded[adjacent]), 0.001)
+                if completes and motion < 355:
+                    for adjacent in (27, 29):
+                        self.assertGreater(abs(dx[28] - recorded[adjacent]), 0.00006)
 
                 successor_dx = facing * (row["after_x"] - row["x"][-1])
-                expected = {18: -0.048676, 26: -0.053337}[fighter] if motion == 356 else 0
+                expected = STANDING_DX.get((fighter, motion), 0) if completes else 0
                 self.assertAlmostEqual(successor_dx, expected, delta=4e-6)

@@ -38,10 +38,11 @@ time, hitlag and actual collision evaluation were not tested live.
 
 The [original Roy rows](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/7d4899f5b4e9f77b97a7daaf686ce607771b377f/melee/framedata.csv#L25827-L26118)
 still have the same 292 horizontal deltas for `26:352–357`. On Final
-Destination, both ports started from standing, facing inward. Chain
-349 → 351, then choose up, side or down twice. For each follow-up,
-subtract the previous POST_FRAME X (including the predecessor at entry)
-and multiply by facing. Both ports stayed grounded without contact.
+Destination, both ports started from standing, facing inward. After
+349 → 351, choose up, side or down, then either stay neutral or repeat
+that direction for the fourth move. For each follow-up, subtract the
+previous POST_FRAME X (including the predecessor at entry) and multiply
+by facing. Both ports stayed grounded without contact.
 
 | Motion | Raw 0 | Raw 1 (absent from CSV) | Raw 2 |
 | --- | ---: | ---: | ---: |
@@ -52,16 +53,19 @@ and multiply by facing. Both ports stayed grounded without contact.
 | 356 | 0 | 0.357803 | 1.251820 |
 | 357 | 0 | 1.286812 | 1.515259 |
 
-CSV key 1 matches raw 0, not raw 1. Keys 2 onward match the same raw
-counter within 0.000004 in both directions through each
-[observed span](public-frame-verification.md#grounded-dance-recordings):
-raw 27 for 352–354, 49 for 355–356 and 59 for 357. The fourth input
-interrupts each third move before CSV keys 28–45. Retain **public 1**,
-leave **2 missing** and map keys 2 onward to 3 onward. This identifies
-the matching sample, not the exact recorder build. Marth already uses
-this mapping. Stadium's platforms constrained the fourth move near
-`|X| = 25`, so those runs are not free movement controls. Do not
-extrapolate to Roy's stationary second moves or aerial recordings.
+The [two routes](public-frame-verification.md#grounded-dance-recordings)
+agree through raw 27 of 352–354. Without the fourth input, all three
+motions run through raw 45 (public 46) before Wait. With it, 355–356
+run through raw 49 and 357 through raw 59. Across both facings, every
+CSV row for Marth and Roy 352–357 matches within 0.000004. Key 1 matches
+stationary raw 0. Raw 1 has no matching row. Retain **public 1**, leave
+**2 missing** and map keys 2 onward to 3 onward. Residual movement on
+the first Wait packet belongs to motion 14.
+
+The displacement check cannot identify the exact recorder build.
+Stadium's platforms constrained the fourth move near `|X| = 25`, so
+those runs are not free movement controls. Do not extrapolate to Roy's
+stationary second moves or aerial recordings.
 See [verification PR #72](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/72).
 
 ## Marth
@@ -69,9 +73,16 @@ See [verification PR #72](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/7
 The same [native code][dance] handles Marth `18:349–366`. The pinned disc
 extractor applies no compatibility offset. All 376 pose samples reproduce,
 and all 18 CSV and catalog active sets agree. No action uses an animation
-timer command. The table above applies except **354/363**: Marth creates at
-14 and clears at 18 (source 14–17, public 15–18), not four isolated pulses.
-Both openers retain 6–8. Only the 16 chained branches receive `+1`.
+timer command. Both openers retain 6–8. Only the 16 chained branches
+receive `+1`. Two rows differ from Roy's table:
+
+- **352/361 (third up):** DAT 306/315 create IDs 0–3 at 12 and clear at
+  17. Each Marth ID has one continuous **6%/80°** phase at source 12–16,
+  public **13–17**. Roy recreates all four IDs at 14, splitting the same
+  active interval into public 13–14 and 15–17. See the
+  [ground and air signatures](../sweetspot-labels.md#double-edge-dance-audit-no-additional-labels).
+- **354/363 (third down):** Marth creates at 14 and clears at 18
+  (source 14–17, public 15–18). Roy has four isolated pulses.
 
 An independent [historical capture][capture] uses fighter ID **23** for
 Marth, not today's 18. Group active CSV `(x, y, size)` triples by frame,

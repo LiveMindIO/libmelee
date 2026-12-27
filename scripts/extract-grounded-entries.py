@@ -10,6 +10,7 @@ from recording_witness import DOLPHIN, SETTINGS, UNLOCK, archive_hashes, packets
 
 RECORD = "b17a1800c53a844cbab72206f2fd92d38b51e8d0197fcfc57da7cf9d39b02d9a"
 DANCES = "978697d0073040a154152603c8f8420752cb772995336668efb3b639568bc8eb"
+THIRDS = "636473da4f4ec73d0e5db2c0e853716a97c3c27bb06b58c740a3d9ff1d013eae"
 GRABS = "4673b60166eb5358b59fc9705155ebad4e6b69e38cbc80f73609ac567bac0849"
 
 
@@ -107,11 +108,15 @@ def verify(rows, events, fighter, trial, hashes):
     return posts
 
 
-def reduce_dance(posts, port: int, offset: int):
+def reduce_dance(posts, port: int, offset: int, *, thirds: bool = False):
     samples = [r for (p, _), r in sorted(posts.items()) if p == port]
     spans = [list(g) for m, g in groupby(samples, key=lambda r: r["motion"]) if 349 <= m <= 366]
     starts = [(s[0]["frame"], s[0]["motion"]) for s in spans]
-    route = [(28, 349), (43, 351), (67, 352 + offset), (95, 355 + offset), (155 if offset == 2 else 145, 14)]
+    route = [(28, 349), (43, 351), (67, 352 + offset)]
+    if thirds:
+        route.append((113, 14))
+    else:
+        route.extend([(95, 355 + offset), (155 if offset == 2 else 145, 14)])
     if starts != route[:-1]:
         raise ValueError("wrong dance route")
     facing = 1 if port == 1 else -1
@@ -195,9 +200,9 @@ def reduce_grab(posts, port: int):
     }
 
 
-def extract(root: Path, grabs: bool):
-    hashes = archive_hashes(root, GRABS if grabs else DANCES)
+def extract(root: Path, *, grabs: bool, thirds: bool):
     if grabs:
+        hashes = archive_hashes(root, GRABS)
         for fighter, name in ((0, "mario"), (4, "kirby"), (8, "ness"), (17, "luigi"), (21, "doc"), (23, "pichu")):
             rows = recording(root, f"{name}-grab.jsonl", hashes)
             events = recording(root, f"{name}-grab.packets.jsonl", hashes)
@@ -205,6 +210,7 @@ def extract(root: Path, grabs: bool):
             for port in (1, 2):
                 yield reduce_grab(posts, port)
         return
+    hashes = archive_hashes(root, THIRDS if thirds else DANCES)
     for fighter, stem in ((18, "marth"), (26, "roy")):
         for offset, trial in enumerate(("up", "side", "down")):
             name = f"{stem}-{trial}"
@@ -212,13 +218,15 @@ def extract(root: Path, grabs: bool):
             events = recording(root, f"{name}.packets.jsonl", hashes)
             posts = verify(rows, events, fighter, trial, hashes)
             for port in (1, 2):
-                yield from reduce_dance(posts, port, offset)
+                yield from reduce_dance(posts, port, offset, thirds=thirds)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
-    parser.add_argument("--grabs", action="store_true", help="reduce running grabs instead of sword dances")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--grabs", action="store_true", help="reduce running grabs instead of sword dances")
+    group.add_argument("--thirds", action="store_true", help="reduce sword dances without a fourth input")
     args = parser.parse_args()
-    for record in list(extract(args.archive, args.grabs)):
+    for record in list(extract(args.archive, grabs=args.grabs, thirds=args.thirds)):
         print(json.dumps(record, separators=(",", ":"), allow_nan=False))
