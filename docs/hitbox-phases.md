@@ -378,8 +378,9 @@ poses agree; he was not in these runs. Kirby has a live and catalog pulse
 at public 2. The inactive first row belongs to **1**. There is no row at
 2. The first **recorded** active sample is 3, also the earliest movement-backed
 prediction. Never fill the gap from the catalog.
-Do not extrapolate to the initial relative waits in Mewtwo 48 or Game &
-Watch 343. Their pose and loop-resumption evidence is incomplete.
+Mewtwo 48 and Game & Watch 343 use relative waits instead. Across 386
+native collision passes the first pulse shifted one tick later on script
+resumption, not on every wrap. This does not establish pose accuracy.
 
 ### Tether aerials
 
@@ -442,7 +443,7 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console supplements 294 pairs: these 14 starts, DK's
+`actiondata.csv`. Console supplements 300 pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
 [Fox 355](#up-special-launches), [three carried flights](#carried-launches),
@@ -450,8 +451,9 @@ and 27 pummels](#grab-to-pull), two grounded side-B activations,
 special clocks](#charge-loops-and-cutter), [Peach Bomber](#peach-bomber),
 [two full-charge loops](#shadow-ball), [11 Rollout motions and two
 adjacent movement clocks](#rollout), [five halo clocks](#halo-clocks),
-[five entry and movement clocks](#entry-and-movement) and
-[27 jump and fall clocks](#jump-clocks).
+[five entry and movement clocks](#entry-and-movement),
+[27 jump and fall clocks](#jump-clocks) and
+[six run, ledge and tumble clocks](#running-and-ledge-timeouts).
 Only 22 supplements have CSV rows.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
 checks every entry and selected subsequent packets.
@@ -567,6 +569,32 @@ dispatch totals.
 [warp-jump]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_WarpStar.c#L180-L191
 [air-jump]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_JumpAerial.c#L90-L279
 [air-fall]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_FallAerial.c#L13-L28
+
+### Running and ledge timeouts
+
+[Run][run-start] normally starts at raw 0, rate 1 and then varies with
+speed. [RunDirect][run-carry] can pass the current time and rate into Run.
+Project the supplied time; never reset on motion change. Five Peach and
+Zelda runs entered from dash at raw 0. One Peach wrap was
+19.57143 → 0.04762 → 0.52381, public 20 → 1 → 1. The dash itself
+already started at raw 1.
+
+[CliffWait][cliff-start] starts at raw 0. Its timeout is independent
+of animation wraps. On two Zelda paths, CliffCatch ended at 7, then
+CliffWait cycled four times through raw 0–159. Only the first 30 of
+640 samples reported hurtbox state 2. Timeout entered ordinary
+[DamageFall][tumble-start] at raw 0. It wrapped twice through 0–29
+without another hit. This is not a damage-launch recording.
+
+Run 21, DamageFall 38 and CliffWait 253 dispatch DAT 13, 29 and 217
+for all 27 fighters. Only Peach and Zelda lack the historical `True`
+flags. Peach 38 and 253 rely on the same native callbacks and dispatch,
+not a direct capture. The parasol branch does not enter 38.
+
+[run-start]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Run.c#L25-L102
+[run-carry]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_RunDirect.c#L23-L48
+[cliff-start]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_CliffWait.c#L22-L74
+[tumble-start]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_DamageFall.c#L98-L114
 
 ### Aerial landings
 
