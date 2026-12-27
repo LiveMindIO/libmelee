@@ -6,7 +6,11 @@ import unittest
 from pathlib import Path
 from typing import NamedTuple
 
+import numpy as np
+
+import melee
 from frame_witness import CounterStream
+from melee.bot.hitbox_phases import select_hitbox_phases
 
 FIXTURE = Path(__file__).with_name("test_artifacts") / "relative_passes.jsonl"
 F32_MAX = float.fromhex("0x1.fffffep127")
@@ -112,6 +116,26 @@ class RelativeWitnessTests(unittest.TestCase):
         for start in (23, 59):
             pulse = self.windows[GAME_WATCH][start : start + 3]
             self.assertEqual([(r.raw, r.hits[0][1]) for r in pulse], [(11, 2), (0, 3), (1, 3)])
+
+    def test_mewtwo_static_prediction_is_not_a_fresh_or_resumed_witness(self) -> None:
+        rows = self.windows[MEWTWO]
+        starts = [r.raw + 1 for r in rows if r.hits and r.raw < 7]
+        self.assertEqual(starts, [6, 7, 7, 7])
+        stream = CounterStream()
+        data = melee.FrameData()
+        target = melee.PlayerState(character=melee.Character.FOX, on_ground=True)
+        groups = select_hitbox_phases(melee.Character.MEWTWO, melee.Action(48))
+        self.assertEqual(len(groups), 2)
+        for group in groups:
+            phase = group.phases[0]
+            target.position.x = np.float32(phase.frames[0].x)
+            for start, expected in ((4, 5), (5, 0), (6, 0)):
+                actor = stream.step(16, 48, start - 1)
+                actor.facing = True
+                self.assertEqual(actor.action_frame, start)
+                result = data.in_range(actor, target, melee.Stage.FINAL_DESTINATION, phase_id=phase.phase_id)
+                self.assertEqual(result, expected)
+                self.assertNotIn(result, starts)
 
     def test_replaying_fresh_activity_mispredicts_resumed_slots(self) -> None:
         """Negative controls use only observed slot presence, independently of the timer prediction."""

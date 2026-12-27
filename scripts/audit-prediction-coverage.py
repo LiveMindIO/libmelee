@@ -8,7 +8,8 @@ from collections import Counter, defaultdict
 from importlib.resources import files
 from unittest.mock import patch
 
-from melee import FrameData, PlayerState, Stage
+from melee import Action, Character, FrameData, PlayerState, Stage
+from melee.bot.hitbox_phases import select_hitbox_phases
 
 # Include only reviewed prediction cases, not unrelated selector or discrepancy controls.
 PROBES = (
@@ -66,6 +67,25 @@ def positive_pairs() -> set[str]:
     return observed - {f"11:{motion}" for motion in range(343, 347)}
 
 
+def unavailable_pairs(keys: set[str]) -> tuple[set[str], set[str]]:
+    """A prediction from public 1 or later needs both movement and a pose at some key >= 2."""
+    data = FrameData()
+    entry_only: set[str] = set()
+    no_movement: set[str] = set()
+    for key in keys:
+        fighter, motion = map(int, key.split(":"))
+        character, action = Character(fighter), Action(motion)
+        groups = select_hitbox_phases(character, action)
+        if not groups:
+            raise ValueError(f"No public phases for catalog action {key}")
+        future = {f.frame for g in groups for p in g.phases for f in p.frames if f.frame > 1}
+        if not future:
+            entry_only.add(key)
+        elif future.isdisjoint(data.framedata.get(character, {}).get(action, {})):
+            no_movement.add(key)
+    return entry_only, no_movement
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args()
@@ -89,6 +109,9 @@ def main() -> None:
         raise SystemExit("Positive probe outside the catalog")
     remaining: dict[int, tuple[list[int], list[int]]] = {}
     missing = catalog.keys() - covered
+    entry_only, no_movement = unavailable_pairs(set(catalog))
+    if (entry_only | no_movement) & covered:
+        raise SystemExit("Positive probe without a future public pose and movement row at the same key")
     phases = [phase for key in missing for group in catalog[key] for phase in group["phases"]]
     poses = sum(len(p["frames"]) for p in phases)
     recordings = sum(rows[key] for key in missing)
@@ -110,6 +133,12 @@ def main() -> None:
         f"Remaining {len(missing)}: {len(phases)} phases, {poses} poses, "
         f"{recordings} rows, {empty} without active CSV slots"
     )
+    for reason, pairs in (
+        ("No pose after 1", entry_only),
+        ("No movement at any future pose", no_movement),
+        ("Shared future keys but not counted", missing - entry_only - no_movement),
+    ):
+        print(f"{reason} ({len(pairs)}): {', '.join(sorted(pairs))}")
     print("| Fighter | Different source keys | Same source keys |\n| ---: | --- | --- |")
     for fighter, columns in sorted(remaining.items()):
         values = [", ".join(map(str, sorted(column))) or "—" for column in columns]

@@ -317,16 +317,23 @@ phases, 480 poses and 803 CSV rows. Of these, 14 have different source
 activity sets (eight `True`, six `False`). Equality on the other 12
 (four `True`, eight `False`) is not evidence for retaining the keys.
 
-- Ten lack active CSV slots: both Climbers' 343, four Luigi and two Pichu
-  release tails, and Zelda 353/354. A flight recording is not a release.
-- Six have only an entry pose: four [Reflectors](space-animal-clocks.md),
-  [Bowser 363](bowser-clocks.md) and [Rest 371](puff-clocks.md).
+Ten lack active CSV slots: both Climbers' 343, four Luigi and two Pichu
+release tails, and Zelda 353/354. A flight recording is not a release.
+Checking the **public** keys separately gives four disjoint reasons:
+
+- **10** have no pose after 1: four [Reflectors](space-animal-clocks.md),
+  [Bowser 363](bowser-clocks.md), [Rest 371](puff-clocks.md), Zelda 354
+  and three [landing attacks](landing-clocks.md) (`12:72,74`, `24:351`).
   Starting at zero would invent a predecessor.
-- Four [landing attacks](landing-clocks.md) have no future pose with a
-  movement row. Kirby can reach public 2 or skip it entirely.
-- Three copied [Nana recordings](climber-clocks.md) do not establish
-  native dispatch. Two [Rollout releases](puff-clocks.md) freeze.
-  Mewtwo's [rapid jab](rapid-loop-timers.md) still lacks a counted probe.
+- **12** have later poses but no movement row at any of those keys:
+  Kirby 74, both Climbers' 343, the two [Rollout releases](puff-clocks.md),
+  Zelda 353 and the six release tails. A missing row cannot show a miss.
+- **3** copied [Nana recordings](climber-clocks.md) (`11:344–346`) support
+  package tests, not the native recruitment path.
+- **1** has a demonstrated discrepancy. Mewtwo's two first [rapid jab](rapid-loop-timers.md)
+  phases predict 5 from public 4, then return 0 from 5 and 6. First
+  activation was at public 6, then 7 on resumption. Do not count a
+  positive on the wrong key or shift every traversal to fit the first.
 
 The [recount](../../scripts/audit-prediction-coverage.py) runs the named
 prediction tests and records phase-selected next-key results, excluding
