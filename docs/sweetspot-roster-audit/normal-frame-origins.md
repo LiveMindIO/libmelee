@@ -37,9 +37,11 @@ the packaged sources. Samus forward air is the last row. Its historical
 adjustment accounts for the first **relative** wait, not a zero start.
 Preserve raw filters, source label signatures, damage and pose samples.
 The [recorder](branch-frame-origins.md#limits-of-the-first-row-and-iasa)
-kept the initial zero at key 1 in 31 of the 68 projections (eight jabs,
-seven standing grabs, sixteen running grabs including DK). Those lack
-public 2. The other 37 still lack public 1 provisionally. Do not fill either gap.
+kept the initial zero at key 1 in 37 of the 68 projections: eight jabs,
+seven standing grabs and all 22 projected running grabs, including the
+[six animation-driven cases](public-frame-verification.md#running-grab-recordings).
+Those lack public 2. The [other 31](public-frame-verification.md#provisional-first-rows)
+still lack public 1 provisionally. Do not fill either gap.
 
 ## Entry evidence
 

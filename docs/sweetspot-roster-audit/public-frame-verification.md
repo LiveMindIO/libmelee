@@ -36,7 +36,7 @@ specific paths, not roster-wide live timing.
   The six release tails, Falco 356 and Peach 360 change only the catalog.
 - [Recorder collisions](branch-frame-origins.md#limits-of-the-first-row-and-iasa)
   preserved raw 0 at key 1 in **83** recordings. Do not invent public 2.
-  Another 47 provisionally start at 2. Both full-charge recordings also
+  [Another 47](#provisional-first-rows) provisionally start at 2. Both full-charge recordings also
   start at 2: key 1 fits raw 1, not raw 0. Three flights start at 5.
   Two Zelda recordings and air Rollout subtract one to start at 1. Kirby `4:48` has
   inactive raw 0, **missing** movement at public 2 despite live and
@@ -671,6 +671,33 @@ PYTHONPATH="$EXTRACTOR" python -B scripts/audit-grab-displacement.py "$ISO" mele
 The first command needs the private archive. The second needs only
 the extractor and disc described below. The checked-in fixtures and
 their unit tests need neither.
+
+### Provisional first rows
+
+The following 47 pairs map CSV 1 to public 2 without establishing whether
+the recorder kept raw 0 or raw 1. All 47 first rows are inactive and
+stationary. In 44 the entire payload also matches CSV 2. The exceptions
+are `0:45`, `4:45` and `17:45`: their second rows are active, but the
+first row still cannot distinguish the two inactive counters.
+
+| Motion | Internal fighter IDs | Pairs |
+| --- | --- | ---: |
+| Jab 2 (45) | 0, 3, 4, 5, 6, 8, 10, 11, 14, 17, 20 | 11 |
+| Jab 3 (46) | 0, 6, 8, 17, 20 | 5 |
+| Standing grab (212), excluding tethers | 0, 3, 4, 5, 8, 10, 11, 14, 16, 17, 21, 23, 24, 25, 26 | 15 |
+| Standing and aerial tethers (212, 360) | 6, 20 | 4 |
+| Grounded second moves (350, 351) and aerial follow-ups (359–366) | 26 | 10 |
+| Hand Slap (384) | 3 | 1 |
+| Taunt (264) | 17 | 1 |
+
+To reproduce, select `contexts` in `origins.json` with
+`parsed_first_positive_key == 2` and an effective CSV shift of `+1`
+(`csv_only_shift` if present, otherwise `packaged_shift`). Exclude
+[Shadow Ball full charge](mewtwo-clocks.md) `16:343,348`, whose **first**
+rows are active at raw 1; only their inactive second rows are ambiguous.
+Kirby `4:396` and Zelda `19:346` start at CSV 2 without any shift.
+Compare rows by numeric key, not file order, ignoring the frame column.
+Only the first three table rows belong to the [68 normal projections](normal-frame-origins.md).
 
 ## Reproduce
 
