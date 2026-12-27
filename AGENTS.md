@@ -181,6 +181,8 @@ uv pip install --python .venv/bin/python .
   Never press at public 6 to follow up: the premature edge blocks retries.
   `WavedashMontage` uses the
   character-specific final jump-squat frame and aborts if that state is missed.
+  Before squat, only a previously committed press of the configured jump
+  button needs a release packet. The other button does not block the edge.
   `SuperWavedashMontage(direction)` supports Samus's standard grounded bomb
   route. Observed bomb frames 40 and 41 schedule opposite and desired horizontal
   input for engine frames 41 and 42; frame 42 schedules neutral. Standing and

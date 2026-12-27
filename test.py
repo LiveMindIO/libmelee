@@ -21,6 +21,7 @@ from frame_witness import CounterStream
 from test_framedata_resolution import FramedataResolutionTests as FramedataResolutionTests
 from test_hitbox_phases import HitboxPhaseTests as HitboxPhaseTests
 from test_hitbox_phases import PhaseLabelCsvTests as PhaseLabelCsvTests
+from test_wavedash_inputs import WavedashInputTests as WavedashInputTests
 from melee.bot import (
     MIN_SHIELD,
     NANA_INPUT_DELAY_FRAMES,
@@ -6691,6 +6692,9 @@ class RecordingTechniqueControls:
 
     def release_all(self):
         self.calls.append(("release_all",))
+
+    def _button_was_held(self, button: melee.Button) -> bool:
+        return False
 
     def press_button(self, button):
         self.calls.append(("press_button", button))

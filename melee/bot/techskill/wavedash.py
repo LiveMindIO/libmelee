@@ -41,7 +41,8 @@ _WAVEDASH_START_ACTIONS: Final = GROUND_MOVEMENT_ACTIONS | {
 class WavedashMontage(StatefulInputMontage[_WavedashPhase]):
     """Jump, air dodge down-diagonally, and finish when grounded actionable.
 
-    The air dodge is requested on the character's final jump-squat frame. The
+    A held jump button needs a committed release before the next press.
+    The air dodge is requested on the character's final jump-squat frame.
     Callers choose the air-dodge angle explicitly; 17.1 degrees is the shallow
     boundary. Boundary requests and one-ULP roundoff are clamped
     to a representable float strictly inside the accepted interval.
@@ -143,7 +144,8 @@ class WavedashMontage(StatefulInputMontage[_WavedashPhase]):
             case _WavedashPhase.JumpRequested, action if player_state_value.on_ground and (
                 action in _WAVEDASH_START_ACTIONS or (action in SHINE_ACTIONS and player_state_value.action_frame >= 3)
             ):
-                controls.press_button(self._jump_button)
+                if not controls._button_was_held(self._jump_button):
+                    controls.press_button(self._jump_button)
                 return input_state, self
             case _WavedashPhase.JumpRequested, _:
                 return input_state, Abort("jump squat did not begin")
