@@ -1,4 +1,4 @@
-"""Reduce finalized Slippi recordings of dance inputs, grounded entries, ledge timeouts, launches and wavedashes."""
+"""Reduce finalized Slippi recordings paired with native observations and scheduled inputs."""
 
 import argparse
 import json
@@ -8,14 +8,17 @@ from pathlib import Path
 
 from cliff_timeouts import CLIFF_MANIFEST, reduce_timeout
 from dance_windows import ARCHIVES, reduce_windows
+from guard_clocks import GUARD_MANIFEST, YOSHI_STARTS, reduce_guard
 from knockdown_clocks import ARCHIVES as LAUNCHES
 from knockdown_clocks import reduce_launch
 from recording_witness import DOLPHIN, SETTINGS, UNLOCK, archive_hashes, packets, recording
+from reflector_inputs import extract_reflector
 from wavedash_clocks import WAVEDASH_MANIFEST, reduce_wavedash
 
 RECORD = "b17a1800c53a844cbab72206f2fd92d38b51e8d0197fcfc57da7cf9d39b02d9a"
 MOVEMENT_RECORD = "725cf8903cb9e8ca86ba17db18a7c30d59cf11718ef9e4be7b186acaa97e4dcb"
 WAVEDASH_RECORD = "53b130d4eeee1004abc17764f2f6ddf95cab9a8c020b41549efdbf0044dfc3f0"
+GUARD_RECORD = "47a834254aaa7067362a584a5fda28ff3ff5b006397abd0674ca55da1b549381"
 DANCES = "978697d0073040a154152603c8f8420752cb772995336668efb3b639568bc8eb"
 THIRDS = "636473da4f4ec73d0e5db2c0e853716a97c3c27bb06b58c740a3d9ff1d013eae"
 GRABS = "4673b60166eb5358b59fc9705155ebad4e6b69e38cbc80f73609ac567bac0849"
@@ -29,6 +32,7 @@ def verify_sample(pre: bytes, post: bytes, sample):
     state = tuple(sample[k] for k in ("kind", "motion", "x", "y", "facing", "percent"))
     if (
         struct.unpack_from(">iBBBH4f", post, 1) != (*key, *state)
+        or ("shield" in sample and struct.unpack_from(">f", post, 0x1A) != (sample["shield"],))
         or struct.unpack_from(">BI", post, 0x21) != (sample["stock"], sample["bits"])
         or ("flags" in sample and post[0x26:0x2B].hex() != sample["flags"])
         or ("stun" in sample and struct.unpack_from(">f", post, 0x2B) != (sample["stun"],))
@@ -87,9 +91,12 @@ def verify_stream(events, game, posts, stage: int):
         raise ValueError("wrong recording length")
 
 
-def verify(rows, events, fighter, trial, hashes, *, stage=32, record=RECORD, end_tick=300, fighters=None):
+def verify(
+    rows, events, fighter, trial, hashes, *, stage=32, record=RECORD, end_tick=300, fighters=None, defender=None
+):
     if fighters is None:
         fighters = (fighter, fighter)
+    build = {"delay": 0} if defender is None else {"defender": defender, "trial": trial}
     if rows[:4] != [
         {
             "event": "source",
@@ -99,10 +106,11 @@ def verify(rows, events, fighter, trial, hashes, *, stage=32, record=RECORD, end
             "trial": trial,
             "run_sha256": hashes["run.py"],
             "capture_sha256": hashes["capture.py"],
+            **({} if defender is None else {"defender": defender}),
         },
         {"event": "isolated", "revision": 2, "readonly": True, "unix_only": True},
         {"event": "profile", "unlock_all": True, "sha256": UNLOCK, "recording": True, "settings": SETTINGS},
-        {"event": "build", "dolphin_sha256": DOLPHIN, "fighters": list(fighters), "delay": 0},
+        {"event": "build", "dolphin_sha256": DOLPHIN, "fighters": list(fighters), **build},
     ]:
         raise ValueError("wrong capture source or profile")
     (probe,) = (r for r in rows if r["event"] == "disc_check")
@@ -212,6 +220,31 @@ def reduce_grab(posts, port: int):
     }
 
 
+def extract_guards(root: Path):
+    base = root, archive_hashes(root, GUARD_MANIFEST)
+    starts = {trial: (root / trial, archive_hashes(root / trial, digest)) for trial, digest in YOSHI_STARTS}
+    for fighter, stem in ((9, "peach"), (14, "yoshi")):
+        trials = {"hold": base, "lift": base, **({"short": base} if fighter == 9 else starts)}
+        for defender in (1, 2):
+            fighters = (fighter, 1) if defender == 1 else (1, fighter)
+            for trial, (archive, hashes) in trials.items():
+                name = f"{stem}-{defender}-{trial}"
+                rows = recording(archive, f"{name}.jsonl", hashes)
+                events = recording(archive, f"{name}.packets.jsonl", hashes)
+                posts = verify(
+                    rows,
+                    events,
+                    fighter,
+                    trial,
+                    hashes,
+                    record=GUARD_RECORD,
+                    end_tick=484,
+                    fighters=fighters,
+                    defender=defender,
+                )
+                yield reduce_guard(rows, events, posts, defender, trial)
+
+
 def extract_wavedash(root: Path):
     hashes = archive_hashes(root, WAVEDASH_MANIFEST)
     for fighter, stem in ((1, "fox"), (9, "peach"), (19, "zelda")):
@@ -291,8 +324,14 @@ if __name__ == "__main__":
     group.add_argument("--cliff", action="store_true", help="reduce mirrored Peach ledge timeouts")
     group.add_argument("--knockdown", action="store_true", help="reduce Fox launches under the trace root")
     group.add_argument("--wavedash", action="store_true", help="reduce mirrored 30-degree wavedash trials")
+    group.add_argument("--guard", action="store_true", help="reduce Peach and Yoshi shield trials")
+    group.add_argument("--reflector", action="store_true", help="reduce Fox and Falco grounded jump trials")
     args = parser.parse_args()
-    if args.wavedash:
+    if args.reflector:
+        records = extract_reflector(args.archive, verify)
+    elif args.guard:
+        records = extract_guards(args.archive)
+    elif args.wavedash:
         records = extract_wavedash(args.archive)
     elif args.knockdown:
         records = extract_launches(args.archive)
