@@ -25,9 +25,9 @@ POST_FRAME_ZERO_STARTS = (
     (Character.FOX, (355,)),
     # PK Thunder 2 carries the same clock as the already flagged air launch.
     (Character.NESS, (361,)),
-    # Shouldered walk and turn use the carrier's animation data, not its clock.
-    # See docs/hitbox-phases.md#shouldered-clocks for the 266/269 exceptions.
-    *((Character(fighter), (267, 268, 270)) for fighter in range(27)),
+    # Shouldered victims use the carrier's animation data, not its clock.
+    # No dispatch to 269 was found. See docs/hitbox-phases.md#shouldered-clocks.
+    *((Character(fighter), (266, 267, 268, 270)) for fighter in range(27)),
     # Common GuardOff and GuardSetOff start at zero; DK is covered above.
     # See docs/hitbox-phases.md#shield-clocks.
     *((Character(fighter), (180,)) for fighter in (0, 2, 4, 7, 8, 9, 10, 11, 12, 16, 19, 20, 23, 24)),

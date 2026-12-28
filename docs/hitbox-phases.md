@@ -447,7 +447,7 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console adds 813 zero-origin pairs: these 14 starts, DK's
+`actiondata.csv`. Console adds 840 zero-origin pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
 [Fox 355](#up-special-launches), [three carried flights](#carried-launches),
@@ -462,7 +462,7 @@ adjacent movement clocks](#rollout), [five halo clocks](#halo-clocks),
 [two special landings](#special-landing),
 [36 additional shield clocks](#shield-clocks),
 [two frozen cargo clocks](#cargo-clocks),
-[81 shouldered walk and turn clocks](#shouldered-clocks),
+[108 shouldered wait, walk and turn clocks](#shouldered-clocks),
 [24 more platform drops](#rollout), 187 more capture and release clocks,
 [54 movement, 108 sleep and bind and 14 additional replay-backed clocks](#movement-and-status-reactions).
 Only 27 additions have CSV rows. Separately, Console removes the
@@ -517,25 +517,30 @@ All four [motions][common] start at time 0 and set the rate to 0:
 animation. Shared data does not establish entry timing for 360, which
 was not observed. No cargo movement rows or poses were added.
 
-The victim uses a separate clock. Fox 266 could first appear at 0 or
-1 depending on port order. DK throw transitions between 361–364 and
+The victim uses a separate clock. Fox 266 could first appear at public
+1 or 2 depending on update order. DK throw transitions between 361–364 and
 365–368 carry the supplied time (`ftCo_CargoThrow.c:141–174,251–260`).
 Keep the existing throw counters, including the fractional entries above.
 
 ### Shouldered clocks
 
-For all 27 internal fighters, victim motions **267, 268 and 270** start
-at raw 0, public 1. They use the [common motion table](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ftmotionstates.c#L3075-L3117).
+For all 27 internal fighters, victim motions **266, 267, 268 and 270**
+use raw + 1. They use the [common motion table](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ftmotionstates.c#L3064-L3117).
 `ftCo_Shouldered.c:30–42` requests time 0 and rate 1, using DK's animation
 data (`fighter.c:1243–1256`), not DK's current animation time or walk rate.
-Only Fox was observed live: both port orders show 268 wrapping from raw
+In mirrored Fox recordings both port orders show 268 wrapping from raw
 34 to 0 (public 35 to 1). A wrap is not a new grab.
 
 `ftCo_CargoWalk.c:26–35` adds walk type 0–2 to **266**, so carrier
 353 and 354 request victim 267 and 268. `ftCo_CargoTurn.c:26–33`
-requests 270. No path to 269 was established. Repeating wait 266 need
-not restart the clock, and mashing can change its rate
-(`ftCo_Shouldered.c:119–134`). Leave 266, 269 and releases 271–274 unchanged.
+requests 270. No path to 269 was established. Leave 269 and releases
+271–274 unchanged.
+
+Both wait callbacks (`ftCo_CargoWait.c:31–49`) request 266 through
+`ftCo_Shouldered.c:30–55`. A fresh wait starts at zero. A victim updated
+after DK's callback can already show raw 1, public 2. Repeating a wait
+request leaves the clock running. Preserve raw 49→0 as public 50→1.
+Mash can change the rate (`ftCo_Shouldered.c:119–134`), not the origin.
 
 ### Halo clocks
 
