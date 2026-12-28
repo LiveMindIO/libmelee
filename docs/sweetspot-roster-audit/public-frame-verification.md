@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `984b49294b12ee2abbcce3f3529d6447450cb86a`. The checks below verify
+at `2dabe3a8849c32e54c75e62f1f8c779e6d36aacd`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -194,6 +194,12 @@ counters; they do not shift Reflector timing or change Multishine.
 From `459d8b8` to `9c1f8cd`, both reports add only [DK 357 and 359](#cargo-recordings).
 From `9c1f8cd` to `984b492` they add only [victim 267, 268 and 270](#shouldered-recordings)
 for 27 internal IDs. Neither change shifts a packaged key.
+
+From `984b492` to `2dabe3a` both reports add only 211 Console pairs:
+24 platform drops and 187 capture and release clocks. In the 22 deployed
+games 7,641 of 450,975 counters change. Of 34,491 action entries, 812
+still have nonpositive public counters, down from 1,193. These include
+negative guard clocks and fractional throws; do not clamp them to 1.
 
 ### Special actions retaining their keys
 
@@ -810,6 +816,9 @@ now reports 1 throughout all four motions. Only DK's fall and landing change on 
 from the recorded `459d8b8` parse. Neither 360 nor a cargo release occurred.
 Fox did not mash. The 266 clock differs on 226 frames between port orders;
 do not apply DK's correction to the victim. No 269 was observed.
+Before cargo, Fox's ordinary wait 227 on frames 389–390 reports raw
+1→2 with DK on port 1 and 0→1 with DK on port 2. The four archived
+values are unchanged; current Console reports 2→3 and 1→2 respectively.
 
 ```sh
 python -B scripts/extract-grounded-entries.py --cargo "$TRACE_ROOT/cargo" | cmp - test_artifacts/cargo_clocks.jsonl
