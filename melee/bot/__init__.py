@@ -7,6 +7,8 @@ against.
 """
 
 from melee.bot.anonymous_input_montage import AnonymousInputMontage
+from melee.bot.attack_preview import AttackPreview, PhasePreview, preview_attack
+from melee.bot.attack_variants import AttackVariants, resolve_attack_variants
 from melee.bot.base_bot import BaseBot
 from melee.bot.character_state import (
     AttackType,
@@ -40,6 +42,7 @@ from melee.bot.character_state import (
     neutral_b_is_chargeable,
     z_air_is_supported,
 )
+from melee.bot.contact import ContactEvidence, ContactOutcome, ContactResult, ContactTracker
 from melee.bot.ice_climbers_controls import (
     NANA_INPUT_DELAY_FRAMES,
     IceClimbersControls,
@@ -59,6 +62,7 @@ from melee.bot.match_history import (
     OtherPlayerRelation,
     PlayerMatchRecord,
 )
+from melee.bot.montage_executor import MontageEnd, MontageExecutor
 from melee.bot.protocol import BotProtocol, CharacterSelection, CrowdControl
 from melee.bot.simple_controls import (
     MIN_SHIELD,
@@ -75,6 +79,7 @@ from melee.bot.simple_controls import (
 from melee.bot.stateful_input_montage import StatefulInputMontage
 from melee.bot.strategy import Continue, Exit, Strategy
 from melee.bot.techskill import (
+    AttackMontage,
     ChargeStoreInput,
     DonkeyKongGiantPunchMontage,
     DoubleJumpCancelMontage,
@@ -113,7 +118,10 @@ __all__ = [
     "ActionFrameData",
     "AnonymousInputMontage",
     "AttackFrameData",
+    "AttackMontage",
+    "AttackPreview",
     "AttackType",
+    "AttackVariants",
     "BaseBot",
     "BotLogEntry",
     "BotLogger",
@@ -122,6 +130,10 @@ __all__ = [
     "CharacterState",
     "CharacterStatus",
     "ChargeStoreInput",
+    "ContactEvidence",
+    "ContactOutcome",
+    "ContactResult",
+    "ContactTracker",
     "Continue",
     "ControllerPacket",
     "CrowdControl",
@@ -147,6 +159,8 @@ __all__ = [
     "MatchHistory",
     "MatchRoundOutcome",
     "MewtwoShadowBallMontage",
+    "MontageEnd",
+    "MontageExecutor",
     "MontageState",
     "MultishineMontage",
     "NanaAction",
@@ -158,12 +172,14 @@ __all__ = [
     "OtherPlayer",
     "OtherPlayerRelation",
     "PerfectPivotMontage",
+    "PhasePreview",
     "PlatformDropFastFallMontage",
     "PlayerMatchRecord",
     "PreTickResult",
     "QuickAttackDirection",
     "QuickAttackMontage",
     "SDIMontage",
+    "SWDType",
     "SamusChargeShotMontage",
     "SheikNeedleStormMontage",
     "ShieldBreakerMontage",
@@ -176,7 +192,6 @@ __all__ = [
     "StickReferenceAxis",
     "Strategy",
     "SuperWavedashMontage",
-    "SWDType",
     "SwordDanceMontage",
     "WavedashDirection",
     "WavedashMontage",
@@ -205,6 +220,8 @@ __all__ = [
     "is_shielding",
     "is_taunting",
     "neutral_b_is_chargeable",
+    "preview_attack",
+    "resolve_attack_variants",
     "stick_coordinates",
     "z_air_is_supported",
 ]

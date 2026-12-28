@@ -21,7 +21,15 @@ uv pip install --python .venv/bin/python .
   version manifest during every matrix job.
 - Forgejo is the `origin` remote. The LiveMindIO GitHub fork is `mirror`.
 
-## Player Invulnerability Telemetry
+## Post-frame telemetry
+
+- `last_hit_by_port` converts Slippi's zero-based `0x20` player index to a port;
+  non-player values yield `None`. This field can be stale. `is_in_hitlag` reads
+  bit `0x20` of byte `0x27` even on replays predating the 3.8 remaining counter.
+  Defender bit `0x10` excludes shield hitlag. See the
+  [post-frame spec](https://github.com/project-slippi/slippi-wiki/blob/master/SPEC.md#post-frame-update).
+  This fork uses the extended packet tail for ECB, so do not assume stock 3.16
+  instance ID offsets apply.
 
 - Slippi post-frame offset `0x34` exposes the current hurtbox collision state:
   vulnerable, invulnerable, or intangible. `PlayerState.invulnerable` maps the
@@ -75,6 +83,16 @@ uv pip install --python .venv/bin/python .
 
 ## Input Montages
 
+- `MontageExecutor(montage, max_wait_frames=N)` optionally owns a chain.
+  Mirror `executor.current` with `Strategy.set_active_montage` before the first
+  tick and after each tick or cancel. Each node gets N missed starts before it
+  must start; its own `frame_limit` still controls active ticks, including
+  technique-specific hitlag allowances. The first tick or cancel wins per
+  advancing `GameState.frame`; branches and fallbacks run on later frames.
+  A live chain returns `None`; terminal calls retain `MontageEnd` or the
+  original `Abort`. Use `cancel(..., follow_fallback=False)` instead of ticking
+  when switching to recovery. Begin recovery input on the next advancing frame.
+  Waiting never takes input ownership; successful holds remain latched.
 - `melee.bot.InputMontage` instances are single-use, short-lived input sequences.
 - Each montage accepts an optional name and otherwise uses its concrete class name.
   Shipped concrete montages provide concise human-readable names at construction.
@@ -225,6 +243,13 @@ uv pip install --python .venv/bin/python .
   before its down-inward air dodge. It presses jump for exactly one input frame and
   leaves X/Y neutral throughout the rise; confirmed jumps remain confirmed through
   apex, but landing or leaving neutral aerial movement before clearance aborts the route.
+  `AttackMontage(attack_type, frame_limit=12)` requests one jab opener,
+  tilt, dash attack, standard aerial, or Mario neutral/side/up special.
+  Kirby dash starts on grounded 351. Common 50 and continuation 352 cannot confirm it.
+  The montage alternates fresh edges and release packets on advancing frames. Success
+  requires a later matching startup on the same port leader, not contact.
+  V1 action families also contain landing and continuation states; keep their
+  broader recognition separate from startup. Gate ownership with `can_start()`.
   `SmashAttackMontage(axis, max_charge_frames=60)` bounds the engine charge
   counter at zero (minimum charge) or 2 through Melee's 60-frame maximum without
   counting startup animation; one tick cannot be requested because Melee
@@ -297,6 +322,35 @@ uv pip install --python .venv/bin/python .
 
 ## Simple Controls
 
+- [`ContactTracker`](docs/attack-contact.md) observes one direct opener against
+  one target. Seed before input and pass consecutive game ticks, match identity
+  and the actual selected target port. A probable hit requires a fresh paired
+  hitlag edge, defender evidence, new damage and matching port attribution.
+  Startup, a completed montage and restored actionability do not imply contact.
+
+- `resolve_attack_variants(state, attack_type)` returns input eligibility,
+  horizontal intent, candidate `start_actions` and broader `family_actions`.
+  Empty starts mean ineligible or unresolved. Family membership includes later
+  states; neither set promises CSV rows, timing, reach or input success.
+  Reviewed starts cover direct normals and selected Up-B pairs. Kirby dash
+  previews share the montage's grounded 351 opener. Contact tracking also
+  requires grounded 351. Airborne 352 continues it off a ledge. Keep the
+  legacy `SimpleControls` mapping to common 50 separate.
+  Never use a legacy hold's representative action as a preview.
+
+- `preview_attack` projects only those starts, from current motion through
+  public frame 1 onward. Keep CSV estimates separate from each catalog phase.
+  Missing movement can leave contact unknown even with static reach. See
+  [pre-input limits](docs/attack-contact.md#before-input).
+
+- Shared `FrameData` reads must not insert missing defaultdict keys.
+  `predict_contact` reports unknown movement/geometry and mirrors recorded X
+  by the action's starting facing. Live velocity stays in world coordinates.
+  Legacy `in_range` adds recorded X unchanged, skips missing samples and has
+  an ambiguous zero. See [prediction limits](docs/hitbox-phases.md#prediction-limitations).
+  `ActionSummary.timing` distinguishes IASA flags from last-key estimates.
+  Neither `frame_count` nor `total_frames` establishes animation duration.
+
 - Hold-based bot workflows are deprecated. New bots use shipped montages for
   multi-frame ownership and charged attacks. V1 Hold behavior remains supported
   for historical bots and montage internals; do not add new Hold-loop tutorials
@@ -339,8 +393,12 @@ uv pip install --python .venv/bin/python .
   [Hand Slap and Luigi's taunt](docs/sweetspot-roster-audit/branch-frame-origins.md#hand-slap-and-luigis-taunt)
   already have zero-based Console flags. Only the packaged keys shift.
   Hand Slap uses a fresh loop counter and floor-dependent hitbox placement.
-  `CSV_FRAME_OFFSETS` also projects six tether grabs and three aerials without catalog
-  poses. Keep projectile markers distinct from enabled fighter slots and
+  `TimingEvidence.removed_console_zero_start` follows `POST_FRAME_ONE_STARTS`
+  (Falco 184), independently of additional zero starts and packaged keys.
+  `TimingEvidence.packaged_frame_offset` follows `CSV_FRAME_OFFSETS`,
+  including six tether grabs and three aerials without catalog poses. Reserve
+  `PACKAGED_FRAME_OFFSETS` for catalog projection. Keep projectile markers
+  distinct from enabled fighter slots and
   script clears distinct from article-driven disables.
   Use `csv_public_frame` for recorded rows, not addition. [Thunder](docs/hitbox-phases.md#recorder-collisions)
   kept raw zero at key 1, lost raw 1 and wraps without reactivation.

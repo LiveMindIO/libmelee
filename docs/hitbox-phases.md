@@ -867,6 +867,34 @@ observations are native callback traces, not Slippi packets.
 [pull]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_CatchPull.c#L27-L66
 [motions]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ftmotionstates.c#L2470-L2522
 
+## Timing evidence
+
+`FrameData.timing_evidence(character, action)` and `ActionSummary.timing`
+report positive parsed `sample_count`, `first_sample_frame`, `last_sample_frame`,
+`has_internal_gaps`, `sentinel_frames` and the applied `packaged_frame_offset`.
+The offset describes the base CSV shift, not every individual key. Of 138
+shifted recordings, 83 retain public 1 and lack 2, 49 start at 2, three
+start at 5 and three shift back from 2 to 1. Never apply the
+offset to a parsed key or use it to infer a catalog correction.
+`supplemental_console_zero_start` identifies Console's additions and overrides
+to `actiondata.csv`. `removed_console_zero_start` marks a suppressed
+historical increment (Falco 184). Peach and Zelda's grabs already have adjusted keys;
+Falcon and Ganondorf's grounded side-B activation also has a packaged offset.
+Console normalization alone never shifts packaged keys or supplies missing samples.
+`duration_frames` is unknown. `frame_count()` and `total_frames` retain the last
+key, not the number of samples. Marth jab 2 has 27 samples at 1 and 3–28,
+with the first recorded flag at 22. The Yoshi `14:342` sentinel
+remains in raw results without creating a timed interval.
+
+`iasa()` and `iasa_frame` retain their numeric behavior and the legacy `IASA`
+tag includes estimates. Check `timing.iasa_source`: `recorded_flag` carries
+`recorded_iasa_frame`; `last_sample_fallback` uses the last key without a flag;
+`no_recorded_attack` means no attack in the CSV; `unavailable` means no timed
+samples. Fox and Pichu up tilt both return 23, but only Fox has the flag.
+Neither a fallback nor a historical flag certifies a live punish window.
+`melee.bot.framedata_query.get_timing_evidence(Character, Action)` also accepts
+identities without rows; structured and raw queries retain their missing-row errors.
+
 ## Prediction limitations
 
 The geometry is an unblended unit-rate fighter-root pose at scale 1, facing
@@ -895,6 +923,33 @@ and [Roy's grounded third down](sweetspot-roster-audit/branch-frame-origins.md#g
 the recorded deltas are facing-relative. Mirrored setups can therefore
 give different predictions even **after** the missing second sample.
 Do not adjust frame keys to compensate. See [#63](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/63).
+
+`FrameData.predict_contact(attacker, defender, stage, *, hitbox_id=None,
+phase_id=None, spot=None)` checks frames strictly after `attacker.action_frame`.
+`ContactPrediction.outcome` is `estimated_contact` (public `frame`),
+`estimated_miss` (including `target_ineligible` and `window_elapsed`), or
+`unknown` (`missing_movement` or `missing_geometry`, with `missing_frame`
+when known). A missing movement sample before a future pose invalidates the
+projection, even if a later sample exists. Pichu `23:347` from 3 lacks movement
+at 4; Popo `10:343` from 11 lacks it at 12. Unselected CSV slots lack target
+flags and projectile geometry. Explicit unmatched selectors still raise
+`HitboxPhaseError`. Reads never extend the shared recording.
+
+`window_elapsed` refers only to the chosen source. From Kirby's down-air
+landing at 1, the last recorded active CSV slot has elapsed, but selecting
+ID 0 reports missing movement at 2. Neither result determines the live
+landing rate. From 5, both Links' aerial tethers report missing geometry
+at the projectile marker at 6. From 7, all six grounded tether grabs report
+the same limitation at 8. Once the marker passes, the estimate considers
+only future recorded slots. Both predictors share the [Samus tether direction
+limitation](#tether-aerials); mirroring travel does not correct slot positions.
+
+For both geometry sources, `predict_contact` applies recorded horizontal travel
+in the action's starting direction. It reverses the observed facing when the
+current sample has `facing_changed`; without a current sample it assumes the
+observed facing was the starting one. Live velocity already uses world coordinates.
+From frame 1, Fox's dash attack against Mario at ±25 estimates contact at 4 in
+both directions. Legacy `in_range` adds recorded X unchanged (right 4, left 0).
 
 Both Challenger and Evolve receive local read-only `get_framedata`,
 `get_hitbox_phases`, and `get_raw_framedata_csv` tools. Raw CSV tools cannot
