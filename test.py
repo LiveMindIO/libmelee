@@ -1116,13 +1116,25 @@ class PostFrameParsingTests(unittest.TestCase):
                         [stream.step(fighter, motion, raw).action_frame for raw in (0, 1, 1, 2)],
                         [1, 2, 2, 3],
                     )
-            for motion in (266, 269, 271, 272, 273, 274):
+            for motion in (269, 271, 272, 273, 274):
                 with self.subTest(fighter=fighter, motion=motion):
                     self.assertEqual(
                         [stream.step(fighter, motion, raw).action_frame for raw in (0, 1, 2)],
                         [0, 1, 2],
                     )
         self.assertEqual([stream.step(1, 268, raw).action_frame for raw in (33, 34, 0, 1)], [34, 35, 1, 2])
+
+    def test_shouldered_wait_preserves_advanced_entry_and_wrap(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            with self.subTest(fighter=fighter):
+                for first in (0, 1):
+                    stream.step(fighter, 270, 10)
+                    raw = (first, first + 1, 12.5, 12.5, 49, 0)
+                    self.assertEqual(
+                        [stream.step(fighter, 266, t).action_frame for t in raw],
+                        [first + 1, first + 2, 13, 13, 50, 1],
+                    )
 
     def test_cargo_throw_transfers_and_fractional_throws_keep_the_supplied_clock(self) -> None:
         stream = CounterStream()
