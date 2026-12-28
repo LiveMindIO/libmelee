@@ -10,7 +10,10 @@ POST_FRAME_ONE_STARTS = ((Character.FALCO, Action.LYING_GROUND_UP),)
 # Wait and pummel restart at zero. Only Samus's wait already has a True
 # flag. See docs/hitbox-phases.md#grab-to-pull.
 POST_FRAME_ZERO_STARTS = (
-    (Character.DK, (35, 43, 71, 72, 74, 180, 181, 224, 227, 351, 356, 357, 358, 359)),
+    (Character.DK, (35, 43, 71, 72, 74, 180, 181, 351, 356, 357, 358, 359)),
+    # Capture waits, damage and releases start at zero even when the other
+    # fighter triggers the transition before the first animation update.
+    *((Character(fighter), (218, 224, 225, 227, 228, 229, 230)) for fighter in range(27)),
     (Character.MARTH, (72,)),
     (Character.PEACH, (212, 214, 360)),
     (Character.ZELDA, (212, 214)),
@@ -51,8 +54,9 @@ POST_FRAME_ZERO_STARTS = (
     # Rollout freezes at zero until the end animation. Startup advances
     # on entry; the two charge loops (348/356) already have True flags.
     (Character.JIGGLYPUFF, (349, 350, 351, 352, 353, 357, 358, 359, 360, 361, 362)),
-    # Separate fresh entries around Rollout: FallSpecial and platform drop.
-    (Character.JIGGLYPUFF, (35, 244)),
+    (Character.JIGGLYPUFF, (35,)),
+    # Common Pass starts at zero; only 7 and 25 have historical increments.
+    *((Character(fighter), (244,)) for fighter in range(27) if fighter not in (7, 25)),
     # Descent and wait each restart Wait1 at zero. See docs/hitbox-phases.md#halo-clocks.
     (Character.PEACH, (12, 13)),
     (Character.ZELDA, (12,)),

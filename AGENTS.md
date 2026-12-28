@@ -314,6 +314,10 @@ uv pip install --python .venv/bin/python .
   (212→213, 214→215). Tether pulls retain grab time; Yoshi's standing
   pull can seek. Wait 216 and pummel 217 start fresh, including the
   return to wait. Samus 216 already has a `True` flag.
+- Common platform drop 244 starts at raw zero. IDs 7 and 25 already
+  increment via `actiondata.csv`; apply the supplement only to the rest.
+- Capture waits, damage and releases use raw + 1 even when the first
+  packet has advanced to public 2. Keep pulls 223/226 unshifted.
   Never infer a new start from a wrapped or truncated counter. Read sparse
   frame rows without inserting empty entries into shared `FrameData`.
   [Grabs and follow-up jabs](docs/sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
