@@ -479,7 +479,7 @@ These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
 entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
-outside `actiondata.csv`. The 426 Console additions include those 14,
+outside `actiondata.csv`. The 637 Console additions include those 14,
 54 pulls, four grab overrides, 24 additional waits, 27 pummels,
 two grounded side-B activations, 93 additional aerial landings,
 three carried flights, Fox 355, DK 227, seven DownStand entries, four
@@ -491,8 +491,10 @@ Giant Punch loop/cancel entries, six Kirby Cutter/Stone motions, Ness
 [five missed-tech bounces](#knockdown-recordings),
 [two special landings](#wavedash-recordings),
 [36 additional shield clocks](#shield-recordings),
-[two frozen cargo clocks](#cargo-recordings) and
-[81 shouldered clocks](#shouldered-recordings). Of the 426, 27 have
+[two frozen cargo clocks](#cargo-recordings),
+[81 shouldered clocks](#shouldered-recordings),
+[24 more platform drops](#deployed-match-recordings) and
+[187 more capture and release clocks](capture-clocks.md). Of the 637, 27 have
 CSV rows. Separately, Console removes one historical increment on
 Falco 184, a wait with no CSV rows.
 DK 227 shares DK 224's clock but is absent from the fixture.
@@ -761,6 +763,29 @@ whole wavedash from shine. The previous wheel failed all 48 handoffs.
 ```sh
 python -B scripts/extract-grounded-entries.py --reflector "$TRACE_ROOT/shine" | cmp - test_artifacts/reflector_inputs.jsonl
 python -m unittest test_reflector_inputs test_wavedash_inputs
+```
+
+### Deployed match recordings
+
+The first six available matches per fighter in a snapshot of Zelda,
+Mewtwo, Jigglypuff and DK history gave 22 distinct finalized games.
+Check the decoded size and SHA-256 against the API before retaining
+each `.slp` and its `.sha256` sidecar. The [reducer](../../scripts/reduce_platform_drop.py)
+pins that set independently of the changing match list. It checks
+207,972 game frames and 450,975 PRE/POST pairs, including nested Nana.
+Only reduced numeric observations are checked in.
+
+Three games contain all 34 platform drops: IDs 2 (10), 3 (3), 9 (1)
+and 20 (20). Grounded 39 raw 3 precedes airborne 244 raw 0. The next
+packet continues 244 at raw 1 in 27 cases and enters down air at
+raw 1 in seven. Public sequences are 3→1→2 and 3→1→1. The earlier
+[Puff trials](puff-clocks.md) and common Pass dispatch support the
+mapping; this corpus does not cover every fighter or shield drop.
+For the same corpus's grab observations see [capture clocks](capture-clocks.md).
+
+```sh
+python scripts/reduce_platform_drop.py "$TRACE_ROOT/public-matches" | cmp - test_artifacts/platform_drop_clocks.jsonl
+python -m unittest test_platform_drop_clocks
 ```
 
 ### Cargo recordings
@@ -1219,14 +1244,16 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/wavedash_clocks.jsonl`: `02ef36cff4c80babaa4f42a6e93d4d1cc2085bc6a3cfbdee332b18affd07cfd3`
 - `test_artifacts/reflector_inputs.jsonl`: `867b20f33426bd09debb1e86b50e83ce4c109796d03277dbdaaef8b3e733af16`
 - `test_artifacts/cargo_clocks.jsonl`: `d15ecbcf69871553086e46819d4e8a36d2a39997a11bf59de1e2fb52efd8878a`
+- `test_artifacts/platform_drop_clocks.jsonl`: `3cc4c3ad2bc3407b43f23b72e08cdb11c91965262bd4bb6c411f73ad111ad0c3`
 - `test_artifacts/squall_clocks.jsonl`: `afaaf86cb0e89dfd5c39e4c0edb43e016bbcd10a96aa9ea86742b7cd022fc85c`
 - `test_artifacts/guard_clocks.jsonl`: `33f5cfe26089bf83ae32cc4006c457fd5029d1da53d5055f1a7148a74f272947`
 - `test_artifacts/dance_entries.jsonl`: `9224bf8fe11dfbdd41d2dae9bb08066a1944d7f16d180f6027067cb83f7911d0`
 - `test_artifacts/dance_thirds.jsonl`: `7a78797d600b73a1ed4c7d2aa50d10497268a3eb51ff26199ff7378a4adaec06`
 - `test_artifacts/dance_windows.jsonl`: `9d378f6b08e5b24dda1061a12118fc36039a01aea9ced498977128aa276ed054`
 - `test_artifacts/grab_entries.jsonl`: `2865fba877397c332988afc2670627ca6bdd5db5ae6e33629a5692ccb1b4bc18`
-- `origins.json`: `ac636fc2ff711f717e7e1e3eebaf98a719c84fbfbebf7fffd6ff67cfbaaf8a51`
-- `origins.json` without `--disc-report`: `da8249999c6deed9985f998618aae8f77ccb46adcdc7ba2d640b1477a2959acc`
+- `test_artifacts/capture_clocks.jsonl`: `8a38b33baa9b1977a758ae3e8c290aff6ea73b4ca70df60a74938a3eeb18222c`
+- `origins.json`: `9ecd720c4bdf4be2dc0143e955c62b5fe2d369f96c94d6830bfa98b7409f52a9`
+- `origins.json` without `--disc-report`: `66521f8906da497007df240097e77b2cbe8e742c10c5af0859aa6572999bcee1`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.
