@@ -264,7 +264,12 @@ not a captured turn. Use game ticks or the montage to track charge.
 
 Two adjacent Jigglypuff motions start separate counters.
 [Platform drop](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_Pass.c#L92-L102)
-`15:244` starts at raw 0, observed through 21 (public 1–22).
+`244` starts at raw 0 at unit rate for all 27 internal fighter IDs.
+Historical flags cover 7 and 25; Console supplements the other 25,
+including Puff. Puff was observed through raw 21 (public 1–22).
+Across 22 match replays, 34 additional raw-zero entries came from
+IDs 2, 3, 9 and 20. The other IDs rely on shared dispatch, not a
+recorded start. This does not change when the stick can request fast fall.
 [Helpless fall](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftCommon/ftCo_FallSpecial.c#L40-L55)
 `15:35` after air end restarts at raw 0 and wraps 7→0 (public 8→1).
 Neither has a movement recording or catalog phase.
@@ -442,7 +447,7 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console adds 426 zero-origin pairs: these 14 starts, DK's
+`actiondata.csv`. Console adds 637 zero-origin pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
 [Fox 355](#up-special-launches), [three carried flights](#carried-launches),
@@ -456,8 +461,9 @@ adjacent movement clocks](#rollout), [five halo clocks](#halo-clocks),
 [five missed-tech bounces](#missed-tech-and-getup-wait),
 [two special landings](#special-landing),
 [36 additional shield clocks](#shield-clocks),
-[two frozen cargo clocks](#cargo-clocks) and
-[81 shouldered walk and turn clocks](#shouldered-clocks).
+[two frozen cargo clocks](#cargo-clocks),
+[81 shouldered walk and turn clocks](#shouldered-clocks),
+[24 more platform drops](#rollout) and 187 more capture and release clocks.
 Only 27 additions have CSV rows. Separately, Console removes the
 historical increment for Falco's face-up wait.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
@@ -475,9 +481,16 @@ DK `3:224` and `3:227` share an origin. `ftCo_CaptureWait.c:90,188`
 starts both at zero without an extra update; lines 225–226, 265–266 and
 298–299 carry the current time between them. Using different offsets would
 introduce a discontinuity. The replay witnesses DK 224 at raw 0, **not**
-DK 227. The latter is a callback-based extension, not a fifteenth replay
-witness. Marth 227 already reports 1 on frames 915 and 1119. Leave both
-Marth states unshifted; a first visible packet need not be the first tick.
+DK 227. Other match replays show both DK and Marth 227 at raw zero.
+Marth 227 on frames 915 and 1119 of the bundled replay already advanced
+to raw 1, so both observations are public 2. Do not rebase at the first
+visible packet or choose an offset by port.
+
+Apply raw + 1 to grabber release 218, victim waits 224/227, pummel
+reactions 225/228 and releases 229/230. High/low transfers preserve
+animation time. Keep repeated counters, mash-related skips and wraps.
+Victim pulls 223/226 advance once on entry and need no increment.
+These are counter corrections, not changes to input or damage rules.
 
 Animation time is not elapsed game time. For instance, DK's special landing
 advances 1→4→7; cargo knee bend repeats 1. A carried transition does not reset

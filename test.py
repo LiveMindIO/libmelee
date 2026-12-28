@@ -1268,17 +1268,19 @@ class PostFrameParsingTests(unittest.TestCase):
         self.assertTrue(nana_state.can_jump())
 
     def test_capture_wait_transitions_keep_the_same_animation_clock(self) -> None:
-        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_2.slp", allow_old_version=True)
-        for character, raw_start in ((melee.Character.DK, 0), (melee.Character.MARTH, 1)):
-            player = melee.PlayerState(character=character)
-            state = melee.GameState(players={1: player})
-            for raw in (raw_start, 6, 12):
-                for action in (224, 227, 224):
-                    with self.subTest(character=character, raw=raw, action=action):
-                        player.action = melee.Action(action)
-                        player.action_frame = raw
-                        console._Console__fixframeindexing(state)
-                        self.assertEqual(player.action_frame, raw + 1 - raw_start)
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (218, 224, 225, 227, 228, 229, 230):
+                with self.subTest(fighter=fighter, motion=motion):
+                    for raw in (0, 1, 1, 3, 11, 0):
+                        self.assertEqual(stream.step(fighter, motion, raw).action_frame, raw + 1)
+            for motion in (223, 226):
+                for raw in (1, 2):
+                    self.assertEqual(stream.step(fighter, motion, raw).action_frame, raw)
+        for fighter in range(27):
+            with self.subTest(transfer=fighter):
+                for motion in (224, 227, 224, 225, 228, 225):
+                    self.assertEqual(stream.step(fighter, motion, 6).action_frame, 7)
 
     def test_grab_clocks_keep_pull_time_and_restart_wait_and_pummel(self) -> None:
         console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_2.slp", allow_old_version=True)
@@ -1380,6 +1382,13 @@ class PostFrameParsingTests(unittest.TestCase):
             for raw in (0, 1, 2, 17, 0, 1, 2):
                 self.assertEqual(stream.step(4, start + 1, raw, air=air).action_frame, raw + 1)
         self.assertEqual(stream.step(4, 354, 3).action_frame, 4)
+
+    def test_platform_drop_starts_at_one_for_every_fighter(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            with self.subTest(fighter=fighter):
+                for raw in (0, 1, 1, 3, 21, 0):
+                    self.assertEqual(stream.step(fighter, 244, raw, air=True).action_frame, raw + 1)
 
     def test_puff_platform_drop_and_helpless_fall_use_their_own_clocks(self) -> None:
         stream = CounterStream()
@@ -1766,7 +1775,7 @@ class SLPFile(unittest.TestCase):
             (1307, 2): (43, 1), (1308, 2): (43, 1), (1309, 2): (43, 2),
             (19, 3): (43, 1), (898, 3): (72, 1), (899, 3): (72, 3),
             (934, 2): (356, 1), (937, 2): (356, 1), (938, 2): (358, 1), (941, 2): (358, 1),
-            (148, 2): (224, 1), (915, 3): (227, 1), (1119, 3): (227, 1),
+            (148, 2): (224, 1), (915, 3): (227, 2), (1119, 3): (227, 2),
             (140, 3): (212, 1), (146, 3): (212, 7), (147, 3): (213, 8), (148, 3): (216, 1),
             (2808, 3): (214, 1), (2817, 3): (214, 10), (2818, 3): (215, 11), (2819, 3): (216, 1),
             (1110, 2): (212, 1), (1117, 2): (212, 8), (1118, 2): (213, 9), (1119, 2): (216, 1),
