@@ -33,6 +33,13 @@ def recordings() -> list[Run]:
 
 
 class CollisionClockTests(unittest.TestCase):
+    def test_rebound_and_ice_preserve_no_animation_predecessors(self) -> None:
+        stream = CounterStream()
+        for fighter, prior, motion in ((3, 237, 238), (15, 325, 326)):
+            with self.subTest(fighter=fighter):
+                self.assertEqual(stream.step(fighter, prior, -1).action_frame, -1)
+                self.assertEqual(stream.step(fighter, motion, 0).action_frame, 1)
+
     def test_archived_transitions_and_rates(self) -> None:
         self.assertEqual(
             hashlib.sha256(FIXTURE.read_bytes()).hexdigest(),
