@@ -1232,7 +1232,10 @@ Only the first three table rows belong to the [68 normal projections](normal-fra
 From this checkout, use a clean extractor worktree at
 `d255abefd162cfb63aabe875fb99aec4b62726ef` and a local NTSC-U 1.02 disc.
 Set `EXTRACTOR` and `ISO` to their paths. For a disc-free run omit the
-first two commands and the `--disc-report` argument.
+first two commands, the `--disc-report disc-report.json` argument
+and the `scripts/action_dispositions.py` comparison. That comparison
+requires the paired report. `test_action_dispositions` checks the
+published ledger without a disc.
 
 ```sh
 PYTHONPATH="$EXTRACTOR" python scripts/audit-disc-frame-origins.py \
@@ -1255,6 +1258,8 @@ python -m unittest test_charge_witnesses test_relative_witnesses
 python -m unittest test_rollout_witnesses test_launch_witnesses test_respawn_witnesses test_jump_witnesses
 python -m unittest test_dance_witnesses test_knockdown_clocks test_wavedash_clocks
 python -m unittest test_cargo_clocks test_guard_clocks test_reflector_inputs test_wavedash_inputs
+python -m unittest test_shouldered_wait test_capture_clocks test_platform_drop_clocks
+python -m unittest test_pass_movement test_sleep_clocks test_collision_clocks
 python -m unittest test_loop_witnesses test_inhale_clocks test_sheik_clocks test_puff_clocks test_mewtwo_clocks test_landing_clocks
 python -m unittest test.PostFrameParsingTests.test_grab_clocks_keep_pull_time_and_restart_wait_and_pummel \
   test.SLPFile.test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction
