@@ -51,6 +51,7 @@ from test_pikachu_witnesses import PikachuWitnessTests as PikachuWitnessTests
 from test_platform_drop_clocks import PlatformDropClocks as PlatformDropClocks
 from test_pass_movement import PassMovementTests as PassMovementTests
 from test_sleep_clocks import SleepClockTests as SleepClockTests
+from test_shouldered_wait import ShoulderedWaitTests as ShoulderedWaitTests
 from test_plumber_clocks import PlumberClockTests as PlumberClockTests
 from test_puff_clocks import PuffClockTests as PuffClockTests
 from test_recorder_origins import RecorderOriginTests as RecorderOriginTests

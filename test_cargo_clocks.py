@@ -30,7 +30,9 @@ class CargoClockTests(unittest.TestCase):
                 for span in spans:
                     start, _, motion, air, *_, raw, archived = span
                     self.assertEqual(start, frame)
-                    shift = (fighter == 3 and motion in (357, 359)) or (fighter == 1 and motion in (227, 267, 268, 270))
+                    shift = (fighter == 3 and motion in (357, 359)) or (
+                        fighter == 1 and motion in (227, 266, 267, 268, 270)
+                    )
                     if motion == 227:
                         self.assertEqual((fighter, start, raw), (1, 389, [2 - port, 3 - port]))
                     with self.subTest(port=port, fighter=fighter, motion=motion, start=start):
@@ -40,7 +42,7 @@ class CargoClockTests(unittest.TestCase):
                         changed[motion] += len(raw)
                     frame += len(raw)
                 self.assertEqual(frame, 827)
-        self.assertEqual(changed, {357: 196, 359: 128, 227: 4, 267: 52, 268: 114, 270: 22})
+        self.assertEqual(changed, {357: 196, 359: 128, 227: 4, 266: 656, 267: 52, 268: 114, 270: 22})
 
     def test_walk_and_turn_restart_but_wait_depends_on_order(self) -> None:
         stream = CounterStream()

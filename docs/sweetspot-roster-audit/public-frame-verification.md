@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `fad87b073378f1720cf46aab654df82946da7607`. The checks below verify
+at `c7bb870f03cfbc0837d03aefb92e7d9725749805`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -210,8 +210,11 @@ four groups:
   rebound stops and four ice states.
 - 40 throw or victim fractions between 0.877 and 0.962, truncated to 0.
 - Two rescaled [walk phases](pass-movement.md).
-- 21 [shouldered waits](#shouldered-recordings) (266). Their origin
-  remains unresolved; do not infer it from the first visible packet.
+- 21 [shouldered waits](#shouldered-recordings) (266), resolved below.
+
+From `fad87b0` to `c7bb870`, both reports add only 27 victim wait
+pairs. The 223 wait samples gain one. The remaining 682 nonpositive
+entries are the first three groups above. Preserve all of them.
 
 This accounts for the observed entries, not every possible dispatch.
 
@@ -499,7 +502,7 @@ These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
 entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
-outside `actiondata.csv`. The 813 Console additions include those 14,
+outside `actiondata.csv`. The 840 Console additions include those 14,
 54 pulls, four grab overrides, 24 additional waits, 27 pummels,
 two grounded side-B activations, 93 additional aerial landings,
 three carried flights, Fox 355, DK 227, seven DownStand entries, four
@@ -512,11 +515,11 @@ Giant Punch loop/cancel entries, six Kirby Cutter/Stone motions, Ness
 [two special landings](#wavedash-recordings),
 [36 additional shield clocks](#shield-recordings),
 [two frozen cargo clocks](#cargo-recordings),
-[81 shouldered clocks](#shouldered-recordings),
+[108 shouldered clocks](#shouldered-recordings),
 [24 more platform drops](#deployed-match-recordings) and
 [187 more capture and release clocks](capture-clocks.md),
 [54 movement clocks](pass-movement.md), [108 sleep and bind clocks](sleep-clocks.md)
-and [14 replay-backed exceptions](collision-clocks.md). Of the 813, 27 have
+and [14 replay-backed exceptions](collision-clocks.md). Of the 840, 27 have
 CSV rows. Separately, Console removes one historical increment on
 Falco 184, a wait with no CSV rows.
 DK 227 shares DK 224's clock but is absent from the fixture.
@@ -862,8 +865,29 @@ wait requests preserve the running clock. No one mashed.
 The [shared dispatch](../hitbox-phases.md#shouldered-clocks) and DK-supplied
 animations justify the other 26 contexts per motion. Those controls are
 synthetic, not additional recordings. The walk selector adds 0–2 to
-266; neither its fastest path nor the turn requests 269. Leave 266,
-269 and releases unchanged. No CSV row or pose was added.
+266; neither its fastest path nor the turn requests 269. Keep 269
+and releases unchanged. No CSV row or pose was added.
+
+**Wait 266.** Both callbacks in `ftCo_CargoWait.c:31–49` reach
+`ftCo_Shouldered.c:30–55`. Fresh entry starts at zero; a request
+while already waiting skips the motion change. At 405 and 668,
+`ftCo_Throw.c:296–307` and `ftCo_CargoTurn.c:49–50` can request wait
+before the victim advances. Raw 1 is then public 2, not a new origin.
+All 656 mirrored Fox samples gain one; eight wraps become 50→1.
+
+Five of the [22 deployed games](#deployed-match-recordings) contain
+21 waits on P1 opposite P2 DK. Victims 2, 10, 11, 16 and 22 enter at
+raw 0. Across 223 samples there are 141 unit advances, 60 double
+advances and one wrap. One 83-frame wait continues through DK landing
+and returning to cargo wait at raw 10 and 26. These packets establish
+progression, not which inputs changed the rate. No fractional wait
+occurred. The [tests](../../test_shouldered_wait.py) compare the archived
+counters with synthetic Console parsing, not live bot input latency.
+
+```sh
+python -m scripts.reduce_shouldered_wait "$TRACE_ROOT/public-matches" | cmp - test_artifacts/shouldered_wait.jsonl
+python -m unittest test_shouldered_wait test_cargo_clocks
+```
 
 ### Shield recordings
 
@@ -1280,8 +1304,9 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/pass_movement.jsonl`: `f4f612c3c11aeb509312e0f8d8283d14a4bd02ac090c3dbfef5fc075010cb281`
 - `test_artifacts/sleep_clocks.jsonl`: `932c89a10a258d4b0039c8705b1a595c17b7f644b36c2c9f2868686c0d499da0`
 - `test_artifacts/collision_clocks.jsonl`: `b09b4fce02b78e9e312e05829e13092fccd9794fde32108237e91d118562df70`
-- `origins.json`: `a08b599bf4d0b9acf7a2bff5c94e7c319efd283269254837362731e688e2e7cc`
-- `origins.json` without `--disc-report`: `a2e3881815e8ecdd1a327f563b8832deb30a4ab261de0a21d543a697c89fd8fe`
+- `test_artifacts/shouldered_wait.jsonl`: `0576fa55950aa919a71f0bd5254e76ffe54df5d348782b9628bb8106abc6ef9e`
+- `origins.json`: `0afaee3e8186320fc0c14b3d76d30953149206d1301d650640d81f74a51b3dee`
+- `origins.json` without `--disc-report`: `c2548f483ce8de49ad6c31fa2b7a9f73d362af0950c1e4df326230ae502f9011`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.
