@@ -2,7 +2,7 @@
 
 Follow-up to [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61),
 based on [PR #50](https://git.jacoby6000.com/LiveMindIO/libmelee/pulls/50)
-at `2dabe3a8849c32e54c75e62f1f8c779e6d36aacd`. The checks below verify
+at `fad87b073378f1720cf46aab654df82946da7607`. The checks below verify
 source preservation and reviewed conversions. The [collision witnesses](collision-witnesses.md)
 and [entry traces](normal-frame-origins.md#collision-witnesses) cover
 specific paths, not roster-wide live timing.
@@ -200,6 +200,20 @@ From `984b492` to `2dabe3a` both reports add only 211 Console pairs:
 games 7,641 of 450,975 counters change. Of 34,491 action entries, 812
 still have nonpositive public counters, down from 1,193. These include
 negative guard clocks and fractional throws; do not clamp them to 1.
+
+From `2dabe3a` to `fad87b0` both reports add only 176 Console pairs.
+The same 22 games change 16,653 counters and 109 previously nonpositive
+entries become positive. All 703 remaining nonpositive entries fall into
+four groups:
+
+- 640 raw −1 observations: 532 guard, 54 death, 48 entry end, two
+  rebound stops and four ice states.
+- 40 throw or victim fractions between 0.877 and 0.962, truncated to 0.
+- Two rescaled [walk phases](pass-movement.md).
+- 21 [shouldered waits](#shouldered-recordings) (266). Their origin
+  remains unresolved; do not infer it from the first visible packet.
+
+This accounts for the observed entries, not every possible dispatch.
 
 ### Special actions retaining their keys
 
@@ -485,7 +499,7 @@ These sets overlap. Use the report for exact membership.
 
 The Fox fixture has no public zero. In the DK/Marth fixture, 33 raw-zero
 entries establish fresh starts for [14 pairs](../hitbox-phases.md#replay-counter-witnesses)
-outside `actiondata.csv`. The 637 Console additions include those 14,
+outside `actiondata.csv`. The 813 Console additions include those 14,
 54 pulls, four grab overrides, 24 additional waits, 27 pummels,
 two grounded side-B activations, 93 additional aerial landings,
 three carried flights, Fox 355, DK 227, seven DownStand entries, four
@@ -500,7 +514,9 @@ Giant Punch loop/cancel entries, six Kirby Cutter/Stone motions, Ness
 [two frozen cargo clocks](#cargo-recordings),
 [81 shouldered clocks](#shouldered-recordings),
 [24 more platform drops](#deployed-match-recordings) and
-[187 more capture and release clocks](capture-clocks.md). Of the 637, 27 have
+[187 more capture and release clocks](capture-clocks.md),
+[54 movement clocks](pass-movement.md), [108 sleep and bind clocks](sleep-clocks.md)
+and [14 replay-backed exceptions](collision-clocks.md). Of the 813, 27 have
 CSV rows. Separately, Console removes one historical increment on
 Falco 184, a wait with no CSV rows.
 DK 227 shares DK 224's clock but is absent from the fixture.
@@ -1261,8 +1277,11 @@ Reference SHA-256, using the commands and replay order above:
 - `test_artifacts/dance_windows.jsonl`: `9d378f6b08e5b24dda1061a12118fc36039a01aea9ced498977128aa276ed054`
 - `test_artifacts/grab_entries.jsonl`: `2865fba877397c332988afc2670627ca6bdd5db5ae6e33629a5692ccb1b4bc18`
 - `test_artifacts/capture_clocks.jsonl`: `8a38b33baa9b1977a758ae3e8c290aff6ea73b4ca70df60a74938a3eeb18222c`
-- `origins.json`: `9ecd720c4bdf4be2dc0143e955c62b5fe2d369f96c94d6830bfa98b7409f52a9`
-- `origins.json` without `--disc-report`: `66521f8906da497007df240097e77b2cbe8e742c10c5af0859aa6572999bcee1`
+- `test_artifacts/pass_movement.jsonl`: `f4f612c3c11aeb509312e0f8d8283d14a4bd02ac090c3dbfef5fc075010cb281`
+- `test_artifacts/sleep_clocks.jsonl`: `932c89a10a258d4b0039c8705b1a595c17b7f644b36c2c9f2868686c0d499da0`
+- `test_artifacts/collision_clocks.jsonl`: `b09b4fce02b78e9e312e05829e13092fccd9794fde32108237e91d118562df70`
+- `origins.json`: `a08b599bf4d0b9acf7a2bff5c94e7c319efd283269254837362731e688e2e7cc`
+- `origins.json` without `--disc-report`: `a2e3881815e8ecdd1a327f563b8832deb30a4ab261de0a21d543a697c89fd8fe`
 
 For catalog regeneration, follow [the pinned extractor procedure](../hitbox-phases.md#regeneration)
 with a temporary output path, then `cmp` against the checked-in JSON.

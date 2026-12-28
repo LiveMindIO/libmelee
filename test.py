@@ -21,6 +21,7 @@ from frame_witness import CounterStream
 from test_action_dispositions import ActionDispositionTests as ActionDispositionTests
 from test_bowser_clocks import BowserClockTests as BowserClockTests
 from test_capture_clocks import CaptureClockTests as CaptureClockTests
+from test_collision_clocks import CollisionClockTests as CollisionClockTests
 from test_cargo_clocks import CargoClockTests as CargoClockTests
 from test_charge_witnesses import ChargeWitnessTests as ChargeWitnessTests
 from test_climber_clocks import ClimberClockTests as ClimberClockTests
@@ -48,6 +49,8 @@ from test_ness_clocks import NessClockTests as NessClockTests
 from test_peach_clocks import PeachClockTests as PeachClockTests
 from test_pikachu_witnesses import PikachuWitnessTests as PikachuWitnessTests
 from test_platform_drop_clocks import PlatformDropClocks as PlatformDropClocks
+from test_pass_movement import PassMovementTests as PassMovementTests
+from test_sleep_clocks import SleepClockTests as SleepClockTests
 from test_plumber_clocks import PlumberClockTests as PlumberClockTests
 from test_puff_clocks import PuffClockTests as PuffClockTests
 from test_recorder_origins import RecorderOriginTests as RecorderOriginTests

@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import struct
+from collections.abc import Iterator
 from pathlib import Path
 
 CORPUS = "050d6cfb06d102fbea34fe1644f4e55724472eea8b8a26187cb2e59f69270503"
@@ -38,14 +39,19 @@ def capture_runs(data: bytes, ordinal: int) -> list[list[int]]:
     return result
 
 
-def reduce_capture_clocks(root: Path) -> None:
+def archived_replays(root: Path) -> Iterator[bytes]:
     sources = sorted((p.with_suffix(".sha256").read_text(), p) for p in root.glob("*.slp"))
     if len(sources) != 22 or hashlib.sha256("".join(digest for digest, _ in sources).encode()).hexdigest() != CORPUS:
         raise ValueError("expected the 22 archived replays")
-    for ordinal, (digest, path) in enumerate(sources):
+    for digest, path in sources:
         data = path.read_bytes()
         if hashlib.sha256(data).hexdigest() != digest:
             raise ValueError("replay hash mismatch")
+        yield data
+
+
+def reduce_capture_clocks(root: Path) -> None:
+    for ordinal, data in enumerate(archived_replays(root)):
         for row in capture_runs(data, ordinal):
             print(json.dumps(row, separators=(",", ":")))
 

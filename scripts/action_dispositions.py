@@ -269,7 +269,7 @@ def render(report: Report) -> str:
     header = f"""# Action dispositions for [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61)
 
 **Open.** This ledger covers all 1,592 historical CSV contexts at
-[2dabe3a](https://git.jacoby6000.com/LiveMindIO/libmelee/commit/2dabe3a8849c32e54c75e62f1f8c779e6d36aacd).
+[fad87b0](https://git.jacoby6000.com/LiveMindIO/libmelee/commit/fad87b073378f1720cf46aab654df82946da7607).
 Each row records the package decision and the evidence still needed.
 Links point to review families or the [inventory](public-frame-verification.md#remaining-inventory).
 They do not certify a live path. Preserve raw keys, signatures and sampled poses.
