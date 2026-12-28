@@ -447,7 +447,7 @@ and the inactive sample at 29. No live Young Link result is implied.
 
 `test_artifacts/test_game_2.slp` (Slippi 2.0.1) contains 33 fresh starts
 with a raw post-frame float of exactly zero in 14 contexts absent from
-`actiondata.csv`. Console adds 637 zero-origin pairs: these 14 starts, DK's
+`actiondata.csv`. Console adds 813 zero-origin pairs: these 14 starts, DK's
 paired capture wait, [54 pulls, four grab overrides, 24 additional waits
 and 27 pummels](#grab-to-pull), two grounded side-B activations,
 [Fox 355](#up-special-launches), [three carried flights](#carried-launches),
@@ -463,7 +463,8 @@ adjacent movement clocks](#rollout), [five halo clocks](#halo-clocks),
 [36 additional shield clocks](#shield-clocks),
 [two frozen cargo clocks](#cargo-clocks),
 [81 shouldered walk and turn clocks](#shouldered-clocks),
-[24 more platform drops](#rollout) and 187 more capture and release clocks.
+[24 more platform drops](#rollout), 187 more capture and release clocks,
+[54 movement, 108 sleep and bind and 14 additional replay-backed clocks](#movement-and-status-reactions).
 Only 27 additions have CSV rows. Separately, Console removes the
 historical increment for Falco's face-up wait.
 `test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction`
@@ -679,6 +680,24 @@ release deadline or change `MultishineMontage`.
 [shine-start]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftFox/ftFx_SpecialLw.c#L126-L174
 [shine-loop]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftFox/ftFx_SpecialLw.c#L258-L316
 [jump-edges]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/fighter.c#L1755-L1769
+
+### Movement and status reactions
+
+TurnRun (19), RunBrake (23), SquatWait (40), Ottotto (245) and
+MissFoot (251) use raw + 1. A brake reversal can carry the animation
+time into TurnRun, including a frozen 11→11 (public 12→12). Walk
+speed changes can rescale the prior cycle to zero. Don't rebase them.
+
+Sleep (297), sleep wait (298), wake (299) and grounded bind (300)
+start at public 1. Sleep can skip the wait. Preserve the wait's
+109→0 wrap as 110→1 and repeated bind samples. These are victim
+animation counters, not attack frames or timers for remaining effects.
+
+Additional observed zero starts: Falcon and Mewtwo 6/7, Falcon and
+Young Link 203, Young Link 247/249, DK 238/249, Samus 264, Puff
+326/345 and Nana 365. Preserve DK's fractional rebound rate and
+Puff's frozen ice jump. Do not transfer Nana's offset to Popo or
+apply a fighter's special-action timing to other fighters.
 
 ### Running and ledge timeouts
 
