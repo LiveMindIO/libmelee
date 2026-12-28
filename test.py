@@ -1341,6 +1341,43 @@ class PostFrameParsingTests(unittest.TestCase):
                 self.assertEqual(stream.step(4, start + 1, raw, air=air).action_frame, raw + 1)
         self.assertEqual(stream.step(4, 354, 3).action_frame, 4)
 
+    def test_brake_reversal_and_ledge_movement_keep_their_clocks(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (19, 23, 40, 245, 251):
+                with self.subTest(fighter=fighter, motion=motion):
+                    for raw in (0, 1, 2):
+                        self.assertEqual(stream.step(fighter, motion, raw).action_frame, raw + 1)
+            with self.subTest(reversal=fighter):
+                for motion in (23, 19):
+                    self.assertEqual(stream.step(fighter, motion, 11).action_frame, 12)
+        for fighter, motion in ((3, 16), (16, 17)):
+            self.assertEqual(stream.step(fighter, motion, 0).action_frame, 0)
+
+    def test_sleep_and_bind_preserve_wait_wrap_and_repeated_keys(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (297, 298, 299, 300):
+                with self.subTest(fighter=fighter, motion=motion):
+                    for raw in (0, 1, 1, 2):
+                        self.assertEqual(stream.step(fighter, motion, raw).action_frame, raw + 1)
+            with self.subTest(wrap=fighter):
+                for raw in (109, 0, 1):
+                    self.assertEqual(stream.step(fighter, 298, raw).action_frame, raw + 1)
+
+    def test_reaction_clocks_do_not_shift_unrelated_aliases(self) -> None:
+        stream = CounterStream()
+        for fighter, motions in (
+            (2, (6, 7, 203)), (16, (6, 7)), (20, (203, 247, 249)),
+            (3, (238, 249)), (13, (264,)), (15, (326, 345)), (11, (365,)),
+        ):
+            for motion in motions:
+                with self.subTest(fighter=fighter, motion=motion):
+                    for raw in (0, 0, 2, 4):
+                        self.assertEqual(stream.step(fighter, motion, raw).action_frame, raw + 1)
+        for fighter, motion in ((15, 325), (10, 365), (1, 365), (0, 345)):
+            self.assertEqual(stream.step(fighter, motion, 1).action_frame, 1)
+
     def test_platform_drop_starts_at_one_for_every_fighter(self) -> None:
         stream = CounterStream()
         for fighter in range(27):

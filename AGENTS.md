@@ -318,6 +318,10 @@ uv pip install --python .venv/bin/python .
   increment via `actiondata.csv`; apply the supplement only to the rest.
 - Capture waits, damage and releases use raw + 1 even when the first
   packet has advanced to public 2. Keep pulls 223/226 unshifted.
+- TurnRun can carry RunBrake time; preserve walk-cycle zeros. Sleep
+  and grounded bind use independent victim clocks. See
+  [movement and status reactions](docs/hitbox-phases.md#movement-and-status-reactions)
+  for the replay-backed exceptions, especially Nana 365 and Puff 345.
   Never infer a new start from a wrapped or truncated counter. Read sparse
   frame rows without inserting empty entries into shared `FrameData`.
   [Grabs and follow-up jabs](docs/sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)

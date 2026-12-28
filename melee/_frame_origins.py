@@ -57,6 +57,23 @@ POST_FRAME_ZERO_STARTS = (
     (Character.JIGGLYPUFF, (35,)),
     # Common Pass starts at zero; only 7 and 25 have historical increments.
     *((Character(fighter), (244,)) for fighter in range(27) if fighter not in (7, 25)),
+    # TurnRun may carry RunBrake time. Both use the same origin.
+    *((Character(fighter), (19,)) for fighter in (
+        0, 2, 3, 4, 5, 6, 8, 9, 10, 11, 13, 16, 17, 19, 21, 23, 24, 25,
+    )),
+    *((Character(fighter), (23, 40)) for fighter in (9, 19)),
+    *((Character(fighter), (245,)) for fighter in (0, 3, 9, 13, 19, 24)),
+    *((Character(fighter), (251,)) for fighter in range(27) if fighter != 25),
+    # Sleep entry, wait, wake and grounded bind each restart independently.
+    *((Character(fighter), (297, 298, 299, 300)) for fighter in range(27)),
+    # Replay-backed pairs only. In particular 345 and 365 are fighter-specific.
+    (Character.CPTFALCON, (6, 7, 203)),
+    (Character.MEWTWO, (6, 7)),
+    (Character.YLINK, (203, 247, 249)),
+    (Character.DK, (238, 249)),
+    (Character.SAMUS, (264,)),
+    (Character.JIGGLYPUFF, (326, 345)),
+    (Character.NANA, (365,)),
     # Descent and wait each restart Wait1 at zero. See docs/hitbox-phases.md#halo-clocks.
     (Character.PEACH, (12, 13)),
     (Character.ZELDA, (12,)),
