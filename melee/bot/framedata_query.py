@@ -56,7 +56,7 @@ from melee.bot.hitbox_phases import (
 from melee.bot.hitbox_phases import get_sourspots as get_sourspots
 from melee.bot.hitbox_phases import get_sweetspots as get_sweetspots
 from melee.enums import Action, AttackState, Character
-from melee.framedata import FrameData
+from melee.framedata import FrameData, TimingEvidence
 
 _MAX_CSV_ROWS: Final[int] = 200
 _SPECIAL_SLOT_ALIASES: Final[dict[str, str]] = {
@@ -464,6 +464,7 @@ class ActionSummary:
       need not be inactive frames.
     * ``iasa_frame`` — first recorded IASA flag, falling back to the last
       recorded frame for attacks without a flag. Non-attacks return ``-1``.
+    * ``timing`` — timed sample bounds, gaps and IASA provenance.
     * ``has_invulnerability`` — whether this action is classified as a
       roll/dodge/tech/getup by :meth:`FrameData.is_roll` (per the framedata
       CSV limitation, this does not carry exact per-frame iframe windows).
@@ -479,6 +480,7 @@ class ActionSummary:
     iasa_frame: int
     has_invulnerability: bool
     hitbox_active_ranges: tuple[HitboxActiveRange, ...]
+    timing: TimingEvidence = TimingEvidence()
 
 
 @dataclass(frozen=True)
@@ -564,6 +566,12 @@ def _frame_data() -> FrameData:
     query helpers so the CSV is parsed at most once.
     """
     return FrameData()
+
+
+@lru_cache(maxsize=None)
+def get_timing_evidence(character: Character, action: Action) -> TimingEvidence:
+    """Read one exact identity, including actions without historical rows."""
+    return _frame_data().timing_evidence(character, action)
 
 
 def _open_framedata_csv() -> TextIO:
@@ -677,7 +685,7 @@ def _match_actions_by_label(
     frame_data = _frame_data()
     # Independent phase evidence uses the character's authoritative action
     # table, not CSV presence. Do not admit other fighters' relative states.
-    actions = (list(frame_data.framedata[character]) if require_csv else
+    actions = (list(frame_data.framedata.get(character, {})) if require_csv else
                [action for action in Action if action_state_ident(character, action.value) is not None])
     matches: list[ResolvedAction] = []
     for action in actions:
@@ -729,7 +737,7 @@ def resolve_actions(
             action = Action(action_query)
         except ValueError as exc:
             raise FramedataQueryError(f"unknown action id: {action_query}") from exc
-        if require_csv and not frame_data.framedata[character].get(action):
+        if require_csv and not frame_data.framedata.get(character, {}).get(action):
             msg = f"no framedata for {character.name} action id {action_query}"
             raise FramedataQueryError(msg)
         return [_resolve_action_entry(character, action)]
@@ -773,7 +781,7 @@ def resolve_actions(
     if exact_matches:
         if not require_csv:
             return exact_matches
-        available = [entry for entry in exact_matches if frame_data.framedata[character].get(entry.action)]
+        available = [entry for entry in exact_matches if frame_data.framedata.get(character, {}).get(entry.action)]
         if available:
             return available
         raise FramedataQueryError(f"no framedata for {character.name} {alias_label or token}")
@@ -868,7 +876,8 @@ def _collect_tags(character: Character, actions: Sequence[ResolvedAction]) -> li
     """Build a sorted tag set summarizing the resolved actions.
 
     Tags include ``GRAB``, ``B_MOVE``, ``ATTACK``, ``ROLL``, ``SHIELD``,
-    ``IASA``, and ``PROJECTILE``. Useful for quick archetype classification of
+    ``IASA``, and ``PROJECTILE``. The legacy IASA tag includes last-sample
+    estimates; check each summary's timing. Useful for quick classification of
     a query's resolved sub-actions (e.g. a side-B that is also a grab).
     """
     frame_data = _frame_data()
@@ -885,9 +894,9 @@ def _collect_tags(character: Character, actions: Sequence[ResolvedAction]) -> li
             tags.add("ROLL")
         if frame_data.is_shield(action):
             tags.add("SHIELD")
-        if frame_data.iasa(character, action) != -1:
+        if get_timing_evidence(character, action).iasa_source in ("recorded_flag", "last_sample_fallback"):
             tags.add("IASA")
-        for _, frame in frame_data.framedata[character][action].items():
+        for frame in frame_data.framedata.get(character, {}).get(action, {}).values():
             if frame and frame["projectile"]:
                 tags.add("PROJECTILE")
                 break
@@ -906,7 +915,8 @@ def _action_segments(character: Character, action: Action) -> tuple[FrameSegment
     frame_data = _frame_data()
     # The historical Yoshi GuardHold (14:342) row is an all-inactive -1 sentinel,
     # not a timed sample. Keep it in raw queries, not in public intervals.
-    frames = sorted(frame for frame in frame_data.framedata[character][action] if frame >= 1)
+    samples = frame_data.framedata.get(character, {}).get(action, {})
+    frames = sorted(frame for frame in samples if frame >= 1)
     if not frames:
         return ()
 
@@ -916,12 +926,12 @@ def _action_segments(character: Character, action: Action) -> tuple[FrameSegment
         character,
         action,
         segment_start,
-        frame_data.framedata[character][action][segment_start],
+        samples[segment_start],
         frame_data,
     )
 
     def flush(end_frame: int) -> None:
-        sample = frame_data.framedata[character][action][segment_start]
+        sample = samples[segment_start]
         attack = frame_data.attack_state(character, action, segment_start)
         segments.append(
             FrameSegment(
@@ -941,7 +951,7 @@ def _action_segments(character: Character, action: Action) -> tuple[FrameSegment
 
     previous_frame = frames[0]
     for frame_number in frames[1:]:
-        frame = frame_data.framedata[character][action][frame_number]
+        frame = samples[frame_number]
         signature = _frame_signature(character, action, frame_number, frame, frame_data)
         if signature != previous_signature or frame_number != previous_frame + 1:
             flush(previous_frame)
@@ -963,12 +973,13 @@ def _hitbox_active_ranges(
     pulses on, off, and on again yields two ranges.
     """
     frame_data = _frame_data()
-    frames = sorted(frame for frame in frame_data.framedata[character][action] if frame >= 1)
+    samples = frame_data.framedata.get(character, {}).get(action, {})
+    frames = sorted(frame for frame in samples if frame >= 1)
     if not frames:
         return ()
     statuses: dict[int, list[tuple[int, bool]]] = {i: [] for i in (1, 2, 3, 4)}
     for frame_number in frames:
-        frame = frame_data.framedata[character][action][frame_number]
+        frame = samples[frame_number]
         statuses[1].append((frame_number, bool(frame["hitbox_1_status"])))
         statuses[2].append((frame_number, bool(frame["hitbox_2_status"])))
         statuses[3].append((frame_number, bool(frame["hitbox_3_status"])))
@@ -1028,6 +1039,7 @@ def _action_summary(character: Character, action: Action) -> ActionSummary:
         iasa_frame=frame_data.iasa(character, action),
         has_invulnerability=frame_data.is_roll(character, action),
         hitbox_active_ranges=_hitbox_active_ranges(character, action),
+        timing=get_timing_evidence(character, action),
     )
 
 
