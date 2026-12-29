@@ -6,6 +6,46 @@ remaining merge gate. See [the frame-origin contract](../hitbox-phases.md#frame-
 for source signatures versus public frame keys and
 [branch frame origins](branch-frame-origins.md) for dance follow-ups, grabs,
 jabs and Link's Spin Attack.
+The [public frame verification](public-frame-verification.md) records catalog
+regeneration, roster-wide projection checks and remaining replay gaps.
+See [respawns](public-frame-verification.md#respawn-recordings) for halo
+restarts and [jump recordings](public-frame-verification.md#jump-recordings)
+for landing inputs, jump squat, takeoff and fall.
+See [Pikachu](pikachu-witnesses.md) for frozen travel, Thunder loops and
+carried flight, [Fox and Falco](space-animal-clocks.md) for launch clocks,
+and [Zelda](zelda-clocks.md) for extra recording ticks and carried reappearance.
+See [Spin Attack](link-clocks.md), [Screw Attack](samus-clocks.md) and
+[Sing](sing-clocks.md) for repeated or resized slots, ground/air switches
+and the distinction between recorded movement and active phases.
+The [five whiff traces](special-witnesses.md) cover Kirby, DK, Samus and
+Link. [Bowser](bowser-clocks.md) separates fresh starts, seeks and landing.
+[Ness](ness-clocks.md) compares PK Thunder 2 movement with the launch clock.
+[Yoshi](yoshi-clocks.md) separates Egg Lay and Yoshi Bomb from frozen Egg Roll.
+[Peach](peach-clocks.md) distinguishes Bomber's recorded opener from
+its first static pose and Parasol's early projectile marker from fighter slots.
+[Inhale](inhale-clocks.md) wraps without recreating slots.
+[Chain](sheik-clocks.md) changes slot activity at a fixed counter.
+[Relative jabs](rapid-loop-timers.md#native-whiffs) start one tick later
+on script resumption, not on every animation wrap.
+See [Pound, Sing, Rest and Rollout](puff-clocks.md), [Shadow Ball and
+Confusion](mewtwo-clocks.md) and [landing attacks](landing-clocks.md)
+for entry-only, carried and rate-dependent prediction limits.
+The [live collision witnesses](collision-witnesses.md) separate Link's
+replacement at 14 from Zelda's create-and-clear within one tick.
+The [counter runs](collision-witnesses.md#loop-landing-and-tether-runs)
+cover rapid-jab wraps, landing rates and article-driven tether disables.
+The [ground grab witnesses](grab-witnesses.md) separate accepted grab scans
+from later collision passes, pull clocks and pummel hitlag.
+The [Hand Slap witnesses](hand-slap-witnesses.md) cover two loops and
+floor placement. See [Mario and Dr. Mario](plumber-clocks.md),
+[Marth and Roy](sword-special-clocks.md) and [Game & Watch](game-watch-clocks.md)
+for 44 special-move clocks that retain their keys, including sparse prefixes
+and Chef's early rewind.
+The [rapid-jab timer replay](rapid-loop-timers.md) compares fresh entry
+with script resumption for all seven loops.
+The [normal attack audit](normal-frame-origins.md) covers 581 entry clocks,
+including fresh grab, jab and aerial captures. It also documents Falcon's
+grounded detection transition and Samus's pose discrepancy.
 
 ## Independent accounting review: November 16
 

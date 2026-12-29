@@ -18,15 +18,63 @@ from typing_extensions import get_overloads
 
 import melee
 from frame_witness import CounterStream
+from test_action_dispositions import ActionDispositionTests as ActionDispositionTests
 from test_attack_preview import AttackPreviewTests as AttackPreviewTests
 from test_attack_variants import AttackVariantTests as AttackVariantTests
+from test_bowser_clocks import BowserClockTests as BowserClockTests
+from test_capture_clocks import CaptureClockTests as CaptureClockTests
+from test_collision_clocks import CollisionClockTests as CollisionClockTests
+from test_cargo_clocks import CargoClockTests as CargoClockTests
+from test_charge_witnesses import ChargeWitnessTests as ChargeWitnessTests
+from test_climber_clocks import ClimberClockTests as ClimberClockTests
+from test_collision_witnesses import CollisionWitnessTests as CollisionWitnessTests
 from test_contact import ContactTrackerTests as ContactTrackerTests
+from test_dance_witnesses import DanceWitnessTests as DanceWitnessTests
+from test_dk_clocks import DonkeyKongClockTests as DonkeyKongClockTests
+from test_falcon_clocks import FalconClockTests as FalconClockTests
 from test_framedata_resolution import FramedataResolutionTests as FramedataResolutionTests
+from test_game_watch_clocks import GameWatchClockTests as GameWatchClockTests
+from test_grab_witnesses import GrabWitnessTests as GrabWitnessTests
+from test_guard_clocks import GuardClockTests as GuardClockTests
+from test_hand_slap_witnesses import HandSlapWitnessTests as HandSlapWitnessTests
 from test_hitbox_phases import HitboxPhaseTests as HitboxPhaseTests
 from test_hitbox_phases import PhaseLabelCsvTests as PhaseLabelCsvTests
+from test_inhale_clocks import InhaleClockTests as InhaleClockTests
+from test_jump_witnesses import JumpWitnessTests as JumpWitnessTests
+from test_knockdown_clocks import KnockdownClockTests as KnockdownClockTests
+from test_landing_clocks import LandingClockTests as LandingClockTests
+from test_launch_witnesses import LaunchWitnessTests as LaunchWitnessTests
 from test_montage_executor import MontageExecutorTests as MontageExecutorTests
+from test_link_clocks import LinkClockTests as LinkClockTests
+from test_loop_witnesses import LoopWitnessTests as LoopWitnessTests
+from test_luigi_clocks import LuigiClockTests as LuigiClockTests
+from test_mewtwo_clocks import MewtwoClockTests as MewtwoClockTests
+from test_ness_clocks import NessClockTests as NessClockTests
+from test_peach_clocks import PeachClockTests as PeachClockTests
+from test_pikachu_witnesses import PikachuWitnessTests as PikachuWitnessTests
+from test_platform_drop_clocks import PlatformDropClocks as PlatformDropClocks
+from test_pass_movement import PassMovementTests as PassMovementTests
+from test_sleep_clocks import SleepClockTests as SleepClockTests
+from test_shouldered_wait import ShoulderedWaitTests as ShoulderedWaitTests
+from test_plumber_clocks import PlumberClockTests as PlumberClockTests
+from test_puff_clocks import PuffClockTests as PuffClockTests
+from test_recorder_origins import RecorderOriginTests as RecorderOriginTests
+from test_reflector_inputs import ReflectorInputTests as ReflectorInputTests
+from test_relative_witnesses import RelativeWitnessTests as RelativeWitnessTests
+from test_respawn_witnesses import RespawnWitnessTests as RespawnWitnessTests
+from test_rollout_witnesses import RolloutWitnessTests as RolloutWitnessTests
+from test_samus_clocks import SamusClockTests as SamusClockTests
+from test_sheik_clocks import SheikClockTests as SheikClockTests
+from test_sing_clocks import SingClockTests as SingClockTests
+from test_space_animal_clocks import SpaceAnimalClockTests as SpaceAnimalClockTests
 from test_sparse_framedata import SparseFrameDataTests as SparseFrameDataTests
+from test_special_witnesses import SpecialWitnessTests as SpecialWitnessTests
+from test_squall_clocks import SquallClockTests as SquallClockTests
+from test_sword_special_clocks import SwordSpecialClockTests as SwordSpecialClockTests
+from test_wavedash_clocks import WavedashClockTests as WavedashClockTests
 from test_wavedash_inputs import WavedashInputTests as WavedashInputTests
+from test_yoshi_clocks import YoshiClockTests as YoshiClockTests
+from test_zelda_clocks import ZeldaClockTests as ZeldaClockTests
 from melee.bot import (
     MIN_SHIELD,
     NANA_INPUT_DELAY_FRAMES,

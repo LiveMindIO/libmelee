@@ -53,13 +53,14 @@ by facing. Both ports stayed grounded without contact.
 | 356 | 0 | 0.357803 | 1.251820 |
 | 357 | 0 | 1.286812 | 1.515259 |
 
-The two routes agree through raw 27 of 352–354. Without the fourth input,
-all three motions run through raw 45 (public 46) before Wait. With it,
-355–356 run through raw 49 and 357 through raw 59. Across both facings,
-every CSV row for Marth and Roy 352–357 matches within 0.000004. Key 1
-matches stationary raw 0. Raw 1 has no matching row. Retain **public 1**,
-leave **2 missing** and map keys 2 onward to 3 onward. Residual movement
-on the first Wait packet belongs to motion 14.
+The [two routes](public-frame-verification.md#grounded-dance-recordings)
+agree through raw 27 of 352–354. Without the fourth input, all three
+motions run through raw 45 (public 46) before Wait. With it, 355–356
+run through raw 49 and 357 through raw 59. Across both facings, every
+CSV row for Marth and Roy 352–357 matches within 0.000004. Key 1 matches
+stationary raw 0. Raw 1 has no matching row. Retain **public 1**, leave
+**2 missing** and map keys 2 onward to 3 onward. Residual movement on
+the first Wait packet belongs to motion 14.
 
 The displacement check cannot identify the exact recorder build.
 Stadium's platforms constrained the fourth move near `|X| = 25`, so
