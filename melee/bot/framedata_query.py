@@ -18,13 +18,10 @@ This module exposes two query entry points:
 
 Note:
     The framedata CSV does not carry per-frame invulnerability (iframe)
-    information. Melee iframes are determined by the action enum, not by
-    framedata rows, so :attr:`ActionSummary.has_invulnerability` is the best
-    signal available here: it is ``True`` for actions libmelee classifies as
-    rolls/dodges/techs/getups via :meth:`FrameData.is_roll`. For exact iframe
-    windows use the action's segment boundaries (most invulnerable-state
-    transitions also flip a tracked property) plus ``PlayerState.invulnerable``
-    on a live game state.
+    information. :attr:`ActionSummary.has_invulnerability` is an action
+    classification, not a timer. Read ``PlayerState.invulnerable`` for the
+    current hurtbox state. Segment boundaries and animation wraps do not
+    establish protection windows.
 
 Caching:
     Per ``(character, action)`` the segment list and action summary are
@@ -44,6 +41,7 @@ from pathlib import Path
 from typing import Final, TextIO, TypedDict
 
 import melee
+from melee._frame_origins import csv_public_frame
 from melee.bot.action_names import (
     action_name,
     action_state_ident,
@@ -459,11 +457,13 @@ class ActionSummary:
 
     Surfaces the questions bot authors most commonly ask of an action:
 
-    * ``first_hitbox_frame`` — how many frames until the attack is out
-      (``-1`` if the action has no hitboxes).
-    * ``hitbox_active_ranges`` — when each hitbox is active vs. inactive.
-    * ``iasa_frame`` — first IASA (interruptible-as-of) frame, ``-1`` if none.
-    * ``last_hitbox_frame`` — last frame any hitbox is active, ``-1`` if none.
+    * ``total_frames`` — highest stored key, not elapsed ticks or sample count.
+    * ``first_hitbox_frame`` and ``last_hitbox_frame`` — bounds of recorded
+      hitbox or projectile activity, ``-1`` if absent.
+    * ``hitbox_active_ranges`` — recorded active runs per CSV slot. Gaps
+      need not be inactive frames.
+    * ``iasa_frame`` — first recorded IASA flag, falling back to the last
+      recorded frame for attacks without a flag. Non-attacks return ``-1``.
     * ``has_invulnerability`` — whether this action is classified as a
       roll/dodge/tech/getup by :meth:`FrameData.is_roll` (per the framedata
       CSV limitation, this does not carry exact per-frame iframe windows).
@@ -904,7 +904,9 @@ def _action_segments(character: Character, action: Action) -> tuple[FrameSegment
     IASA, facing, projectile flags) is unchanged.
     """
     frame_data = _frame_data()
-    frames = sorted(frame_data.framedata[character][action])
+    # The historical Yoshi GuardHold (14:342) row is an all-inactive -1 sentinel,
+    # not a timed sample. Keep it in raw queries, not in public intervals.
+    frames = sorted(frame for frame in frame_data.framedata[character][action] if frame >= 1)
     if not frames:
         return ()
 
@@ -961,7 +963,7 @@ def _hitbox_active_ranges(
     pulses on, off, and on again yields two ranges.
     """
     frame_data = _frame_data()
-    frames = sorted(frame_data.framedata[character][action])
+    frames = sorted(frame for frame in frame_data.framedata[character][action] if frame >= 1)
     if not frames:
         return ()
     statuses: dict[int, list[tuple[int, bool]]] = {i: [] for i in (1, 2, 3, 4)}
@@ -1178,8 +1180,8 @@ def get_raw_framedata_csv(
         action_state: Optional fuzzy filter on action-state / enum / id.
         attack_state: Optional filter on ``AttackState`` name
             (``windup``/``attacking``/``cooldown``/``not_attacking``).
-        frame_start: First frame to include (inclusive); ``None`` = unbounded.
-        frame_end: Last frame to include (inclusive); ``None`` = unbounded.
+        frame_start: First raw CSV frame key (inclusive); ``None`` = unbounded.
+        frame_end: Last raw CSV frame key (inclusive); ``None`` = unbounded.
         max_rows: Hard cap on returned rows. Defaults to :data:`_MAX_CSV_ROWS`
             (200); must be in ``[1, _MAX_CSV_ROWS]``.
 
@@ -1221,7 +1223,8 @@ def get_raw_framedata_csv(
             if frame_end is not None and frame_number > frame_end:
                 continue
             action = Action(action_id)
-            if not _attack_state_matches(character, action, frame_number, attack_state):
+            public_frame = csv_public_frame(character, action, frame_number)
+            if not _attack_state_matches(character, action, public_frame, attack_state):
                 continue
             if len(rows) == max_rows:
                 truncated = True

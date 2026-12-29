@@ -316,7 +316,11 @@ class PlayerState:
     action: enums.Action | UnknownAnimation = field(default_factory=UnknownAnimation)
     """(enum.Action): The current action (or animation) the character is in"""
     action_frame: int = 0
-    """(int): What frame of the Action is the character in? Indexed from 1."""
+    """One-based animation frame for known origins, not elapsed game time.
+
+    Counters may freeze, skip or wrap. Unmapped, fractional and sentinel
+    counters may still give nonpositive values; do not clamp them.
+    """
     neutral_b_charge: Optional[int] = None
     """Character-specific stored neutral-B charge, or None without current Gecko telemetry."""
     nana_mode: Optional[enums.NanaMode] = None
@@ -341,7 +345,9 @@ class PlayerState:
     hitlag_left: int = 0
     """(bool): How many more frames of hitlag there is"""
     hitstun_frames_left: int = 0
-    """(int): How many more frames of hitstun there is"""
+    """(int): Reported state counter. During DownWait this counts down to
+    automatic getup, not the end of hitstun. Use CharacterState.in_hitstun()
+    for classification."""
     jumps_left: int = 0
     """(int): Number of jumps available. Including ground jump. Will be 2 for most characters on ground."""
     on_ground: bool = True

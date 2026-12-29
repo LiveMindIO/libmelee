@@ -33,6 +33,8 @@ uv pip install --python .venv/bin/python .
 - Halo descent can report hurtbox collision state zero. The boolean preserves
   that packet, not overall targetability; tactical code may separately exclude
   halo/entry actions without inventing a post-respawn timer.
+- [Halo descent and wait](docs/hitbox-phases.md#halo-clocks) each start at
+  public 1. A wait animation wrap does not signify another respawn.
 
 ## Bot Protocol And Base
 
@@ -174,8 +176,17 @@ uv pip install --python .venv/bin/python .
   extended reactively until the current character- and branch-specific request
   window closes. Each continuation is a fresh B edge, ground/air variants are
   one logical segment, and hitlag delays rather than consumes a queued input.
+  [Request windows](docs/sweetspot-roster-audit/branch-frame-origins.md#dance-input-windows)
+  use the previous public frame. Only the opener advances on entry.
+  Never press at public 6 to follow up: the premature edge blocks retries.
   `WavedashMontage` uses the
   character-specific final jump-squat frame and aborts if that state is missed.
+  Before squat, only a previously committed press of the configured jump
+  button needs a release packet. The other button does not block the edge.
+  [Reflector starts](docs/hitbox-phases.md#reflector-jumps) require
+  grounded Fox or Falco at startup 3 or in the loop, including 1 and 2.
+  Preserve a held B during resets and retries. Do not widen this gate
+  to every `SHINE_ACTIONS` alias or change Multishine's separate policy.
   `SuperWavedashMontage(direction)` supports Samus's standard grounded bomb
   route. Observed bomb frames 40 and 41 schedule opposite and desired horizontal
   input for engine frames 41 and 42; frame 42 schedules neutral. Standing and
@@ -286,6 +297,152 @@ uv pip install --python .venv/bin/python .
 
 ## Simple Controls
 
+- `PYTHONPATH="$PWD" python scripts/audit-prediction-coverage.py`
+  recounts phase-selected next-key lookups. Report frozen counters
+  separately. [Five whiff traces](docs/sweetspot-roster-audit/special-witnesses.md)
+  exercise ordered callbacks, not Slippi packet timing or accepted damage.
+  Keep the test imports in `test.py` and the probe list in sync.
+- Run `python -m unittest test_loop_witnesses test_inhale_clocks test_sheik_clocks`
+  for [Inhale and Chain](docs/sweetspot-roster-audit/loop-witnesses.md).
+  An animation wrap need not recreate slots. At a repeated counter the
+  slots can move or clear. Never count an entry-only pose as a prediction.
+- Run `python -m unittest test_charge_witnesses test_relative_witnesses`
+  for [Shadow Ball](docs/sweetspot-roster-audit/mewtwo-clocks.md#native-whiffs)
+  and [relative jabs](docs/sweetspot-roster-audit/rapid-loop-timers.md#native-whiffs).
+  An animation wrap need not resume a script. Compare elapsed ticks and
+  timer state before attributing activity to a public counter.
+- Run `python -m unittest test_respawn_witnesses test_jump_witnesses`
+  for halo restarts and jump inputs. Distinguish the archived parser,
+  current public counter and the next tick that consumes pending input.
+  [Peach's ledge timeout](docs/sweetspot-roster-audit/public-frame-verification.md#peach-ledge-timeout)
+  uses a separate countdown. CliffCatch starts at raw 1, wait and tumble
+  at raw 0. Never infer a new grab or fresh intangibility from a wrap.
+- Run `python -m unittest test_wavedash_clocks` for [mirrored Y/L trials](docs/sweetspot-roster-audit/public-frame-verification.md#wavedash-recordings).
+  Compare the last POST before L with the following PRE and POST: on
+  time, squat → jump → special landing can show no POST_FRAME dodge.
+- Run `python -m unittest test_reflector_inputs test_wavedash_inputs test_guard_clocks`
+  for [jump edges](docs/sweetspot-roster-audit/public-frame-verification.md#reflector-recordings)
+  and [shield clocks](docs/sweetspot-roster-audit/public-frame-verification.md#shield-recordings).
+  Yoshi's 344 lacks an animation tree. Preserve the observed counter:
+  4, 6 or 100 through hitlag depending on the sampled entry.
+- Run `python -m unittest test_knockdown_clocks` for [launch, bounce,
+  wait and getup](docs/sweetspot-roster-audit/public-frame-verification.md#knockdown-recordings).
+  `console_supplements` lists additions only. Check `console_removed_increments`
+  separately; neither list changes the packaged recordings.
+- Run `python -m unittest test_dance_witnesses test_recorder_origins` for
+  [grounded entries](docs/sweetspot-roster-audit/public-frame-verification.md#grounded-dance-recordings)
+  and [running grabs](docs/sweetspot-roster-audit/public-frame-verification.md#running-grab-recordings).
+  Use position changes from the preceding frame, not self-speed on clipped terrain.
+  [Dance input trials](docs/sweetspot-roster-audit/public-frame-verification.md#dance-input-windows)
+  use the POST_FRAME immediately before the B edge, not the pre-tick
+  read that submitted it. Distinguish hitlag from a latched early edge.
+- Run `python -m unittest test_rollout_witnesses test_puff_clocks`
+  for [Rollout](docs/sweetspot-roster-audit/puff-clocks.md).
+  Compare collision passes with separate recordings. On accepted contact
+  the recorded motion can already be the hit reaction.
+- Run `python -m unittest test_launch_witnesses` for Skull Bash, Thunder
+  and Green Missile. Identical inputs can produce different misfire outcomes.
+  Compare the actual release IDs before pairing recordings with traces.
+- Run `python -m unittest test_recorder_origins test_pikachu_witnesses
+  test_space_animal_clocks test_zelda_clocks` for recorder collisions,
+  frozen travel, launch and reappearance evidence. The [verification inventory](docs/sweetspot-roster-audit/public-frame-verification.md)
+  separates positive offline lookups from live collision evidence.
+- `python -m unittest test_hand_slap_witnesses` checks [both DK loops and
+  floor placement](docs/sweetspot-roster-audit/hand-slap-witnesses.md).
+  For identity clocks, run `python -m unittest test_game_watch_clocks
+  test_plumber_clocks test_sword_special_clocks`. Identical counters can
+  have different slot histories after a rewind or a ground/air transition.
+- `python -m unittest test_grab_witnesses` checks [grab scans and pull
+  clocks](docs/sweetspot-roster-audit/grab-witnesses.md). Accepted contact
+  can replace the grab before the later fighter collision pass. Synthetic
+  Console packets test parsing, not the live sampling point.
+- Run `python -m unittest test_collision_witnesses` for the [collision,
+  loop, landing and tether captures](docs/sweetspot-roster-audit/collision-witnesses.md).
+  Distinguish a static pose from an active capsule, intersection and accepted
+  damage. The fixture is offline; it does not cover carried Zelda re-entry.
+- [Normal attack clocks](docs/sweetspot-roster-audit/normal-frame-origins.md)
+  use native entry and ordered wait replay, not just matching resource keys.
+  Samus forward air has correct activity but mismatched static geometry.
+  Do not resample poses or reinterpret projectile markers as fighter slots.
+- Hold-based bot workflows are deprecated. New bots use shipped montages for
+  multi-frame ownership and charged attacks. V1 Hold behavior remains supported
+  for historical bots and montage internals; do not add new Hold-loop tutorials
+  or runtime deprecation errors in this patch-safe cleanup.
+- Reviewed hitbox labels live in `melee/hitbox_phase_labels.csv` (schema 1).
+  Preserve exact signatures and current frame values; do not infer new labels
+  or blindly shift catalog frames. Public action frames start at 1. Match
+  annotations in catalog coordinates, then translate reviewed public phase/frame
+  keys once without resampling geometry. See [the frame-origin contract](docs/hitbox-phases.md#frame-origins)
+  and [#61](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/61) before changing
+  timing, prediction, or catalog generation.
+- Keep Console's reviewed `POST_FRAME_ZERO_STARTS` additions and
+  `POST_FRAME_ONE_STARTS` removals separate from packaged offsets. Preserve
+  the origin across DK 224/227 and [grab → pull](docs/hitbox-phases.md#grab-to-pull)
+  (212→213, 214→215). Tether pulls retain grab time; Yoshi's standing
+  pull can seek. Wait 216 and pummel 217 start fresh, including the
+  return to wait. Samus 216 already has a `True` flag.
+- Common platform drop 244 starts at raw zero. IDs 7 and 25 already
+  increment via `actiondata.csv`; apply the supplement only to the rest.
+- Capture waits, damage and releases use raw + 1 even when the first
+  packet has advanced to public 2. Keep pulls 223/226 unshifted.
+- TurnRun can carry RunBrake time; preserve walk-cycle zeros. Sleep
+  and grounded bind use independent victim clocks. See
+  [movement and status reactions](docs/hitbox-phases.md#movement-and-status-reactions)
+  for the replay-backed exceptions, especially Nana 365 and Puff 345.
+  Never infer a new start from a wrapped or truncated counter. Read sparse
+  frame rows without inserting empty entries into shared `FrameData`.
+  [Grabs and follow-up jabs](docs/sweetspot-roster-audit/branch-frame-origins.md#grabs-and-follow-up-jabs)
+  use explicit pairs. Peach and Zelda 212/214 override the historical
+  Console flags but already have adjusted package keys, as does Peach jab 2.
+  Nana's CSV copies Popo's. Falcon `2:46` ends at public 12 in the
+  CSV; never generate a row from the script clear at public 13.
+  [Grounded side-B detection](docs/sweetspot-roster-audit/branch-frame-origins.md#grounded-side-b-activation)
+  starts action 350 at raw zero for Falcon and Ganondorf. Map the counter
+  and packaged keys separately. Preserve startup 349/351 and absent 352.
+  [Aerial landings](docs/hitbox-phases.md#aerial-landings) start at raw
+  zero before rate changes. Game & Watch uses 350/351/352 instead of
+  70/72/73. Do not fill gaps in the four recorded landing attacks.
+  Five absolute-wait rapid jabs use the counter within each loop.
+  [Hand Slap and Luigi's taunt](docs/sweetspot-roster-audit/branch-frame-origins.md#hand-slap-and-luigis-taunt)
+  already have zero-based Console flags. Only the packaged keys shift.
+  Hand Slap uses a fresh loop counter and floor-dependent hitbox placement.
+  `CSV_FRAME_OFFSETS` also projects six tether grabs and three aerials without catalog
+  poses. Keep projectile markers distinct from enabled fighter slots and
+  script clears distinct from article-driven disables.
+  Use `csv_public_frame` for recorded rows, not addition. [Thunder](docs/hitbox-phases.md#recorder-collisions)
+  kept raw zero at key 1, lost raw 1 and wraps without reactivation.
+  [Roy 352–357](docs/sweetspot-roster-audit/branch-frame-origins.md#grounded-movement-at-entry)
+  also lack public 2. Only compare grounded displacement away from edges.
+  [Running grabs](docs/sweetspot-roster-audit/branch-frame-origins.md#running-grabs-with-animation-driven-movement)
+  retain public 1 for all 27 IDs. Only Peach and Zelda also retain 2.
+  A missing row is not an observed clear. [Fox and Falco 356](docs/hitbox-phases.md#up-special-launches)
+  have the same static pose keys but different movement coverage and travel limits.
+  [Skull Bash and Green Missile](docs/hitbox-phases.md#carried-launches)
+  carry release time into flight at public 5. Static release poses are
+  not flight recordings or proof of same-action collision.
+  [Zelda](docs/hitbox-phases.md#zelda) 342 subtracts one from catalog
+  and CSV keys; 354 subtracts one from CSV only. Never shift Console
+  or infer collision from the reappearance movement row.
+  [Kirby 390, DK 375 and Ness 365](docs/hitbox-phases.md#charge-loops-and-cutter)
+  lack public row 2. Only Cutter also shifts catalog keys. Its opening
+  pose samples raw 1, not the first activation at raw 0. Do not shift
+  every recording when correcting a Console clock.
+  [Peach Bomber 360](docs/hitbox-phases.md#peach-bomber) has both
+  opening CSV rows. Add one to Console and catalog keys only. Detection
+  at 1–10 is not explosion damage.
+  [Inhale 354/372](docs/hitbox-phases.md#inhale) wraps on an 18-frame
+  clock. Preserve CSV 1, omit 2 and start poses at 2. Landing can keep
+  the air slot instead of creating both grounded slots.
+  [Shadow Ball](docs/hitbox-phases.md#shadow-ball) carries an eight-frame
+  clock into full charge. CSV 1 fits raw 0 on 342/347 but raw 1 on
+  343/348. Project full-charge CSV 1–7 to 2–8; key 2's ownership
+  remains uncertain. Keep static poses; pulses drift across wraps.
+  [Rollout](docs/hitbox-phases.md#rollout) freezes at public 1 from
+  charge through release, turn and hit. Only the air release CSV key
+  moves (2→1). Keep both static pose sets; lack of future movement
+  does not establish a clear. Startup and end counters advance. Puff
+  platform drop and helpless fall restart at 1 on their own clocks.
+
 - `SimpleControls.tilt_analog(stick, x, y)` validates raw normalized coordinates
   for the main stick or C-stick and forwards them without resetting other pending
   inputs or flushing the controller.
@@ -370,7 +527,7 @@ uv pip install --python .venv/bin/python .
 - Every public `can_*` query uses a capability-specific direct-transition set;
   the broad false-hitstun locomotion bucket is not an eligibility oracle.
   Turn-run and run brake can jump but cannot attack, special, grab, shield, dodge,
-  or taunt; landing states remain locked. Turning excludes neutral-B, dash permits
+  or taunt. Late normal landing permits jumps, not attacks. Turning excludes neutral-B, dash permits
   horizontal smash and side-B, running permits dash attack and specials, and
   `CROUCHING` / `CROUCH_END` permit normals plus up/down-special but not grab.
   Throws start only from
@@ -391,12 +548,28 @@ uv pip install --python .venv/bin/python .
   automatic jab-chain API.
 - `CharacterState.can_jump()` and the module-level `can_jump()` allow actionable
   ground jumps, late common `LANDING` frames after each character's NTSC 1.02
-  `NormalLandingLag`, and remaining aerial jumps. `LANDING` is raw zero-indexed
-  except for Peach and Zelda, so convert its decomp threshold to normalized
-  one-indexed `PlayerState.action_frame` before comparing. `LANDING_SPECIAL` and
+  `NormalLandingLag`, and remaining aerial jumps. [Normal landing](docs/hitbox-phases.md#entry-and-movement)
+  starts at raw 0 throughout the roster. Compare public `action_frame` to
+  `NormalLandingLag + 1` even for Peach and Zelda. `LANDING_SPECIAL` and
   aerial landing lag remain blocked. Actionable shield phases are jumpable for the
   roster; Yoshi can jump only from its character-owned GuardOn_1 powershield
   state. Shield stun is not jumpable.
+- [Jump clocks](docs/hitbox-phases.md#jump-clocks) restart independently.
+  Use the final public squat frame for wavedash input. Peach's approximate
+  double-jump height uses elapsed time, not a one-based counter.
+- [Special landing](docs/hitbox-phases.md#special-landing) starts at raw 0;
+  air dodge starts at raw 1 and can land before any dodge packet appears.
+  Preserve the landing rate, including skipped and repeated public keys.
+- [Run, CliffWait and DamageFall](docs/hitbox-phases.md#running-and-ledge-timeouts)
+  can wrap to public 1 without a new action. A ledge wait wrap does not
+  reset intangibility or the timeout.
+- [Missed tech](docs/hitbox-phases.md#missed-tech-and-getup-wait) starts
+  at raw 0. DownWait starts at 1 and can wrap to zero, including Falco 184.
+  Its reported stun counter times automatic getup. Do not treat it as
+  hitstun or extend the exemption to damage while down.
+- [Common shield release and stun](docs/hitbox-phases.md#shield-clocks)
+  start at raw 0. Preserve frozen and skipped keys, negative guard
+  sentinels and raw-one ground dodges. Yoshi has separate shield actions.
 - `CharacterState.can_shield()` uses direct Guard-transition actions rather than
   the broader ground bucket. It rejects `KNEE_BEND`, turn-run, run brake, and
   landing states; an airborne shoulder input is an air dodge, not a shield.
@@ -446,6 +619,11 @@ uv pip install --python .venv/bin/python .
   and hitlag.
 - DK grounded cargo wait/walk/turn (raw 351–355) also allow jumping. Cargo knee
   bend, airborne cargo, landing/recovery and other fighters' colliding IDs do not.
+  [Cargo 356–359](docs/hitbox-phases.md#cargo-clocks) freeze at public 1.
+  Jump can land directly without fall. Track landing time separately and
+  preserve ground/air throw transfers. [Victim 266–268 and 270](docs/hitbox-phases.md#shouldered-clocks)
+  use raw + 1 independently. Wait can first appear at public 2 and
+  repeated requests retain time. Keep unobserved 269 unchanged.
 - `Action.TUMBLING` is post-hitstun DamageFall and ignores stale positive
   hitstun counters; hitlag still blocks input. DamageFall permits aerial attacks, specials, tether Z-air, and
   aerial jump, but not air dodge or ground grab.

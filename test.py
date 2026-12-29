@@ -17,8 +17,59 @@ import numpy as np
 from typing_extensions import get_overloads
 
 import melee
+from frame_witness import CounterStream
+from test_action_dispositions import ActionDispositionTests as ActionDispositionTests
+from test_bowser_clocks import BowserClockTests as BowserClockTests
+from test_capture_clocks import CaptureClockTests as CaptureClockTests
+from test_collision_clocks import CollisionClockTests as CollisionClockTests
+from test_cargo_clocks import CargoClockTests as CargoClockTests
+from test_charge_witnesses import ChargeWitnessTests as ChargeWitnessTests
+from test_climber_clocks import ClimberClockTests as ClimberClockTests
+from test_collision_witnesses import CollisionWitnessTests as CollisionWitnessTests
+from test_dance_witnesses import DanceWitnessTests as DanceWitnessTests
+from test_dk_clocks import DonkeyKongClockTests as DonkeyKongClockTests
+from test_falcon_clocks import FalconClockTests as FalconClockTests
 from test_framedata_resolution import FramedataResolutionTests as FramedataResolutionTests
+from test_game_watch_clocks import GameWatchClockTests as GameWatchClockTests
+from test_grab_witnesses import GrabWitnessTests as GrabWitnessTests
+from test_guard_clocks import GuardClockTests as GuardClockTests
+from test_hand_slap_witnesses import HandSlapWitnessTests as HandSlapWitnessTests
 from test_hitbox_phases import HitboxPhaseTests as HitboxPhaseTests
+from test_hitbox_phases import PhaseLabelCsvTests as PhaseLabelCsvTests
+from test_inhale_clocks import InhaleClockTests as InhaleClockTests
+from test_jump_witnesses import JumpWitnessTests as JumpWitnessTests
+from test_knockdown_clocks import KnockdownClockTests as KnockdownClockTests
+from test_landing_clocks import LandingClockTests as LandingClockTests
+from test_launch_witnesses import LaunchWitnessTests as LaunchWitnessTests
+from test_link_clocks import LinkClockTests as LinkClockTests
+from test_loop_witnesses import LoopWitnessTests as LoopWitnessTests
+from test_luigi_clocks import LuigiClockTests as LuigiClockTests
+from test_mewtwo_clocks import MewtwoClockTests as MewtwoClockTests
+from test_ness_clocks import NessClockTests as NessClockTests
+from test_peach_clocks import PeachClockTests as PeachClockTests
+from test_pikachu_witnesses import PikachuWitnessTests as PikachuWitnessTests
+from test_platform_drop_clocks import PlatformDropClocks as PlatformDropClocks
+from test_pass_movement import PassMovementTests as PassMovementTests
+from test_sleep_clocks import SleepClockTests as SleepClockTests
+from test_shouldered_wait import ShoulderedWaitTests as ShoulderedWaitTests
+from test_plumber_clocks import PlumberClockTests as PlumberClockTests
+from test_puff_clocks import PuffClockTests as PuffClockTests
+from test_recorder_origins import RecorderOriginTests as RecorderOriginTests
+from test_reflector_inputs import ReflectorInputTests as ReflectorInputTests
+from test_relative_witnesses import RelativeWitnessTests as RelativeWitnessTests
+from test_respawn_witnesses import RespawnWitnessTests as RespawnWitnessTests
+from test_rollout_witnesses import RolloutWitnessTests as RolloutWitnessTests
+from test_samus_clocks import SamusClockTests as SamusClockTests
+from test_sheik_clocks import SheikClockTests as SheikClockTests
+from test_sing_clocks import SingClockTests as SingClockTests
+from test_space_animal_clocks import SpaceAnimalClockTests as SpaceAnimalClockTests
+from test_special_witnesses import SpecialWitnessTests as SpecialWitnessTests
+from test_squall_clocks import SquallClockTests as SquallClockTests
+from test_sword_special_clocks import SwordSpecialClockTests as SwordSpecialClockTests
+from test_wavedash_clocks import WavedashClockTests as WavedashClockTests
+from test_wavedash_inputs import WavedashInputTests as WavedashInputTests
+from test_yoshi_clocks import YoshiClockTests as YoshiClockTests
+from test_zelda_clocks import ZeldaClockTests as ZeldaClockTests
 from melee.bot import (
     MIN_SHIELD,
     NANA_INPUT_DELAY_FRAMES,
@@ -1046,6 +1097,165 @@ class PostFrameParsingTests(unittest.TestCase):
                 self.assertIs(game_state.players[1].invulnerable, expected)
                 self.assertEqual(game_state.players[1].invulnerability_left, 0)
 
+    def test_halo_descent_and_wait_have_independent_zero_origins(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (12, 13):
+                with self.subTest(fighter=fighter, motion=motion):
+                    for raw in (0, 1, 59):
+                        player = stream.step(fighter, motion, raw, air=True)
+                        self.assertEqual(player.action_frame, raw + 1)
+                        self.assertFalse(player.invulnerable)
+                        self.assertEqual(player.invulnerability_left, 0)
+        for fighter, after_59 in ((17, 0), (12, 60), (23, 60)):
+            for raw in (59, after_59, after_59 + 1):
+                self.assertEqual(stream.step(fighter, 13, raw, air=True).action_frame, raw + 1)
+        self.assertEqual(stream.step(17, 17, 0.370291).action_frame, 0)
+        self.assertEqual(stream.step(17, 0, -1).action_frame, -1)
+
+    def test_entry_fall_landing_and_standing_preserve_repeats_and_skips(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (323, 29, 42, 14):
+                with self.subTest(fighter=fighter, motion=motion):
+                    self.assertEqual(stream.step(fighter, motion, 0).action_frame, 1)
+        for fighter, motion, raw, expected in (
+            (19, 323, (0, 1, 9, 10, 10), (1, 2, 10, 11, 11)),
+            (19, 29, (6, 7, 0, 1), (7, 8, 1, 2)),
+            (9, 29, (0, 1, 3, 5, 7, 1), (1, 2, 4, 6, 8, 2)),
+            (19, 42, (0, 1, 2, 3), (1, 2, 3, 4)),
+            (19, 14, (0, 1, 2), (1, 2, 3)),
+        ):
+            with self.subTest(fighter=fighter, motion=motion):
+                self.assertEqual(tuple(stream.step(fighter, motion, n).action_frame for n in raw), expected)
+        for motion in (322, 324):
+            self.assertEqual(stream.step(19, motion, -1).action_frame, -1)
+
+    def test_air_dodge_advances_on_entry_but_special_landing_restarts_at_zero(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            with self.subTest(fighter=fighter):
+                self.assertEqual(stream.step(fighter, 236, 1, air=True).action_frame, 1)
+                self.assertEqual(
+                    [stream.step(fighter, 43, raw).action_frame for raw in (0, 3.01, 6.02, 27.09)],
+                    [1, 4, 7, 28],
+                )
+                self.assertEqual([stream.step(fighter, 43, raw).action_frame for raw in (0, 0.7525, 1.505)], [1, 1, 2])
+
+    def test_dk_cargo_squat_jump_fall_and_landing_freeze_at_one(self) -> None:
+        stream = CounterStream()
+        for motion in (356, 357, 358, 359):
+            with self.subTest(motion=motion):
+                self.assertEqual(
+                    [stream.step(3, motion, 0, air=motion in (357, 358)).action_frame for _ in range(3)],
+                    [1, 1, 1],
+                )
+        self.assertEqual(stream.step(3, 360, 0).action_frame, 0)
+        for fighter, expected in ((1, (1, 1)), (13, (2, 1)), (18, (2, 2))):
+            with self.subTest(fighter=fighter):
+                self.assertEqual(tuple(stream.step(fighter, m, 1).action_frame for m in (357, 359)), expected)
+
+    def test_shouldered_walk_and_turn_restart_independently_of_the_carrier(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (267, 268, 270):
+                with self.subTest(fighter=fighter, motion=motion):
+                    self.assertEqual(
+                        [stream.step(fighter, motion, raw).action_frame for raw in (0, 1, 1, 2)],
+                        [1, 2, 2, 3],
+                    )
+            for motion in (269, 271, 272, 273, 274):
+                with self.subTest(fighter=fighter, motion=motion):
+                    self.assertEqual(
+                        [stream.step(fighter, motion, raw).action_frame for raw in (0, 1, 2)],
+                        [0, 1, 2],
+                    )
+        self.assertEqual([stream.step(1, 268, raw).action_frame for raw in (33, 34, 0, 1)], [34, 35, 1, 2])
+
+    def test_shouldered_wait_preserves_advanced_entry_and_wrap(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            with self.subTest(fighter=fighter):
+                for first in (0, 1):
+                    stream.step(fighter, 270, 10)
+                    raw = (first, first + 1, 12.5, 12.5, 49, 0)
+                    self.assertEqual(
+                        [stream.step(fighter, 266, t).action_frame for t in raw],
+                        [first + 1, first + 2, 13, 13, 50, 1],
+                    )
+
+    def test_cargo_throw_transfers_and_fractional_throws_keep_the_supplied_clock(self) -> None:
+        stream = CounterStream()
+        for ground in range(361, 365):
+            air = ground + 4
+            for motion, raw in ((ground, 1), (ground, 7), (air, 7), (air, 8), (ground, 8)):
+                with self.subTest(motion=motion, raw=raw):
+                    self.assertEqual(stream.step(3, motion, raw, air=motion == air).action_frame, raw)
+        for fighter, motion in ((18, 219), (18, 221), (3, 239), (3, 241)):
+            with self.subTest(fighter=fighter, motion=motion):
+                self.assertEqual(
+                    [
+                        stream.step(fighter, motion, raw).action_frame
+                        for raw in (0.877193, 1.754386, 7.017544, 7.894737)
+                    ],
+                    [0, 1, 7, 7],
+                )
+
+    def test_common_shield_release_and_stun_restart_without_advancing(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            if fighter == melee.Character.YOSHI.value:
+                continue
+            for motion, counters, expected in (
+                (180, (0, 1, 2), [1, 2, 3]),
+                (181, (0, 0, 0, 3.322314, 6.644628), [1, 1, 1, 4, 7]),
+            ):
+                with self.subTest(fighter=fighter, motion=motion):
+                    self.assertEqual([stream.step(fighter, motion, raw).action_frame for raw in counters], expected)
+
+    def test_guard_sentinels_and_ground_dodges_do_not_share_the_release_clock(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            with self.subTest(fighter=fighter):
+                for motion in (233, 234, 235):
+                    self.assertEqual(stream.step(fighter, motion, 1).action_frame, 1)
+                if fighter == melee.Character.YOSHI.value:
+                    for motion, raw, expected in ((341, 1, 1), (342, -1, -1), (343, 0, 1), (345, 1, 1)):
+                        self.assertEqual(stream.step(fighter, motion, raw).action_frame, expected)
+                else:
+                    for motion, raw in ((178, -1), (179, -1), (182, -1), (182, -2)):
+                        self.assertEqual(stream.step(fighter, motion, raw).action_frame, raw)
+
+    def test_common_jumps_restart_independently_of_jump_squat(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (24, 25, 26, 27, 28, 32):
+                if (motion in (27, 28) and fighter in (4, 15)) or (motion == 28 and fighter == 14):
+                    continue
+                with self.subTest(fighter=fighter, motion=motion):
+                    self.assertEqual(
+                        [stream.step(fighter, motion, raw, air=motion != 24).action_frame for raw in (0, 1, 1, 3)],
+                        [1, 2, 2, 4],
+                    )
+
+    def test_run_ledge_wait_and_tumble_use_animation_time_not_entry_age(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (21, 253, 38):
+                with self.subTest(fighter=fighter, motion=motion):
+                    self.assertEqual(
+                        [stream.step(fighter, motion, t, air=motion != 21).action_frame for t in (0, 1, 7, 0)],
+                        [1, 2, 8, 1],
+                    )
+        for fighter in (9, 19):
+            self.assertEqual(stream.step(fighter, 20, 1).action_frame, 1)
+            self.assertEqual(stream.step(fighter, 252, 1, air=True).action_frame, 1)
+            self.assertEqual(stream.step(fighter, 17, 0.5).action_frame, 0)
+            self.assertEqual(
+                [stream.step(fighter, 21, t).action_frame for t in (7.5, 19.57143, 0.047621, 0.523811)],
+                [8, 20, 1, 1],
+            )
+
     def test_frame_index_normalization_includes_nana(self) -> None:
         game_state = melee.GameState(frame=0)
         payload = self.post_frame_payload()
@@ -1074,6 +1284,286 @@ class PostFrameParsingTests(unittest.TestCase):
         self.assertTrue(popo_state.can_jump())
         self.assertIsNotNone(nana_state)
         self.assertTrue(nana_state.can_jump())
+
+    def test_capture_wait_transitions_keep_the_same_animation_clock(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (218, 224, 225, 227, 228, 229, 230):
+                with self.subTest(fighter=fighter, motion=motion):
+                    for raw in (0, 1, 1, 3, 11, 0):
+                        self.assertEqual(stream.step(fighter, motion, raw).action_frame, raw + 1)
+            for motion in (223, 226):
+                for raw in (1, 2):
+                    self.assertEqual(stream.step(fighter, motion, raw).action_frame, raw)
+        for fighter in range(27):
+            with self.subTest(transfer=fighter):
+                for motion in (224, 227, 224, 225, 228, 225):
+                    self.assertEqual(stream.step(fighter, motion, 6).action_frame, 7)
+
+    def test_grab_clocks_keep_pull_time_and_restart_wait_and_pummel(self) -> None:
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_2.slp", allow_old_version=True)
+        for character in melee.Character:
+            player = melee.PlayerState(character=character)
+            state = melee.GameState(players={1: player})
+            for action in range(212, 218):
+                with self.subTest(character=character, action=action):
+                    player.action = melee.Action(action)
+                    zero_based = character.value in range(27)
+                    for raw in (0, 7, 7, 10, 17, 29, 0, 44):
+                        player.action_frame = raw
+                        console._Console__fixframeindexing(state)
+                        self.assertEqual(player.action_frame, raw + int(zero_based))
+
+    def test_climbers_use_independent_counters_on_the_common_jab_and_grab_paths(self) -> None:
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_2.slp", allow_old_version=True)
+        popo = melee.PlayerState(character=melee.Character.POPO)
+        nana = melee.PlayerState(character=melee.Character.NANA)
+        popo.nana = nana
+        state = melee.GameState(players={1: popo})
+        for action in (45, 212, 213, 214, 215, 216, 217):
+            with self.subTest(action=action):
+                popo.action = nana.action = melee.Action(action)
+                popo.action_frame, nana.action_frame = 6, 8
+                console._Console__fixframeindexing(state)
+                self.assertEqual((popo.action_frame, nana.action_frame), (7, 9))
+
+    def test_ground_side_special_detection_restarts_only_the_activated_counter(self) -> None:
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
+        for character in (melee.Character.CPTFALCON, melee.Character.GANONDORF):
+            player = melee.PlayerState(character=character)
+            state = melee.GameState(players={1: player})
+            for action, raw, expected in (
+                (349, (1, 34), (1, 34)),
+                (350, (0, 1, 2, 3, 3, 7, 8), (1, 2, 3, 4, 4, 8, 9)),
+                (351, (1, 18), (1, 18)),
+                (352, (0, 3), (0, 3)),
+            ):
+                with self.subTest(character=character, action=action):
+                    player.action = melee.Action(action)
+                    observed = []
+                    for counter in raw:
+                        player.action_frame = counter
+                        console._Console__fixframeindexing(state)
+                        observed.append(player.action_frame)
+                    self.assertEqual(tuple(observed), expected)
+
+    def test_missed_tech_bounces_and_waits_have_different_origins(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for bounce, wait in ((183, 184), (191, 192)):
+                with self.subTest(fighter=fighter, bounce=bounce):
+                    self.assertEqual(
+                        [stream.step(fighter, bounce, raw).action_frame for raw in (0, 1, 25)], [1, 2, 26]
+                    )
+                    self.assertEqual(
+                        [stream.step(fighter, wait, raw).action_frame for raw in (1, 2, 0, 1)], [1, 2, 0, 1]
+                    )
+
+    def test_common_down_stand_starts_at_one_for_both_orientations(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (186, 194):
+                with self.subTest(fighter=fighter, motion=motion):
+                    counters = [stream.step(fighter, motion, raw).action_frame for raw in (0, 1, 1, 9)]
+                    self.assertEqual(counters, [1, 2, 2, 10])
+
+    def test_giant_punch_start_loop_cancel_and_release_use_separate_clocks(self) -> None:
+        stream = CounterStream()
+        for ground, start in ((369, 1), (370, 0), (371, 0), (372, 1), (373, 1)):
+            for air in (False, True):
+                with self.subTest(ground=ground, air=air):
+                    for raw, airborne in ((start, air), (5, air), (5, not air), (6, not air)):
+                        player = stream.step(3, ground + 5 * airborne, raw, air=airborne)
+                        self.assertEqual(player.action_frame, raw + 1 - start)
+        for motion in (370, 375):
+            with self.subTest(motion=motion):
+                counters = [stream.step(3, motion, raw, air=motion == 375).action_frame for raw in (10, 11, 0, 1)]
+                self.assertEqual(counters, [11, 12, 1, 2])
+
+    def test_cutter_landing_and_frozen_stone_do_not_share_their_startup_origin(self) -> None:
+        stream = CounterStream()
+        for motion, raw, expected in (
+            (385, 1, 1), (389, 1, 1), (390, 0, 1), (390, 1, 2), (390, 33, 34),
+            (391, 0, 1), (388, 0, 1), (388, 5, 6), (392, 6, 7), (388, 7, 8),
+            (396, 1, 1), (397, 0, 1), (397, 0, 1), (394, 0, 1), (394, 0, 1),
+        ):
+            with self.subTest(motion=motion, raw=raw):
+                player = stream.step(4, motion, raw, air=motion not in (385, 388, 394))
+                self.assertEqual(player.action_frame, expected)
+
+    def test_inhale_starts_at_one_then_wraps_the_zero_based_loop(self) -> None:
+        stream = CounterStream()
+        for start in (353, 371):
+            air = start == 371
+            for raw in (1, 17, 19):
+                self.assertEqual(stream.step(4, start, raw, air=air).action_frame, raw)
+            for raw in (0, 1, 2, 17, 0, 1, 2):
+                self.assertEqual(stream.step(4, start + 1, raw, air=air).action_frame, raw + 1)
+        self.assertEqual(stream.step(4, 354, 3).action_frame, 4)
+
+    def test_brake_reversal_and_ledge_movement_keep_their_clocks(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (19, 23, 40, 245, 251):
+                with self.subTest(fighter=fighter, motion=motion):
+                    for raw in (0, 1, 2):
+                        self.assertEqual(stream.step(fighter, motion, raw).action_frame, raw + 1)
+            with self.subTest(reversal=fighter):
+                for motion in (23, 19):
+                    self.assertEqual(stream.step(fighter, motion, 11).action_frame, 12)
+        for fighter, motion in ((3, 16), (16, 17)):
+            self.assertEqual(stream.step(fighter, motion, 0).action_frame, 0)
+
+    def test_sleep_and_bind_preserve_wait_wrap_and_repeated_keys(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            for motion in (297, 298, 299, 300):
+                with self.subTest(fighter=fighter, motion=motion):
+                    for raw in (0, 1, 1, 2):
+                        self.assertEqual(stream.step(fighter, motion, raw).action_frame, raw + 1)
+            with self.subTest(wrap=fighter):
+                for raw in (109, 0, 1):
+                    self.assertEqual(stream.step(fighter, 298, raw).action_frame, raw + 1)
+
+    def test_reaction_clocks_do_not_shift_unrelated_aliases(self) -> None:
+        stream = CounterStream()
+        for fighter, motions in (
+            (2, (6, 7, 203)), (16, (6, 7)), (20, (203, 247, 249)),
+            (3, (238, 249)), (13, (264,)), (15, (326, 345)), (11, (365,)),
+        ):
+            for motion in motions:
+                with self.subTest(fighter=fighter, motion=motion):
+                    for raw in (0, 0, 2, 4):
+                        self.assertEqual(stream.step(fighter, motion, raw).action_frame, raw + 1)
+        for fighter, motion in ((15, 325), (10, 365), (1, 365), (0, 345)):
+            self.assertEqual(stream.step(fighter, motion, 1).action_frame, 1)
+
+    def test_platform_drop_starts_at_one_for_every_fighter(self) -> None:
+        stream = CounterStream()
+        for fighter in range(27):
+            with self.subTest(fighter=fighter):
+                for raw in (0, 1, 1, 3, 21, 0):
+                    self.assertEqual(stream.step(fighter, 244, raw, air=True).action_frame, raw + 1)
+
+    def test_puff_platform_drop_and_helpless_fall_use_their_own_clocks(self) -> None:
+        stream = CounterStream()
+        for raw in range(22):
+            self.assertEqual(stream.step(15, 244, raw, air=True).action_frame, raw + 1)
+        for end in (360, 361):
+            self.assertEqual(stream.step(15, end, 31, air=True).action_frame, 32)
+            for raw in (0, 1, 2, 7, 0, 1):
+                self.assertEqual(stream.step(15, 35, raw, air=True).action_frame, raw + 1)
+
+    def test_rollout_freezes_at_one_and_advances_only_on_startup_and_end(self) -> None:
+        stream = CounterStream()
+        for motion in (346, 347, 354, 355):
+            for raw in (1, 2, 15):
+                self.assertEqual(stream.step(15, motion, raw, air=motion >= 354).action_frame, raw)
+        for route in ((348, 349, 350, 351, 359, 351, 350, 358), (356, 357, 358, 350, 362)):
+            for motion in route:
+                with self.subTest(motion=motion):
+                    for _ in range(3):
+                        self.assertEqual(stream.step(15, motion, 0, air=motion >= 354).action_frame, 1)
+        for ground, air in ((352, 360), (353, 361)):
+            for start, carry in ((ground, air), (air, ground)):
+                for motion, raw in ((start, 0), (start, 1), (carry, 2), (carry, 2), (carry, 31)):
+                    with self.subTest(motion=motion, raw=raw):
+                        self.assertEqual(stream.step(15, motion, raw, air=motion == air).action_frame, raw + 1)
+
+    def test_shadow_ball_preserves_charge_time_through_promotion_and_wrap(self) -> None:
+        stream = CounterStream()
+        for loop in (342, 347):
+            with self.subTest(loop=loop):
+                air = loop == 347
+                self.assertEqual(stream.step(16, loop - 1, 1, air=air).action_frame, 1)
+                for raw in range(7):
+                    self.assertEqual(stream.step(16, loop, raw, air=air).action_frame, raw + 1)
+                for raw in (7, 7, 0, 1, 2):
+                    self.assertEqual(stream.step(16, loop + 1, raw, air=air).action_frame, raw + 1)
+                other_full = 343 if air else 348
+                self.assertEqual(stream.step(16, other_full, 3, air=not air).action_frame, 4)
+
+    def test_peach_bomber_jump_restarts_at_zero_but_parasol_advances_on_entry(self) -> None:
+        stream = CounterStream()
+        for startup in (354, 357):
+            self.assertEqual(stream.step(9, startup, 1, air=startup == 357).action_frame, 1)
+            for raw in (0, 1, 9, 10, 24):
+                self.assertEqual(stream.step(9, 360, raw, air=True).action_frame, raw + 1)
+        for motion in (361, 363, 369):
+            self.assertEqual(stream.step(9, motion, 1, air=motion != 361).action_frame, 1)
+
+    def test_pk_thunder_body_clock_survives_changes_of_surface(self) -> None:
+        stream = CounterStream()
+        for raw in (0, 1, 8, 9, 35, 36):
+            for motion in (361, 365, 361):
+                actor = stream.step(8, motion, raw, air=motion == 365)
+                self.assertEqual(actor.action_frame, raw + 1)
+
+    def test_fox_and_falco_launch_clocks_continue_off_the_ground(self) -> None:
+        stream = CounterStream()
+        for character, duration in ((melee.Character.FOX, 30), (melee.Character.FALCO, 22)):
+            for ground_frames in (0, 6, duration):
+                with self.subTest(character=character, ground_frames=ground_frames):
+                    for raw in range(duration):
+                        air = raw >= ground_frames
+                        player = stream.step(character.value, 356 if air else 355, raw, air=air)
+                        self.assertEqual(player.action_frame, raw + 1)
+
+    def test_skull_bash_and_green_missile_keep_release_time_in_flight(self) -> None:
+        stream = CounterStream()
+        for fighter, releases, flight, last in (
+            (12, (347, 352), 350, 39), (23, (347, 352), 350, 39), (17, (347, 348, 353, 354), 351, 43),
+        ):
+            for release in releases:
+                with self.subTest(fighter=fighter, release=release):
+                    for raw in range(last + 1):
+                        action = release if raw < 4 else flight
+                        player = stream.step(fighter, action, raw, air=raw >= 4 or release >= 352)
+                        self.assertEqual(player.action_frame, raw + 1)
+
+    def test_packaged_action_frame_origins_start_at_one(self) -> None:
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
+        data = melee.FrameData()
+        for character, action, raw_start, raw_active, last_public in (
+            (melee.Character.MARTH, 45, 0, 4, 9),
+            (melee.Character.MARTH, 212, 0, 6, 8),
+            (melee.Character.MARTH, 214, 0, 9, 11),
+            (melee.Character.DK, 212, 0, 7, 9),
+            (melee.Character.DK, 214, 0, 9, 11),
+            (melee.Character.DK, 384, 0, 5, 18),
+            (melee.Character.LUIGI, 264, 0, 45, 46),
+            (melee.Character.FOX, 44, 1, 2, 3),
+            (melee.Character.FOX, 45, 0, 2, 4),
+            (melee.Character.FALCO, 45, 0, 2, 4),
+            (melee.Character.CPTFALCON, 45, 0, 4, 7),
+            (melee.Character.CPTFALCON, 46, 0, 5, 12),
+            (melee.Character.MARTH, 358, 1, 6, 8),
+            (melee.Character.MARTH, 363, 0, 14, 18),
+            (melee.Character.PEACH, 45, 0, 2, 4),
+            (melee.Character.PEACH, 212, 0, 6, 8),
+            (melee.Character.PEACH, 214, 0, 6, 8),
+            (melee.Character.ZELDA, 212, 0, 11, 13),
+            (melee.Character.ZELDA, 214, 0, 11, 13),
+            (melee.Character.MARIO, 46, 0, 4, 9),
+            (melee.Character.NANA, 45, 0, 4, 7),
+            (melee.Character.YOSHI, 212, 0, 17, 23),
+            (melee.Character.YOSHI, 214, 0, 10, 16),
+            (melee.Character.ROY, 349, 1, 6, 8),
+            (melee.Character.ROY, 352, 0, 12, 17),
+            (melee.Character.YOSHI, 65, 1, 3, 33),
+        ):
+            with self.subTest(character=character, action=action):
+                state = melee.GameState()
+                player = melee.PlayerState()
+                player.character = character
+                player.action = melee.Action(action)
+                state.players[1] = player
+                for raw, expected in ((raw_start, 1), (raw_active, 1 + raw_active - raw_start)):
+                    player.action_frame = raw
+                    console._Console__fixframeindexing(state)
+                    self.assertEqual(player.action_frame, expected)
+                self.assertEqual(data.first_hitbox_frame(character, player.action), player.action_frame)
+                self.assertEqual(data.last_hitbox_frame(character, player.action), last_public)
 
 
 class IceClimbersStateDerivationTests(unittest.TestCase):
@@ -1292,11 +1782,77 @@ class SLPFile(unittest.TestCase):
                 self.assertEqual(console.slp_version_tuple, (3, 6, 1))
                 self.assertEqual(gamestate.players[1].character.value, 1)
                 self.assertEqual(gamestate.players[2].character.value, 1)
+            if 46 <= gamestate.frame <= 49:
+                fox = gamestate.players[2]
+                expected = ((236, 1), (43, 1), (43, 4), (43, 7))
+                self.assertEqual((fox.action.value, fox.action_frame), expected[gamestate.frame - 46])
             if gamestate.frame == 297:
                 self.assertEqual(gamestate.players[1].action.value, 0)
                 self.assertEqual(gamestate.players[2].action.value, 27)
                 self.assertEqual(int(gamestate.players[1].percent), 17)
                 self.assertEqual(gamestate.players[2].percent, 0)
+
+    def test_aerial_landing_clocks_are_normalized_once_before_rate_skips(self):
+        console = melee.Console(is_dolphin=False, path="test_artifacts/test_game_1.slp")
+        for fighter in range(27):
+            actions = (350, 71, 351, 352, 74) if fighter == 24 else range(70, 75)
+            for action in actions:
+                with self.subTest(fighter=fighter, action=action):
+                    player = melee.PlayerState(character=melee.Character(fighter), action=melee.Action(action))
+                    if fighter == 10:
+                        player.nana = melee.PlayerState(character=melee.Character.NANA, action=player.action)
+                    state = melee.GameState(players={1: player})
+                    for raw in (0, 1, 1, 3):
+                        player.action_frame = raw
+                        if player.nana:
+                            player.nana.action_frame = raw
+                        console._Console__fixframeindexing(state)
+                        self.assertEqual(player.action_frame, raw + 1)
+                        if player.nana:
+                            self.assertEqual(player.nana.action_frame, raw + 1)
+        for fighter, action in ((24, 70), (24, 72), (24, 73), (9, 345), (0, 350), (0, 352)):
+            self.assertNotIn(action, console.zero_indices[fighter])
+
+    def test_replay_animation_origins_preserve_rate_freeze_wrap_and_fraction(self):
+        console = melee.Console(is_dolphin=False, allow_old_version=True, path="test_artifacts/test_game_2.slp")
+        self.assertTrue(console.connect())
+        self.addCleanup(console.stop)
+        entries = {
+            (3, 35): 1, (3, 43): 5, (3, 71): 2, (3, 72): 1, (3, 74): 3,
+            (3, 180): 4, (3, 181): 3, (3, 216): 2, (3, 224): 2,
+            (3, 351): 1, (3, 356): 2, (3, 358): 2, (18, 72): 3, (18, 216): 2,
+        }
+        observed = dict.fromkeys(entries, 0)
+        previous = {}
+        witnesses = {
+            # (game frame, port): (raw action ID, public animation frame)
+            (19, 2): (43, 1), (20, 2): (43, 4), (21, 2): (43, 7),
+            (1307, 2): (43, 1), (1308, 2): (43, 1), (1309, 2): (43, 2),
+            (19, 3): (43, 1), (898, 3): (72, 1), (899, 3): (72, 3),
+            (934, 2): (356, 1), (937, 2): (356, 1), (938, 2): (358, 1), (941, 2): (358, 1),
+            (148, 2): (224, 1), (915, 3): (227, 2), (1119, 3): (227, 2),
+            (140, 3): (212, 1), (146, 3): (212, 7), (147, 3): (213, 8), (148, 3): (216, 1),
+            (2808, 3): (214, 1), (2817, 3): (214, 10), (2818, 3): (215, 11), (2819, 3): (216, 1),
+            (1110, 2): (212, 1), (1117, 2): (212, 8), (1118, 2): (213, 9), (1119, 2): (216, 1),
+            (904, 2): (214, 1), (913, 2): (214, 10), (914, 2): (215, 11), (915, 2): (216, 1),
+            (1103, 2): (181, 1), (1104, 2): (181, 4),
+            (1766, 2): (91, 1), (1784, 2): (91, 15), (1785, 2): (91, 0), (1786, 2): (91, 1),
+            (2424, 3): (91, 1), (2443, 3): (91, 0),
+            (149, 2): (241, 0), (149, 3): (221, 0), (150, 3): (221, 1),
+            (2849, 2): (239, 0), (2849, 3): (219, 0), (2954, 2): (182, -2),
+        }
+        while (state := console.step()) is not None:
+            for port, player in state.players.items():
+                key = player.character.value, player.action.value
+                if key in entries and previous.get(port) != key:
+                    self.assertEqual(player.action_frame, 1, (key, state.frame))
+                    observed[key] += 1
+                previous[port] = key
+                witness = witnesses.pop((state.frame, port), None)
+                if witness is not None:
+                    self.assertEqual((player.action.value, player.action_frame), witness, (state.frame, port))
+        self.assertEqual(observed, entries)
+        self.assertFalse(witnesses)
 
     def test_read_old_file(self):
         """
@@ -2499,6 +3055,17 @@ class MenuHelperCharacterSelectTests(unittest.TestCase):
 
 
 class SimpleControlsInputTests(unittest.TestCase):
+    def test_documentation_does_not_teach_the_legacy_hold_loop(self) -> None:
+        module = inspect.getmodule(SimpleControls)
+        self.assertIsNotNone(module)
+        doc = inspect.getdoc(module)
+        self.assertIn("Hold-based attack workflow is deprecated", doc)
+        self.assertIn("InputMontage", doc)
+        self.assertIn("remains available for existing bots", doc)
+        for old in ("Typical loop", "self._attack_hold", "isinstance(result, Hold)"):
+            self.assertNotIn(old, doc)
+        self.assertIn("Deprecated for new bot workflows", inspect.getdoc(Hold))
+
     def setUp(self) -> None:
         self.frame_data = melee.FrameData()
 
@@ -5081,6 +5648,28 @@ class SimpleControlsInputTests(unittest.TestCase):
         absent = CharacterState(melee.GameState(), 1, frame_data=self.frame_data)
         self.assertFalse(absent.can_airdodge())
 
+    def test_down_wait_timer_is_not_hitstun_or_permission_to_attack(self) -> None:
+        for action in (melee.Action.LYING_GROUND_UP, melee.Action.LYING_GROUND_DOWN):
+            for timer in (220, 22, 2, 1, 0):
+                with self.subTest(action=action, timer=timer):
+                    player = melee.PlayerState(action=action, on_ground=True, hitstun_frames_left=timer)
+                    controls, _ = self.controls(player)
+                    state = controls.character_state
+                    self.assertIs(state.get_state(), CharacterStatus.Downed)
+                    self.assertFalse(state.in_hitstun())
+                    self.assertFalse(state.can_attack(AttackType.JAB))
+                    self.assertFalse(state.can_attack(AttackType.GRAB))
+                    self.assertEqual(player.hitstun_frames_left, timer)
+                    player.hitlag_left = 1
+                    self.assertIs(state.get_state(), CharacterStatus.HitLag)
+                    self.assertTrue(state.in_hitstun())
+
+        for action in (melee.Action.LYING_GROUND_UP_HIT, melee.Action.DAMAGE_GROUND, melee.Action.DAMAGE_FLY_TOP):
+            with self.subTest(action=action):
+                controls, _ = self.controls(melee.PlayerState(action=action, hitstun_frames_left=22))
+                self.assertIs(controls.character_state.get_state(), CharacterStatus.Hitstun)
+                self.assertTrue(controls.character_state.in_hitstun())
+
     def test_airdodge_classifies_as_dodging_with_stale_hitstun(self) -> None:
         for hitstun_frames_left in (0, 5):
             with self.subTest(hitstun_frames_left=hitstun_frames_left):
@@ -5486,28 +6075,22 @@ class SimpleControlsInputTests(unittest.TestCase):
         self.assertFalse(can_jump(player, self.frame_data))
         self.assertFalse(controls.character_state.can_jump())
 
+    def test_peach_double_jump_estimate_uses_elapsed_time_not_the_public_key(self) -> None:
+        stream = CounterStream()
+        for raw in (0, 1, 30, 59):
+            with self.subTest(raw=raw):
+                player = stream.step(9, 27, raw, air=True)
+                self.assertEqual(player.action_frame, raw + 1)
+                self.assertAlmostEqual(self.frame_data.dj_height(player), 33.218964577 * (1 - raw / 60))
+
     def test_can_jump_during_late_normal_landing_iasa(self) -> None:
-        boundaries = (
-            (melee.Character.FOX, 4, 5),
-            (melee.Character.PEACH, 3, 4),
-            (melee.Character.ZELDA, 3, 4),
-            (melee.Character.PICHU, 2, 3),
-            (melee.Character.DK, 5, 6),
-            (melee.Character.GANONDORF, 5, 6),
-            (melee.Character.BOWSER, 6, 7),
-        )
-        for character, last_blocked_frame, first_actionable_frame in boundaries:
-            for action_frame, expected in (
-                (last_blocked_frame, False),
-                (first_actionable_frame, True),
-            ):
-                with self.subTest(character=character, action_frame=action_frame):
-                    player = melee.PlayerState(
-                        character=character,
-                        action=melee.Action.LANDING,
-                        action_frame=action_frame,
-                        on_ground=True,
-                    )
+        stream = CounterStream()
+        for fighter in range(27):
+            lag = {23: 2, 3: 5, 25: 5, 5: 6}.get(fighter, 4)
+            for raw, expected in ((lag - 1, False), (lag, True)):
+                with self.subTest(fighter=fighter, raw=raw):
+                    player = stream.step(fighter, melee.Action.LANDING.value, raw)
+                    self.assertEqual(player.action_frame, raw + 1)
                     controls, _ = self.controls(player)
 
                     self.assertEqual(can_jump(player, self.frame_data), expected)
@@ -6262,6 +6845,9 @@ class RecordingTechniqueControls:
 
     def release_all(self):
         self.calls.append(("release_all",))
+
+    def _button_was_held(self, button: melee.Button) -> bool:
+        return False
 
     def press_button(self, button):
         self.calls.append(("press_button", button))
@@ -11759,15 +12345,10 @@ class TechniqueMontageTests(unittest.TestCase):
 
     def test_sword_dance_supports_every_directional_route(self):
         second_steps = (
-            (StickReferenceAxis.UP, melee.Action(350), 15),
-            (StickReferenceAxis.LEFT, melee.Action(351), 15),
-            (StickReferenceAxis.RIGHT, melee.Action(351), 15),
-            (StickReferenceAxis.DOWN, melee.Action(351), 15),
-        )
-        third_steps = (
-            (StickReferenceAxis.UP, melee.Action(352), 16),
-            (StickReferenceAxis.RIGHT, melee.Action(353), 14),
-            (StickReferenceAxis.DOWN, melee.Action(354), 17),
+            (StickReferenceAxis.UP, melee.Action(350)),
+            (StickReferenceAxis.LEFT, melee.Action(351)),
+            (StickReferenceAxis.RIGHT, melee.Action(351)),
+            (StickReferenceAxis.DOWN, melee.Action(351)),
         )
         fourth_steps = (
             (StickReferenceAxis.UP, melee.Action(355)),
@@ -11775,9 +12356,12 @@ class TechniqueMontageTests(unittest.TestCase):
             (StickReferenceAxis.DOWN, melee.Action(357)),
         )
         for character in (melee.Character.MARTH, melee.Character.ROY):
-            first_start_offset = 0 if character is melee.Character.MARTH else 1
-            later_start_offset = 0 if character is melee.Character.MARTH else 1
-            for second_direction, second_action, second_start in second_steps:
+            third_steps = (
+                (StickReferenceAxis.UP, melee.Action(352), 17),
+                (StickReferenceAxis.RIGHT, melee.Action(353), 15),
+                (StickReferenceAxis.DOWN, melee.Action(354), 18 if character is melee.Character.MARTH else 22),
+            )
+            for second_direction, second_action in second_steps:
                 for third_direction, third_action, third_start in third_steps:
                     for fourth_direction, fourth_action in fourth_steps:
                         with self.subTest(
@@ -11798,7 +12382,7 @@ class TechniqueMontageTests(unittest.TestCase):
                                     montage,
                                     melee.Action(349),
                                     character=character,
-                                    action_frame=6 + first_start_offset,
+                                    action_frame=7,
                                 ),
                                 montage,
                             )
@@ -11821,7 +12405,7 @@ class TechniqueMontageTests(unittest.TestCase):
                                     montage,
                                     second_action,
                                     character=character,
-                                    action_frame=second_start + later_start_offset,
+                                    action_frame=16,
                                 ),
                                 montage,
                             )
@@ -11839,15 +12423,12 @@ class TechniqueMontageTests(unittest.TestCase):
                             )
                             self.assertEqual(self.controls.take_calls(), [("release_all",)])
 
-                            third_offset = later_start_offset
-                            if character is melee.Character.ROY and third_direction is StickReferenceAxis.DOWN:
-                                third_offset = 5
                             self.assertIs(
                                 self.tick(
                                     montage,
                                     third_action,
                                     character=character,
-                                    action_frame=third_start + third_offset,
+                                    action_frame=third_start,
                                 ),
                                 montage,
                             )
@@ -11878,7 +12459,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(349),
                 character=melee.Character.MARTH,
-                action_frame=6,
+                action_frame=7,
             ),
             montage,
         )
@@ -11898,7 +12479,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(359),
                 character=melee.Character.MARTH,
-                action_frame=15,
+                action_frame=16,
                 on_ground=False,
             ),
             montage,
@@ -11918,7 +12499,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(354),
                 character=melee.Character.MARTH,
-                action_frame=17,
+                action_frame=18,
             ),
             montage,
         )
@@ -11941,7 +12522,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(349),
                 character=melee.Character.MARTH,
-                action_frame=5,
+                action_frame=6,
             ),
             montage,
         )
@@ -11952,7 +12533,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(349),
                 character=melee.Character.MARTH,
-                action_frame=6,
+                action_frame=7,
             ),
             montage,
         )
@@ -11975,7 +12556,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(350),
                 character=melee.Character.MARTH,
-                action_frame=15,
+                action_frame=16,
             ),
             montage,
         )
@@ -11998,57 +12579,78 @@ class TechniqueMontageTests(unittest.TestCase):
         )
         self.assertFalse(closed.add_segment(StickReferenceAxis.UP))
 
-    def test_sword_dance_pre_tick_listener_observes_exact_window_boundary(self):
-        for character, last_request_frame in (
-            (melee.Character.MARTH, 24),
-            (melee.Character.ROY, 25),
-        ):
-            with self.subTest(character=character, boundary="last"):
-                self.setUp()
-                montage = SwordDanceMontage(StickReferenceAxis.RIGHT)
-                self.start_sword_dance(montage, character=character)
-                observed_windows = []
-                self.add_sword_dance_segment_on_pre_tick(
+    def sword_dance_at_step(self, character, motion, air):
+        montage = SwordDanceMontage(StickReferenceAxis.RIGHT)
+        self.start_sword_dance(montage, character=character, on_ground=not air)
+        route = {
+            350: StickReferenceAxis.UP,
+            351: StickReferenceAxis.RIGHT,
+            352: StickReferenceAxis.UP,
+            353: StickReferenceAxis.RIGHT,
+            354: StickReferenceAxis.DOWN,
+        }
+        steps = [351] if motion >= 352 else []
+        if motion != 349:
+            steps.append(motion)
+        current = 349
+        for target in steps:
+            self.assertTrue(montage.add_segment(route[target]))
+            for action, frame in ((current, 20), (target, 1)):
+                result = self.tick(
                     montage,
-                    StickReferenceAxis.UP,
-                    observed_windows,
+                    melee.Action(action + (9 if air else 0)),
+                    character=character,
+                    action_frame=frame,
+                    on_ground=not air,
                 )
-                self.assertIs(
-                    self.tick(
-                        montage,
-                        melee.Action(349),
-                        character=character,
-                        action_frame=last_request_frame,
-                    ),
-                    montage,
-                )
-                self.assertEqual(observed_windows, [True])
-                self.assertEqual(
-                    self.controls.take_calls(),
-                    self.sword_dance_input_calls(StickReferenceAxis.UP),
-                )
+                self.assertIs(result, montage)
+            self.assertEqual(
+                self.controls.take_calls(), [*self.sword_dance_input_calls(route[target]), ("release_all",)]
+            )
+            current = target
+        return montage
 
-            with self.subTest(character=character, boundary="closed"):
-                self.setUp()
-                montage = SwordDanceMontage(StickReferenceAxis.RIGHT)
-                self.start_sword_dance(montage, character=character)
-                observed_windows = []
-                self.add_sword_dance_segment_on_pre_tick(
-                    montage,
-                    StickReferenceAxis.UP,
-                    observed_windows,
-                )
-                self.assertIs(
-                    self.tick(
-                        montage,
-                        melee.Action(349),
-                        character=character,
-                        action_frame=last_request_frame + 1,
-                    ),
-                    True,
-                )
-                self.assertEqual(observed_windows, [False])
-                self.assertEqual(self.controls.take_calls(), [("release_all",)])
+    def test_sword_dance_request_boundaries(self):
+        side = StickReferenceAxis.RIGHT
+        neutral = [("release_all",)]
+        for character in (melee.Character.MARTH, melee.Character.ROY):
+            down = 18 if character is melee.Character.MARTH else 22
+            windows = ((7, 25), (16, 31), (16, 32), (17, 37), (15, 36), (down, 34))
+            for motion, (first, last) in enumerate(windows, 349):
+                for air in (False, True):
+                    action = melee.Action(motion + (9 if air else 0))
+                    with self.subTest(character=character, action=action, boundary="queued"):
+                        self.setUp()
+                        montage = self.sword_dance_at_step(character, motion, air)
+                        self.assertTrue(montage.add_segment(side))
+                        for frame in (first - 1, first):
+                            result = self.tick(
+                                montage,
+                                action,
+                                character=character,
+                                action_frame=frame,
+                                on_ground=not air,
+                            )
+                            self.assertIs(result, montage)
+                            expected = neutral if frame < first else self.sword_dance_input_calls(side)
+                            self.assertEqual(self.controls.take_calls(), expected)
+                    for frame in (last, last + 1):
+                        with self.subTest(character=character, action=action, boundary="reactive", frame=frame):
+                            self.setUp()
+                            montage = self.sword_dance_at_step(character, motion, air)
+                            observed = []
+                            self.add_sword_dance_segment_on_pre_tick(montage, side, observed)
+                            result = self.tick(
+                                montage,
+                                action,
+                                character=character,
+                                action_frame=frame,
+                                on_ground=not air,
+                            )
+                            self.assertEqual(observed, [frame == last])
+                            self.assertIs(result, montage if frame == last else True)
+                            expected = self.sword_dance_input_calls(side) if frame == last else neutral
+                            self.assertEqual(self.controls.take_calls(), expected)
 
     def test_sword_dance_delays_followup_during_hitlag(self):
         montage = SwordDanceMontage(StickReferenceAxis.RIGHT)
@@ -12059,7 +12661,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(349),
                 character=melee.Character.MARTH,
-                action_frame=6,
+                action_frame=7,
                 hitlag_left=2,
             ),
             montage,
@@ -12070,7 +12672,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 montage,
                 melee.Action(349),
                 character=melee.Character.MARTH,
-                action_frame=6,
+                action_frame=7,
             ),
             montage,
         )
@@ -12080,6 +12682,22 @@ class TechniqueMontageTests(unittest.TestCase):
         )
 
     def test_sword_dance_aborts_missed_or_wrong_transitions(self):
+        interrupted = SwordDanceMontage(StickReferenceAxis.RIGHT)
+        self.assertTrue(interrupted.add_segment(StickReferenceAxis.UP))
+        self.start_sword_dance(interrupted)
+        self.assertEqual(
+            self.tick(
+                interrupted,
+                melee.Action.DAMAGE_HIGH_1,
+                character=melee.Character.MARTH,
+                hitstun_frames_left=8,
+            ),
+            Abort("player was interrupted"),
+        )
+        self.assertEqual(self.controls.take_calls(), [("release_all",)])
+        self.assertFalse(interrupted.add_segment(StickReferenceAxis.RIGHT))
+
+        self.setUp()
         missed = SwordDanceMontage(StickReferenceAxis.RIGHT)
         self.assertTrue(missed.add_segment(StickReferenceAxis.UP))
         self.start_sword_dance(missed)
@@ -12088,7 +12706,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 missed,
                 melee.Action(349),
                 character=melee.Character.MARTH,
-                action_frame=25,
+                action_frame=26,
             ),
             Abort("queued Sword Dance segment missed its input window"),
         )
@@ -12102,7 +12720,7 @@ class TechniqueMontageTests(unittest.TestCase):
                 wrong,
                 melee.Action(349),
                 character=melee.Character.MARTH,
-                action_frame=6,
+                action_frame=7,
             ),
             wrong,
         )
@@ -13113,6 +13731,24 @@ class TechniqueMontageTests(unittest.TestCase):
         )
         self.controls.take_calls()
         self.assertIs(self.tick(montage, melee.Action.STANDING), True)
+
+    def test_wavedash_reaches_the_last_parsed_peach_and_zelda_squat_frame(self) -> None:
+        stream = CounterStream()
+        for character, duration in ((melee.Character.PEACH, 5), (melee.Character.ZELDA, 6)):
+            with self.subTest(character=character):
+                montage = WavedashMontage(WavedashDirection.Left, angle_degrees=45.0)
+                self.assertIs(self.tick(montage, melee.Action.STANDING, character=character), montage)
+                self.controls.take_calls()
+                for raw in range(duration):
+                    player = stream.step(character.value, melee.Action.KNEE_BEND.value, raw)
+                    self.assertIs(
+                        self.tick(montage, player.action, character=character, action_frame=player.action_frame),
+                        montage,
+                    )
+                    self.assertEqual(
+                        ("press_button", melee.Button.BUTTON_L) in self.controls.take_calls(),
+                        raw == duration - 1,
+                    )
 
     def test_wavedash_uses_falcos_fifth_jump_squat_frame(self):
         montage = WavedashMontage(WavedashDirection.Left, angle_degrees=45.0)

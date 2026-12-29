@@ -798,14 +798,9 @@ actions)."""
     """Powershield reflect (frame-perfect shield that reflects projectiles)."""
     # --- Knockdown / getup family ---
     TECH_MISS_UP = 0xb7
-    """These animations cover the "missed tech -> lying -> getup choice" flow
-that the knockdown state covers. Slippi often leaves a stale
-``hitstun_frames_left=1`` through these; the
-the stale-hitstun filter filter treats ``hitstun_frames_left <= 1``
-as actionable here (so Not in hitstun.) but real hitstun
-(>1) still Classifies as hitstun.
-Missed-tech bounce, lying face-up. The character failed to tech a
-knockdown and is bouncing on the ground. Classifies as the knockdown state."""
+    """Missed-tech bounce, face-up. Both bounce orientations start at raw 0.
+The following idle wait starts at raw 1 and uses ``hitstun_frames_left``
+for its getup timer, not hitstun."""
     LYING_GROUND_UP = 0xb8
     """Lying on the ground, face-up, idle (waiting for getup input).
 Classifies as the knockdown state."""

@@ -12,6 +12,7 @@ from collections import defaultdict
 from importlib.resources import files
 from pathlib import Path
 from melee.enums import Action, Character, AttackState
+from melee._frame_origins import csv_public_frame
 from melee import stages
 
 
@@ -71,7 +72,7 @@ class FrameData:
                 # Pull out the character, action, and frame
                 character = Character(int(frame["character"]))
                 action = Action(int(frame["action"]))
-                action_frame = int(frame["frame"])
+                action_frame = csv_public_frame(character, action, int(frame["frame"]))
                 self.framedata[character][action][action_frame] = \
                     {"hitbox_1_status": frame["hitbox_1_status"] == "True", \
                     "hitbox_1_size": float(frame["hitbox_1_size"]), \
@@ -206,7 +207,7 @@ class FrameData:
             action (enums.Action): The action we're interested in
         """
         # For each frame...
-        for _, frame in self.framedata[character][action].items():
+        for frame in self._action_frames(character, action).values():
             if frame:
                 if frame['hitbox_1_status'] or frame['hitbox_2_status'] or frame['hitbox_3_status'] or \
                         frame['hitbox_4_status'] or frame['projectile']:
@@ -348,8 +349,9 @@ class FrameData:
             stage (enums.Stage): The stage being played on
 
         Returns:
-            integer with the frame that the specified attack will hit the defender
-            0 if it won't hit
+            First predicted future action frame, or 0 if no contact was
+            predicted. Missing movement samples are skipped, so 0 does
+            not guarantee a miss. The result is not a count of ticks.
 
         Note:
             This considers the defending character to have a single hurtbox, centered
@@ -498,8 +500,9 @@ class FrameData:
                 if character_state.jumps_left == 0:
                     return 0
                 return 33.218964577
-            # This isn't exact. But it's close
-            return 33.218964577 * (1 - (character_state.action_frame / 60))
+            # Preserve the estimate's zero-based time fraction on public frames 1-60.
+            elapsed = character_state.action_frame - 1
+            return 33.218964577 * (1 - elapsed / 60)
 
         gravity = self.characterdata[character_state.character]["Gravity"]
         initdjspeed = self.characterdata[character_state.character]["InitDJSpeed"]
@@ -561,11 +564,13 @@ class FrameData:
             initdjspeed -= gravity
         return frames
 
+    def _action_frames(self, character, action):
+        """Read shared data without creating defaultdict entries for missing evidence."""
+        return self.framedata.get(character, {}).get(action, {})
+
     def _getframe(self, character, action, action_frame):
         """Returns a raw frame dict for the specified frame """
-        if self.framedata[character][action][action_frame]:
-            return self.framedata[character][action][action_frame]
-        return None
+        return self._action_frames(character, action).get(action_frame) or None
 
     def last_roll_frame(self, character, action):
         """Returns the last frame of the roll
@@ -577,12 +582,7 @@ class FrameData:
          """
         if not self.is_roll(character, action):
             return -1
-        frames = []
-        for action_frame in self.framedata[character][action]:
-            frames.append(action_frame)
-        if not frames:
-            return -1
-        return max(frames)
+        return max(self._action_frames(character, action), default=-1)
 
     def roll_end_position(self, character_state, stage):
         """Returns the x coordinate that the current roll will end in
@@ -594,17 +594,19 @@ class FrameData:
         distance = 0
         try:
             #TODO: Take current momentum into account
-            # Loop through each frame in the attack
-            for action_frame in self.framedata[character_state.character][character_state.action]:
-                # Only care about frames that haven't happened yet
+            frames = self._action_frames(character_state.character, character_state.action)
+            current = frames.get(character_state.action_frame)
+            if not current:
+                return character_state.position.x
+            for action_frame, frame in frames.items():
                 if action_frame > character_state.action_frame:
-                    distance += self.framedata[character_state.character][character_state.action][action_frame]["locomotion_x"]
+                    distance += frame["locomotion_x"]
 
             # We can derive the direction we're supposed to be moving by xor'ing a few things together...
             #   1) Current facing
             #   2) Facing changed in the frame data
             #   3) Is backwards roll
-            facingchanged = self.framedata[character_state.character][character_state.action][character_state.action_frame]["facing_changed"]
+            facingchanged = current["facing_changed"]
             backroll = character_state.action in [Action.ROLL_BACKWARD, Action.GROUND_ROLL_BACKWARD_UP, \
                 Action.GROUND_ROLL_BACKWARD_DOWN, Action.BACKWARD_TECH]
             if not (character_state.facing_right() ^ facingchanged ^ backroll):
@@ -631,8 +633,7 @@ class FrameData:
             return character_state.position.x
 
     def first_hitbox_frame(self, character, action):
-        """Returns the first frame that a hitbox appears for a given action
-           returns -1 if no hitboxes (not an attack action)
+        """First recorded hitbox or projectile marker, or -1 if absent.
 
         Args:
             character (enums.Character): The character we're interested in
@@ -640,7 +641,7 @@ class FrameData:
         """
         # Grab only the subset that have a hitbox
         hitboxes = []
-        for action_frame, frame in self.framedata[character][action].items():
+        for action_frame, frame in self._action_frames(character, action).items():
             if frame:
                 #Does this frame have a hitbox?
                 if frame['hitbox_1_status'] or frame['hitbox_2_status'] \
@@ -662,8 +663,6 @@ class FrameData:
            By this we mean is it a multihit attack? (Peach's down B?)
            or a single-hit attack? (Marth's fsmash?)
         """
-        # Grab only the subset that have a hitbox
-
         # This math doesn't work for Samus's UP_B
         #   Because the hitboxes are contiguous
         if character == Character.SAMUS and action in [Action.SWORD_DANCE_3_MID, Action.SWORD_DANCE_3_LOW]:
@@ -671,30 +670,24 @@ class FrameData:
         if character == Character.YLINK and action == Action.SWORD_DANCE_4_MID:
             return 10
 
-        hitboxes = []
-        for action_frame, frame in self.framedata[character][action].items():
-            if frame:
-                #Does this frame have a hitbox?
-                if frame['hitbox_1_status'] or frame['hitbox_2_status'] \
-                    or frame['hitbox_3_status'] or frame['hitbox_4_status'] or \
-                        frame['projectile']:
-                    hitboxes.append(action_frame)
-        if not hitboxes:
-            return 0
-        hashitbox = False
+        # A missing sample is not an observed clear between hits.
+        active = False
         count = 0
-        # Every time we go from NOT having a hit box to having one, up the count
-        for i in range(1, max(hitboxes)+1):
-            hashitbox_new = i in hitboxes
-            if hashitbox_new and not hashitbox:
+        for _, frame in sorted(self._action_frames(character, action).items()):
+            if not frame:
+                continue
+            observed = (frame['hitbox_1_status'] or frame['hitbox_2_status'] or
+                        frame['hitbox_3_status'] or frame['hitbox_4_status'] or frame['projectile'])
+            if observed and not active:
                 count += 1
-            hashitbox = hashitbox_new
+            active = observed
         return count
 
     def iasa(self, character, action):
-        """Returns the first frame of an attack that the character is interruptible (actionable)
+        """First recorded IASA flag, or -1 for a non-attack.
 
-        returns -1 if not an attack
+        For attacks without a flag this returns the last recorded frame.
+        The fallback does not establish when an interrupt is possible.
 
         Args:
             character (enums.Character): The character we're interested in
@@ -704,7 +697,7 @@ class FrameData:
             return -1
         iasaframes = []
         allframes = []
-        for action_frame, frame in self.framedata[character][action].items():
+        for action_frame, frame in self._action_frames(character, action).items():
             if frame:
                 #Does this frame have a hitbox?
                 allframes.append(action_frame)
@@ -715,9 +708,7 @@ class FrameData:
         return min(iasaframes)
 
     def last_hitbox_frame(self, character, action):
-        """Returns the last frame that a hitbox appears for a given action
-
-        returns -1 if no hitboxes (not an attack action)
+        """Last recorded hitbox or projectile marker, or -1 if absent.
 
         Args:
             character (enums.Character): The character we're interested in
@@ -726,7 +717,7 @@ class FrameData:
         """
         # Grab only the subset that have a hitbox
         hitboxes = []
-        for action_frame, frame in self.framedata[character][action].items():
+        for action_frame, frame in self._action_frames(character, action).items():
             if frame:
                 #Does this frame have a hitbox?
                 if frame['hitbox_1_status'] or frame['hitbox_2_status'] \
@@ -738,18 +729,13 @@ class FrameData:
         return max(hitboxes)
 
     def frame_count(self, character, action):
-        """Returns the count of total frames in the given action.
+        """Highest stored frame key, or -1 if absent. Not a duration or row count.
 
         Args:
             character (enums.Character): The character we're interested in
             action (enums.Action): The action we're interested in
         """
-        frames = []
-        for action_frame, _ in self.framedata[character][action].items():
-            frames.append(action_frame)
-        if not frames:
-            return -1
-        return max(frames)
+        return max(self._action_frames(character, action), default=-1)
 
     def _cleanupcsv(self):
         """ Helper function to remove all the non-attacking, non-rolling, non-B move actions """
