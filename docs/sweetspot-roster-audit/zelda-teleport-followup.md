@@ -1,5 +1,11 @@
 # Zelda teleport: static windows versus runtime entry
 
+**Runtime follow-up:** [Three fresh airborne traces](collision-witnesses.md)
+now show creation and clear before the first collision pass in 354.
+The [clock and movement checks](zelda-clocks.md) place historical CSV
+key 2 at public 1 without changing Console or the static catalog. Carried
+351→354 remains open. The investigation below predates these findings.
+
 2026-11-16. Evidence-only follow-up to group D. No numerical, label, frame or
 runtime changes. The airborne travel-state discrepancy is explained below;
 the reappearance activation discrepancy remains unresolved.
@@ -46,7 +52,7 @@ that ordinary entry through these travel paths can hit there. This is a
 specific entry-window finding, not proof of every possible forced-state path
 or a reason to delete historical static data.
 
-## Reappearance: still open
+## Reappearance: original question
 
 `ftZd_SpecialHi_8013A764` enters airborne reappearance354 at frame0 and invokes
 `ftAnim_8006EBA4`. The disc genuinely contains the create/wait/clear sequence;

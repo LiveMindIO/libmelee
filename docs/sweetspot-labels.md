@@ -386,8 +386,8 @@ Further recovery-attack review leaves these actions unlabeled:
   [move revision 1930330](https://www.ssbwiki.com/index.php?title=Link_(SSBM)/Up_special&oldid=1930330)
   at frame 16. The move article also retains strong ID 3 throughout the late
   phase, matching the catalog's unbroken 8–41 phase, whereas FightCore omits it
-  from the late row. Resolve the script timing independently before labeling;
-  neither a blanket frame shift nor truncating ID 3 reconciles these accounts.
+  from the late row. [Grounded collision traces](sweetspot-roster-audit/collision-witnesses.md)
+  confirm frame 14 and persistent ID 3, not a named role or collision priority.
 - Link aerial Spin Attack (357): five successive strikes with different linker
   and finisher properties, not one clean/late hit.
 - Roy grounded/aerial Blazer (367/368): seven successive strikes, with separate
@@ -457,30 +457,33 @@ largest damage value as sufficient evidence.
 All 18 Roy side-special actions (349–366) were reviewed without adding labels.
 The [move table revision 2056103](https://www.ssbwiki.com/index.php?title=Roy_(SSBM)/Side_special&oldid=2056103)
 records individual engine IDs and distinguishes successive down-branch hits
-from the third-up branch's clean/late phases. Its timing agrees with catalog
-action 349 at 6–8 but is one frame later for the subsequent listed branches
-(for example, third-up clean 13–14 versus catalog 12–13). FightCore 223 has
-placeholder frame 0 for these branches and cannot adjudicate that conflict.
-No blanket offset is applied, and labels are deferred pending a script-timing
-audit rather than making an unqualified exact-window claim.
-The [frame-origin follow-up](sweetspot-roster-audit/branch-frame-origins.md)
-reconciles the sixteen chained branches with the public counter. The source
-windows above are unchanged; this correction does not adjudicate named roles.
+from the third-up branch's clean/late phases. The [script and entry audit](sweetspot-roster-audit/branch-frame-origins.md#roy)
+reconciles the one-frame difference: openers 349/358 retain 6–8 and the
+sixteen chained branches add one to the catalog phase keys. Roy's third-up
+source windows 12–13 and 14–16 become public **13–14** and **15–17**.
+FightCore 223 lists placeholder frame 0 for these branches.
 
-There is also a substantive ground/air distinction: grounded third-up action
-352 has clean ID 0/1/2 angles 280 and ID 3 angle 270, whereas aerial action
-361 has clean angle 60 on every ID. Both have late angle 60. The catalog-pinned
+| Third-up action | Public 13–14 | Public 15–17 |
+| --- | --- | --- |
+| Roy grounded 352 | IDs 0–2: 10%/280°; ID 3: 8%/270° | IDs 0–2: 7%/60°; ID 3: 5%/60° |
+| Roy aerial 361 | IDs 0–2: 10%/60°; ID 3: 8%/60° | IDs 0–2: 7%/60°; ID 3: 5%/60° |
+
+Roy's catalog-pinned
 [`ftFe_Init.c` motion table](https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftEmblem/ftFe_Init.c)
-assigns these to distinct `SpecialS3Hi` and `SpecialAirS3Hi` submotions.
+assigns 352 and 361 to distinct `SpecialS3Hi` and `SpecialAirS3Hi` submotions.
 [Double-Edge Dance revision 2019055](https://www.ssbwiki.com/index.php?title=Double-Edge_Dance&oldid=2019055)
 describes the Melee third-up meteor and its sourspot but does not establish
 equivalent aerial behavior. Grounded meteor labels must not be copied into the
 aerial branch merely because the damage values match.
+[Marth 352/361](sweetspot-roster-audit/branch-frame-origins.md#marth) has
+one continuous 6%/80° phase per ID across public **13–17**.
 
-Tests preserve both branches' different angles and the separate strike windows
-of third-down and fourth-down, and require the current 18-action query to remain
-unlabeled. No claim is made that those branches have no sweetspots; their exact
-timing and per-strike spatial roles remain unresolved.
+Tests preserve Roy's different angles and the separate strike windows of
+third-down and fourth-down. All 18 Roy actions remain unlabeled. The
+[grounded recordings](sweetspot-roster-audit/public-frame-verification.md#grounded-dance-recordings)
+verify counters and displacement. Static phase windows and whiffs leave
+live hitbox geometry, collision timing, priority and per-strike sweet/sour
+roles unresolved.
 
 ## Pikachu up-air semi-spike: six additional signatures
 

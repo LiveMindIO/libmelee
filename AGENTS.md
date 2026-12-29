@@ -297,6 +297,73 @@ uv pip install --python .venv/bin/python .
 
 ## Simple Controls
 
+- `PYTHONPATH="$PWD" python scripts/audit-prediction-coverage.py`
+  recounts phase-selected next-key lookups. Report frozen counters
+  separately. [Five whiff traces](docs/sweetspot-roster-audit/special-witnesses.md)
+  exercise ordered callbacks, not Slippi packet timing or accepted damage.
+  Keep the test imports in `test.py` and the probe list in sync.
+- Run `python -m unittest test_loop_witnesses test_inhale_clocks test_sheik_clocks`
+  for [Inhale and Chain](docs/sweetspot-roster-audit/loop-witnesses.md).
+  An animation wrap need not recreate slots. At a repeated counter the
+  slots can move or clear. Never count an entry-only pose as a prediction.
+- Run `python -m unittest test_charge_witnesses test_relative_witnesses`
+  for [Shadow Ball](docs/sweetspot-roster-audit/mewtwo-clocks.md#native-whiffs)
+  and [relative jabs](docs/sweetspot-roster-audit/rapid-loop-timers.md#native-whiffs).
+  An animation wrap need not resume a script. Compare elapsed ticks and
+  timer state before attributing activity to a public counter.
+- Run `python -m unittest test_respawn_witnesses test_jump_witnesses`
+  for halo restarts and jump inputs. Distinguish the archived parser,
+  current public counter and the next tick that consumes pending input.
+  [Peach's ledge timeout](docs/sweetspot-roster-audit/public-frame-verification.md#peach-ledge-timeout)
+  uses a separate countdown. CliffCatch starts at raw 1, wait and tumble
+  at raw 0. Never infer a new grab or fresh intangibility from a wrap.
+- Run `python -m unittest test_wavedash_clocks` for [mirrored Y/L trials](docs/sweetspot-roster-audit/public-frame-verification.md#wavedash-recordings).
+  Compare the last POST before L with the following PRE and POST: on
+  time, squat → jump → special landing can show no POST_FRAME dodge.
+- Run `python -m unittest test_reflector_inputs test_wavedash_inputs test_guard_clocks`
+  for [jump edges](docs/sweetspot-roster-audit/public-frame-verification.md#reflector-recordings)
+  and [shield clocks](docs/sweetspot-roster-audit/public-frame-verification.md#shield-recordings).
+  Yoshi's 344 lacks an animation tree. Preserve the observed counter:
+  4, 6 or 100 through hitlag depending on the sampled entry.
+- Run `python -m unittest test_knockdown_clocks` for [launch, bounce,
+  wait and getup](docs/sweetspot-roster-audit/public-frame-verification.md#knockdown-recordings).
+  `console_supplements` lists additions only. Check `console_removed_increments`
+  separately; neither list changes the packaged recordings.
+- Run `python -m unittest test_dance_witnesses test_recorder_origins` for
+  [grounded entries](docs/sweetspot-roster-audit/public-frame-verification.md#grounded-dance-recordings)
+  and [running grabs](docs/sweetspot-roster-audit/public-frame-verification.md#running-grab-recordings).
+  Use position changes from the preceding frame, not self-speed on clipped terrain.
+  [Dance input trials](docs/sweetspot-roster-audit/public-frame-verification.md#dance-input-windows)
+  use the POST_FRAME immediately before the B edge, not the pre-tick
+  read that submitted it. Distinguish hitlag from a latched early edge.
+- Run `python -m unittest test_rollout_witnesses test_puff_clocks`
+  for [Rollout](docs/sweetspot-roster-audit/puff-clocks.md).
+  Compare collision passes with separate recordings. On accepted contact
+  the recorded motion can already be the hit reaction.
+- Run `python -m unittest test_launch_witnesses` for Skull Bash, Thunder
+  and Green Missile. Identical inputs can produce different misfire outcomes.
+  Compare the actual release IDs before pairing recordings with traces.
+- Run `python -m unittest test_recorder_origins test_pikachu_witnesses
+  test_space_animal_clocks test_zelda_clocks` for recorder collisions,
+  frozen travel, launch and reappearance evidence. The [verification inventory](docs/sweetspot-roster-audit/public-frame-verification.md)
+  separates positive offline lookups from live collision evidence.
+- `python -m unittest test_hand_slap_witnesses` checks [both DK loops and
+  floor placement](docs/sweetspot-roster-audit/hand-slap-witnesses.md).
+  For identity clocks, run `python -m unittest test_game_watch_clocks
+  test_plumber_clocks test_sword_special_clocks`. Identical counters can
+  have different slot histories after a rewind or a ground/air transition.
+- `python -m unittest test_grab_witnesses` checks [grab scans and pull
+  clocks](docs/sweetspot-roster-audit/grab-witnesses.md). Accepted contact
+  can replace the grab before the later fighter collision pass. Synthetic
+  Console packets test parsing, not the live sampling point.
+- Run `python -m unittest test_collision_witnesses` for the [collision,
+  loop, landing and tether captures](docs/sweetspot-roster-audit/collision-witnesses.md).
+  Distinguish a static pose from an active capsule, intersection and accepted
+  damage. The fixture is offline; it does not cover carried Zelda re-entry.
+- [Normal attack clocks](docs/sweetspot-roster-audit/normal-frame-origins.md)
+  use native entry and ordered wait replay, not just matching resource keys.
+  Samus forward air has correct activity but mismatched static geometry.
+  Do not resample poses or reinterpret projectile markers as fighter slots.
 - Hold-based bot workflows are deprecated. New bots use shipped montages for
   multi-frame ownership and charged attacks. V1 Hold behavior remains supported
   for historical bots and montage internals; do not add new Hold-loop tutorials
