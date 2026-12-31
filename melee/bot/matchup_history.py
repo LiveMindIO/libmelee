@@ -24,6 +24,8 @@ def _check_team(team: int | None) -> None:
 
 @dataclass(frozen=True, slots=True)
 class StageBan:
+    """A strike attributed to a port. ``fallback`` means the host chose the ban."""
+
     stage: Stage
     port: int
     fallback: bool = False
@@ -59,12 +61,10 @@ Outcome: TypeAlias = Winner | DNF | Draw
 
 @dataclass(frozen=True, slots=True)
 class StageMatchup:
-    """One past round, from the represented player's historical ``my_port``.
+    """One past round. Look up the represented player with ``players[my_port]``.
 
-    In opponent history this is the opponent's port in that round. Never
-    substitute either player's current port. ``players`` is a read-only copy
-    keyed by physical ports 1–4, with None at each inactive port. Unknown
-    chooser provenance stays None even when the selected stage is known.
+    Ports 1–4 refer to that round, not the current match. Inactive slots
+    are None. A known stage does not imply a known ``chooser_port``.
     """
 
     stage: Stage
@@ -122,6 +122,8 @@ class StageMatchup:
 
 @dataclass(frozen=True, slots=True)
 class CharacterStageWinRate:
+    """Outcome counts for one character on one stage."""
+
     character: Character
     stage: Stage
     wins: int
@@ -136,6 +138,7 @@ class CharacterStageWinRate:
 
     @property
     def win_rate(self) -> float | None:
+        """Return wins divided by decisive rounds, or None if there were none."""
         decisive = self.wins + self.losses
         return self.wins / decisive if decisive else None
 
@@ -165,6 +168,7 @@ class MatchupHistory:
 
     @classmethod
     def empty(cls) -> MatchupHistory:
+        """Use when the host has no selection evidence or current picks."""
         return cls()
 
     def recent_rate(self, character: Character, stage: Stage) -> CharacterStageWinRate:

@@ -31,12 +31,7 @@ class Exit:
 
 
 class StrategyState:
-    """Stateful compartment for a bot's in-game frame logic.
-
-    Strategy instances retain implementation-defined state. A bot may instantiate
-    the same strategy class multiple times during one match; each instance owns an
-    independent lifecycle and should be discarded after returning :class:`Exit`.
-    """
+    """Per-strategy state and listeners. Retire the instance after ``Exit``."""
 
     def __init__(self, name: str, description: str) -> None:
         self._name = name
@@ -71,7 +66,7 @@ class StrategyState:
         return self._montage_changed_listeners
 
     def set_active_montage(self, montage: InputMontage | None) -> None:
-        """Set the active montage and notify listeners after an identity change."""
+        """Report a montage change. For attempt tracking, pass ``attempt.current`` after each tick or cancel."""
         previous = self._active_montage
         if previous is montage:
             return
@@ -95,17 +90,20 @@ class StrategyState:
 
 
 class StrategyV2(StrategyState, ABC, Generic[A]):
-    """Author-driven strategy with the same frame view as gameplay."""
+    """Implement ``tick`` but call ``game_tick`` so exit listeners run."""
 
     def game_tick(self, controls: SimpleControlsV2, custom: A, /) -> Continue | Exit:
+        """Run one frame. On Exit, the caller must clear or replace the strategy."""
         return self._notify(self.tick(controls, custom))
 
     @abstractmethod
     def tick(self, controls: SimpleControlsV2, custom: A, /) -> Continue | Exit:
-        """Decide which actions to request this frame."""
+        """Request actions and return Continue for another frame or Exit with a reason."""
 
 
 class Strategy(StrategyState, ABC, Generic[A]):
+    """V1 strategy. Call ``game_tick`` to run ``tick`` and notify exit listeners."""
+
     def game_tick(
         self,
         port: int,

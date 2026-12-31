@@ -26,19 +26,11 @@ LOGGER = logging.getLogger(__name__)
 
 
 class Lifecycle(Generic[S]):
-    """Base implementation for logger, strategy, and montage state.
+    """Track strategy and montage changes without scheduling them.
 
-    Construction starts with no active strategy or montage. Subclasses that need
-    an initial strategy must call ``super().__init__()`` first and then pass the
-    strategy to :meth:`set_active_strategy`. That setter immediately mirrors the
-    strategy's current montage and propagates later strategy montage changes.
-    Assigning ``_active_strategy`` directly bypasses this synchronization.
-    Built-in listeners log strategy and montage name changes at DEBUG and log a
-    strategy's exit reason at DEBUG.
-
-    Change listeners run in subscription order after the active value is updated.
-    Each listener receives ``(previous, current)``. Assigning the same object by
-    identity is a no-op.
+    Call ``super().__init__()`` before setting an initial strategy. On an
+    identity change, listeners receive ``(previous, current)`` in registration
+    order after the update. Built-in listeners log changes and exits at DEBUG.
     """
 
     def __init__(self) -> None:
@@ -58,7 +50,7 @@ class Lifecycle(Generic[S]):
         self._bot_logger = logger
 
     def get_logger(self) -> BotLogger:
-        """Return the configured bot logger."""
+        """Return the host's logger. Raises RuntimeError before injection."""
         if self._bot_logger is None:
             msg = "bot logger has not been configured"
             raise RuntimeError(msg)
@@ -82,13 +74,9 @@ class Lifecycle(Generic[S]):
         return self._strategy_changed_listeners
 
     def set_active_strategy(self, strategy: S | None) -> None:
-        """Set the strategy, synchronize its montage, and notify listeners.
+        """Mirror the strategy's current and future montages, or clear both with None.
 
-        The previous strategy's montage listener is removed before the new
-        strategy is observed. The new strategy's current montage is copied to
-        this bot before later strategy-change listeners run. Passing ``None``
-        clears the bot's active montage. Use this method instead of assigning
-        ``_active_strategy`` directly.
+        This does not run the strategy. Call its ``game_tick`` each frame.
         """
         previous = self._active_strategy
         if previous is strategy:
@@ -167,7 +155,7 @@ class Lifecycle(Generic[S]):
         return self._montage_changed_listeners
 
     def set_active_montage(self, montage: InputMontage | None) -> None:
-        """Set the active montage and notify listeners after an identity change."""
+        """Report a montage change without ticking it. Pass None when it ends."""
         previous = self._active_montage
         if previous is montage:
             return
@@ -177,7 +165,7 @@ class Lifecycle(Generic[S]):
 
 
 class BotLifecycle(Lifecycle[StrategyV2[A]]):
-    """Optional logging and strategy tracking for composed gameplay."""
+    """Optional V2 logging and tracking. Call ``super().__init__()`` and implement ``game_tick``."""
 
 
 class BaseBot(Lifecycle[Strategy[A]], BotProtocol[A], ABC):

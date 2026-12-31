@@ -9,4 +9,8 @@ A = TypeVar("A", contravariant=True)
 
 @runtime_checkable
 class BotGameplay(Protocol[A]):
-    def game_tick(self, controls: SimpleControlsV2, custom: A, /) -> None: ...
+    """Choose actions during play using frame-local controls and host data."""
+
+    def game_tick(self, controls: SimpleControlsV2, custom: A, /) -> None:
+        """Request this frame's actions. Explicitly tick or cancel ongoing attempts."""
+        ...

@@ -1092,7 +1092,7 @@ class SimpleControls:
         return True
 
     def jump(self) -> bool:
-        """Request a fresh jump edge without borrowing a held button."""
+        """Press an available jump button. V1 callers must release it on a later frame."""
         if self._character_state.can_jump():
             for button in (Button.BUTTON_X, Button.BUTTON_Y):
                 if not self._button_was_held(button):
@@ -1295,7 +1295,7 @@ class SimpleControls:
         return self._controller.prev.button.get(button, False)
 
     def try_attack(self, move: AttackType) -> bool:
-        """Request a single attack frame, not a confirmation or continuation."""
+        """Apply one attack input. Clear or replace it next frame and check startup separately."""
         player = self._player()
         if player is None:
             return False

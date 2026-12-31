@@ -8,5 +8,12 @@ from melee.enums import Stage
 
 @runtime_checkable
 class BotStageSelection(Protocol):
-    def ban_stage(self, history: MatchupHistory, remaining: tuple[Stage, ...], /) -> Stage | None: ...
-    def choose_stage(self, history: MatchupHistory, remaining: tuple[Stage, ...], /) -> Stage | None: ...
+    """Choose from the legal stages supplied on each call."""
+
+    def ban_stage(self, history: MatchupHistory, remaining: tuple[Stage, ...], /) -> Stage | None:
+        """Return one remaining stage to remove, or None to delegate this ban."""
+        ...
+
+    def choose_stage(self, history: MatchupHistory, remaining: tuple[Stage, ...], /) -> Stage | None:
+        """Return one remaining stage to play, or None to let the host choose."""
+        ...
