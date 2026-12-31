@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from typing import TYPE_CHECKING, Self
 
-from melee.bot.listener import ListenerOrCallable, Listeners
+from melee.utils.listener import ListenerOrCallable, Listeners
 
 LOGGER = logging.getLogger(__name__)
 

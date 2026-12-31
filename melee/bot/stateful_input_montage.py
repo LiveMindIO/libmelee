@@ -6,7 +6,7 @@ from abc import abstractmethod
 from typing import TYPE_CHECKING, Generic, Self, TypeVar
 
 from melee.bot.input_montage import Abort, InputMontage, MontageState, PreTickResult
-from melee.bot.listener import Listener, ListenerOrCallable
+from melee.utils.listener import Listener, ListenerOrCallable
 
 if TYPE_CHECKING:
     from melee.bot.character_state import CharacterState
