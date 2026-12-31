@@ -8,23 +8,24 @@ from typing import Generic, TypeVar
 
 from melee.bot.character_state import CharacterState
 from melee.bot.input_montage import InputMontage
-from melee.bot.listener import Listener, ListenerOrCallable, Listeners
 from melee.bot.logger import BotLogger
 from melee.bot.match_history import MatchHistory
 from melee.bot.protocol import BotProtocol, CharacterSelection
 from melee.bot.simple_controls import SimpleControls
 from melee.bot.stage_selection import StageSelectionHistory
-from melee.bot.strategy import Exit, Strategy
+from melee.bot.strategy import Exit, Strategy, StrategyState, StrategyV2
 from melee.controller import Controller
 from melee.enums import Stage
 from melee.framedata import FrameData
 from melee.gamestate import GameState
+from melee.utils.listener import Listener, ListenerOrCallable, Listeners
 
 A = TypeVar("A")
+S = TypeVar("S", bound=StrategyState)
 LOGGER = logging.getLogger(__name__)
 
 
-class BaseBot(BotProtocol[A], ABC, Generic[A]):
+class Lifecycle(Generic[S]):
     """Base implementation for logger, strategy, and montage state.
 
     Construction starts with no active strategy or montage. Subclasses that need
@@ -43,11 +44,11 @@ class BaseBot(BotProtocol[A], ABC, Generic[A]):
     def __init__(self) -> None:
         """Initialize empty bot state and install strategy-montage propagation."""
         self._bot_logger: BotLogger | None = None
-        self._active_strategy: Strategy[A] | None = None
+        self._active_strategy: S | None = None
         self._active_montage: InputMontage | None = None
         self._strategy_montage_listener_identifier: str | None = None
         self._strategy_exit_listener_identifier: str | None = None
-        self._strategy_changed_listeners: Listeners[[Strategy[A] | None, Strategy[A] | None], None] = Listeners()
+        self._strategy_changed_listeners: Listeners[[S | None, S | None], None] = Listeners()
         self._montage_changed_listeners: Listeners[[InputMontage | None, InputMontage | None], None] = Listeners()
         self.add_strategy_changed_listener(self._on_strategy_changed)
         self.add_montage_changed_listener(self._on_montage_changed)
@@ -63,24 +64,24 @@ class BaseBot(BotProtocol[A], ABC, Generic[A]):
             raise RuntimeError(msg)
         return self._bot_logger
 
-    def get_active_strategy(self) -> Strategy[A] | None:
+    def get_active_strategy(self) -> S | None:
         """Return the strategy currently owned by this bot, if any."""
         return self._active_strategy
 
     def add_strategy_changed_listener(
         self,
-        listener: ListenerOrCallable[[Strategy[A] | None, Strategy[A] | None], None],
-    ) -> Listener[[Strategy[A] | None, Strategy[A] | None], None]:
+        listener: ListenerOrCallable[[S | None, S | None], None],
+    ) -> Listener[[S | None, S | None], None]:
         """Register and return a strategy-change listener."""
         return self._strategy_changed_listeners.add(listener)
 
     def get_strategy_changed_listeners(
         self,
-    ) -> Listeners[[Strategy[A] | None, Strategy[A] | None], None]:
+    ) -> Listeners[[S | None, S | None], None]:
         """Return the strategy-change listener collection."""
         return self._strategy_changed_listeners
 
-    def set_active_strategy(self, strategy: Strategy[A] | None) -> None:
+    def set_active_strategy(self, strategy: S | None) -> None:
         """Set the strategy, synchronize its montage, and notify listeners.
 
         The previous strategy's montage listener is removed before the new
@@ -98,8 +99,8 @@ class BaseBot(BotProtocol[A], ABC, Generic[A]):
 
     def _on_strategy_changed(
         self,
-        previous: Strategy[A] | None,
-        current: Strategy[A] | None,
+        previous: S | None,
+        current: S | None,
     ) -> None:
         LOGGER.debug(
             "Active strategy changed: %s -> %s",
@@ -125,7 +126,7 @@ class BaseBot(BotProtocol[A], ABC, Generic[A]):
         self._strategy_exit_listener_identifier = exit_listener.identifier
         self.set_active_montage(current.get_active_montage())
 
-    def _on_strategy_exit(self, strategy: Strategy[A], result: Exit) -> None:
+    def _on_strategy_exit(self, strategy: S, result: Exit) -> None:
         """Log the active strategy's exit reason at DEBUG."""
         LOGGER.debug("Strategy %s exited: %s", strategy.get_name(), result.reason)
 
@@ -173,6 +174,14 @@ class BaseBot(BotProtocol[A], ABC, Generic[A]):
         self._active_montage = montage
         for listener in self._montage_changed_listeners.get_all():
             listener(previous, montage)
+
+
+class BotLifecycle(Lifecycle[StrategyV2[A]]):
+    """Optional logging and strategy tracking for composed gameplay."""
+
+
+class BaseBot(Lifecycle[Strategy[A]], BotProtocol[A], ABC):
+    """V1 monolithic policy with the same lifecycle as composed gameplay."""
 
     @abstractmethod
     def game_tick(

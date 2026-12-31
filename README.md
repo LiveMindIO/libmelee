@@ -1,6 +1,54 @@
 # libmelee
 This is a fork of libmelee with a high level API added for hand (or llm) written bots. The code changes are largely vibecoded garbage.
 
+## Composed bots (experimental)
+
+`Bot` groups three policies. The host calls only the role needed for each
+phase. To share state, pass the same instance for multiple roles.
+
+```python
+from melee.bot import AttackAttempt, AttackType, MontageEnd, SimpleControlsV2
+
+class Pressure:
+    jab: AttackAttempt | None = None
+
+    def game_tick(self, controls: SimpleControlsV2, messages: list[str]) -> None:
+        if self.jab is None:
+            self.jab = AttackAttempt(AttackType.JAB, max_wait_frames=2)
+        result = controls.tick(self.jab)
+        if result is not None:
+            self.jab = None
+        if result is MontageEnd.WaitingTimeout:
+            controls.shield()
+```
+
+- Assemble `Bot(Pressure(), characters, stages)` in your factory. Gameplay
+  only needs `game_tick(controls, custom)`. Inherit `BotLifecycle` for
+  an injected logger and strategy/technique listeners. Implement
+  `StrategyV2.tick(controls, custom)` and call `strategy.game_tick(controls, custom)`
+  to notify exit listeners. Your policy decides when to change strategies.
+- Call `bot.character_selection.select_character(port, number, history)`.
+  Use `MatchupHistory.empty()` when no evidence is available.
+- Call `bot.stage_selection.ban_stage(history, remaining)` or `choose_stage`
+  with the current legal choices. `None` asks the host to choose. History
+  uses physical ports 1–4. A past round's `my_port` is the represented
+  player's port then, not necessarily their current port.
+- Keep the attempt, not the controls. Tick it explicitly each frame or
+  `controls.cancel(attempt, follow_fallback=False)` to abandon a chain.
+  `None` means still active or waiting. `Finished` for an attack confirms
+  startup, not contact. Use `SmashAttempt.release_charge()` before ticking
+  for early release, or wrap any technique with `Attempt(montage)`.
+- Read `controls.player` and `controls.opponent`. Combine actions in order,
+  e.g. `controls.jump()` and `controls.move_toward(controls.opponent.position_x)`.
+  Actions can replace earlier inputs. No scheduler chooses a fallback.
+- `controls.try_attack(move)` requests one frame, including grabs, throws
+  and specials. `True` means input applied, not startup. For confirmation
+  use `AttackAttempt` (normals and Mario's neutral, side and up specials),
+  `SmashAttempt` or the corresponding character technique.
+
+The existing `BaseBot` contract is unchanged. Its `Strategy` callbacks
+still expect V1 controls; do not pass them the V2 wrapper.
+
 ## Differences from upstream
 
 This fork adds four main features to [vladfi1/libmelee](https://github.com/vladfi1/libmelee):
@@ -286,6 +334,10 @@ DEBUG. Every montage abort returns `Abort(reason)` and logs its name and reason 
 WARNING.
 The same strategy class may be instantiated multiple times during one match,
 with each instance retaining independent state.
+
+Import `Listener`, `SimpleListener`, `Listeners`, and `ListenerOrCallable` from
+`melee.utils.listener`. These shared libmelee utilities work independently of
+`melee.bot`. The V1 path `melee.bot.listener` reexports the same objects.
 
 `Listener[P, R]` adds a stable string `identifier` to a typed callable.
 `Listener.create(identifier, callback)` constructs a `SimpleListener`. `Listeners`

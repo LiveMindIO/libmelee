@@ -1,5 +1,18 @@
 # AGENTS.md
 
+The opt-in `Bot` container has exactly three roles, no fallback or logger
+state. `BotLifecycle` supplies shared logging and listener behavior without
+requiring character or stage hooks. Keep V1 `BaseBot` and `BotProtocol`
+signatures unchanged. `melee.utils.listener` owns listener identity; the
+old module reexports those objects. `MatchupHistory` has no host IDs.
+Do not derive controller ports from tuple positions.
+
+V2 policies receive `game_tick(controls, custom)`, not a raw controller.
+Authors retain and tick `Attempt`s, choose release and cancellation timing,
+and can compose actions in order. Reuse `MontageExecutor` for eligibility,
+timeouts and same-frame deduplication per attempt. Do not add an implicit
+action scheduler. Hosts call `finish_frame()` before committing idle frames.
+
 ## Commands
 
 ```bash

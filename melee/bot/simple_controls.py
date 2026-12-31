@@ -1091,6 +1091,15 @@ class SimpleControls:
                 self.press_button(Button.BUTTON_L)
         return True
 
+    def jump(self) -> bool:
+        """Request a fresh jump edge without borrowing a held button."""
+        if self._character_state.can_jump():
+            for button in (Button.BUTTON_X, Button.BUTTON_Y):
+                if not self._button_was_held(button):
+                    self.press_button(button)
+                    return True
+        return False
+
     def platform_drop(self) -> bool:
         """Request a non-fast-fall drop through the supporting semisolid.
 
@@ -1284,6 +1293,23 @@ class SimpleControls:
     def _button_was_held(self, button: Button) -> bool:
         """Read the last committed bit, independent of any pending release."""
         return self._controller.prev.button.get(button, False)
+
+    def try_attack(self, move: AttackType) -> bool:
+        """Request a single attack frame, not a confirmation or continuation."""
+        player = self._player()
+        if player is None:
+            return False
+        if move in {AttackType.GRAB, AttackType.Z_AIR}:
+            if self._button_was_held(Button.BUTTON_Z) or player.controller_state.button.get(Button.BUTTON_Z, False):
+                return False
+        elif move in _GRAB_THROW_ATTACKS:
+            if (player.character is Character.DK
+                    and player.action in _DK_ACTIONABLE_CARGO_CARRY_ACTIONS
+                    and self._a_is_active(player)):
+                return False
+        elif self._attack_edge_held(player, move):
+            return False
+        return isinstance(self.attack(move), Hold)
 
     def attack(
         self,

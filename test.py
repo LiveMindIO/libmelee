@@ -46,6 +46,9 @@ from test_landing_clocks import LandingClockTests as LandingClockTests
 from test_launch_witnesses import LaunchWitnessTests as LaunchWitnessTests
 from test_montage_executor import MontageExecutorTests as MontageExecutorTests
 from test_link_clocks import LinkClockTests as LinkClockTests
+from test_listener_imports import ListenerImportTests as ListenerImportTests
+from test_matchup_history import TestMatchupHistory as TestMatchupHistory
+from test_simple_controls_v2 import SimpleControlsV2Tests as SimpleControlsV2Tests
 from test_loop_witnesses import LoopWitnessTests as LoopWitnessTests
 from test_luigi_clocks import LuigiClockTests as LuigiClockTests
 from test_mewtwo_clocks import MewtwoClockTests as MewtwoClockTests
@@ -109,8 +112,6 @@ from melee.bot import (
     LedgeRecoveryOption,
     LinkBowMontage,
     LinkForwardSmashMontage,
-    Listener,
-    Listeners,
     LuigiGreenMissileMontage,
     MewtwoShadowBallMontage,
     MontageState,
@@ -127,7 +128,6 @@ from melee.bot import (
     SheikNeedleStormMontage,
     ShieldBreakerMontage,
     SimpleControls,
-    SimpleListener,
     SkullBashMontage,
     SmashAttackMontage,
     SmashTurnJumpMontage,
@@ -169,6 +169,7 @@ from melee.ice_climbers import (
     derive_ice_climbers_state,
 )
 from melee.slippstream import EventType
+from melee.utils.listener import Listener, Listeners, SimpleListener
 
 
 class RecordingBot(BaseBot[object]):
@@ -677,6 +678,7 @@ class ListenerTests(unittest.TestCase):
         self.assertEqual(listeners.get_all(), (replacement, middle))
         self.assertIs(listeners.get_all(), listeners.get_all())
         self.assertIsNot(listeners.get_all(), original_order)
+        self.assertEqual(original_order, (first, middle))
 
     def test_plain_callable_receives_uuid_identifier(self):
         listeners = Listeners()

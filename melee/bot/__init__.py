@@ -9,7 +9,7 @@ against.
 from melee.bot.anonymous_input_montage import AnonymousInputMontage
 from melee.bot.attack_preview import AttackPreview, PhasePreview, preview_attack
 from melee.bot.attack_variants import AttackVariants, resolve_attack_variants
-from melee.bot.base_bot import BaseBot
+from melee.bot.base_bot import BaseBot, BotLifecycle
 from melee.bot.character_state import (
     AttackType,
     CharacterState,
@@ -53,7 +53,7 @@ from melee.bot.ice_climbers_controls import (
     NanaControlOutput,
 )
 from melee.bot.input_montage import Abort, InputMontage, MontageState, PreTickResult
-from melee.bot.listener import Listener, ListenerOrCallable, Listeners, SimpleListener
+from melee.utils.listener import Listener, ListenerOrCallable, Listeners, SimpleListener
 from melee.bot.logger import BotLogEntry, BotLogger
 from melee.bot.match_history import (
     MatchHistory,
@@ -64,6 +64,12 @@ from melee.bot.match_history import (
 )
 from melee.bot.montage_executor import MontageEnd, MontageExecutor
 from melee.bot.protocol import BotProtocol, CharacterSelection, CrowdControl
+from melee.bot.composition import Bot
+from melee.bot.character_selection import BotCharacterSelection
+from melee.bot.gameplay import BotGameplay
+from melee.bot.stage_policy import BotStageSelection
+from melee.bot.matchup_history import MatchupHistory
+from melee.bot.simple_controls_v2 import AttackAttempt, Attempt, SimpleControlsV2, SmashAttempt
 from melee.bot.simple_controls import (
     MIN_SHIELD,
     ActionFrameData,
@@ -77,7 +83,7 @@ from melee.bot.simple_controls import (
     stick_coordinates,
 )
 from melee.bot.stateful_input_montage import StatefulInputMontage
-from melee.bot.strategy import Continue, Exit, Strategy
+from melee.bot.strategy import Continue, Exit, Strategy, StrategyV2
 from melee.bot.techskill import (
     AttackMontage,
     ChargeStoreInput,
@@ -125,6 +131,16 @@ __all__ = [
     "BaseBot",
     "BotLogEntry",
     "BotLogger",
+    "Bot",
+    "BotCharacterSelection",
+    "BotGameplay",
+    "BotLifecycle",
+    "BotStageSelection",
+    "MatchupHistory",
+    "Attempt",
+    "AttackAttempt",
+    "SmashAttempt",
+    "SimpleControlsV2",
     "BotProtocol",
     "CharacterSelection",
     "CharacterState",
@@ -191,6 +207,7 @@ __all__ = [
     "StatefulInputMontage",
     "StickReferenceAxis",
     "Strategy",
+    "StrategyV2",
     "SuperWavedashMontage",
     "SwordDanceMontage",
     "WavedashDirection",

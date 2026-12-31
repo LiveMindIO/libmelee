@@ -8,11 +8,12 @@ from typing import Generic, TypeVar
 
 from melee.bot.character_state import CharacterState
 from melee.bot.input_montage import InputMontage
-from melee.bot.listener import Listener, ListenerOrCallable, Listeners
 from melee.bot.simple_controls import SimpleControls
+from melee.bot.simple_controls_v2 import SimpleControlsV2
 from melee.controller import Controller
 from melee.framedata import FrameData
 from melee.gamestate import GameState
+from melee.utils.listener import Listener, ListenerOrCallable, Listeners
 
 A = TypeVar("A")
 
@@ -29,7 +30,7 @@ class Exit:
     reason: str
 
 
-class Strategy(ABC, Generic[A]):
+class StrategyState:
     """Stateful compartment for a bot's in-game frame logic.
 
     Strategy instances retain implementation-defined state. A bot may instantiate
@@ -86,6 +87,25 @@ class Strategy(ABC, Generic[A]):
         """Return this strategy's exit-listener collection."""
         return self._exit_listeners
 
+    def _notify(self, result: Continue | Exit) -> Continue | Exit:
+        if isinstance(result, Exit):
+            for listener in self._exit_listeners.get_all():
+                listener(result)
+        return result
+
+
+class StrategyV2(StrategyState, ABC, Generic[A]):
+    """Author-driven strategy with the same frame view as gameplay."""
+
+    def game_tick(self, controls: SimpleControlsV2, custom: A, /) -> Continue | Exit:
+        return self._notify(self.tick(controls, custom))
+
+    @abstractmethod
+    def tick(self, controls: SimpleControlsV2, custom: A, /) -> Continue | Exit:
+        """Decide which actions to request this frame."""
+
+
+class Strategy(StrategyState, ABC, Generic[A]):
     def game_tick(
         self,
         port: int,
@@ -111,10 +131,7 @@ class Strategy(ABC, Generic[A]):
             opponent_state,
             custom,
         )
-        if isinstance(result, Exit):
-            for listener in self._exit_listeners.get_all():
-                listener(result)
-        return result
+        return self._notify(result)
 
     @abstractmethod
     def tick(
@@ -133,4 +150,4 @@ class Strategy(ABC, Generic[A]):
         """Implement one frame of strategy logic."""
 
 
-__all__ = ["Continue", "Exit", "Strategy"]
+__all__ = ["Continue", "Exit", "Strategy", "StrategyV2", "StrategyState"]
