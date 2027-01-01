@@ -10,7 +10,7 @@ import numpy as np
 
 import melee
 from frame_witness import CounterStream
-from melee.bot.hitbox_phases import select_hitbox_phases
+from melee.hitbox_phases import select_hitbox_phases
 
 FIXTURE = Path(__file__).with_name("test_artifacts") / "relative_passes.jsonl"
 F32_MAX = float.fromhex("0x1.fffffep127")

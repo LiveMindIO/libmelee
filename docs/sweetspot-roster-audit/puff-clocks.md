@@ -121,7 +121,7 @@ at raw 0 and can wrap 7→0. Three unrelated fast-walk samples on the
 ## Reproduce
 
 Run `python -m unittest test_puff_clocks test_rollout_witnesses` without
-a disc. The [witness tests](../../test_rollout_witnesses.py) expand
+a disc. The [witness tests](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_rollout_witnesses.py) expand
 recorded spans through synthetic Console packets. The positive tests use
 a stationary Fox at each pose's X, plus distant and air exclusions.
 Pound, Rest and Sing were not sampled in the Rollout runs.
@@ -144,8 +144,8 @@ counts then mismatches at −1/0/+1. `comparison` stores packet, changed
 and corrected-zero counts. Only `hit` has `contact`: tick, motion, ID,
 next motion, pending damage, recorded attacker and victim motions, percent.
 
-[test]: ../../test_puff_clocks.py
-[count]: ../../scripts/audit-prediction-coverage.py
+[test]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_puff_clocks.py
+[count]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/scripts/audit-prediction-coverage.py
 [clock]: zelda-clocks.md#clock-and-evidence
 [left]: sing-clocks.md
 [lookup]: ../../melee/framedata.py#L394-L397

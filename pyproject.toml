@@ -41,7 +41,6 @@ include = ["melee*"]
 
 [tool.setuptools.package-data]
 melee = ["*.csv", "*.ini", "hitbox_catalog.json"]
-"melee.bot.data" = ["*.json"]
 
 [tool.setuptools.dynamic]
 version = {attr = "melee.version.__version__"}

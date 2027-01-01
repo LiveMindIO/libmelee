@@ -120,4 +120,4 @@ carried slot damage, collision and accepted grabs remain unverified.
 [filter]: ../../scripts/build-hitbox-catalog.py#L58-L69
 [scale]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftYoshi/ftYs_SpecialS.c#L47-L169
 [bomb]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftYoshi/ftYs_SpecialLw.c#L32-L190
-[tests]: ../../test_yoshi_clocks.py
+[tests]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_yoshi_clocks.py

@@ -37,7 +37,7 @@ from a static overlap alone.
 ## Verification
 
 The [paired report][report] (`origins.json`, `contexts["4:<motion>"]`)
-shows zero extractor offsets. The [tests](../../test_inhale_clocks.py)
+shows zero extractor offsets. The [tests](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_inhale_clocks.py)
 compare all 72 source rows and 57 poses. In `test_selected_next_keys`,
 synthetic `Console.step()` packets supply raw 16–18 for startup and 1–16
 for uninterrupted loops. A fixed Fox at X = −8 gives **54** grounded and

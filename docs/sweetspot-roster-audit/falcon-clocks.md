@@ -2,7 +2,7 @@
 
 **Keep the existing keys** for fighters 2 and 25, actions 347, 348, 349,
 351, 353, 354, 357 and 359. All 16 fresh starts reach raw 1 on entry.
-The [offline test](../../test_falcon_clocks.py) checks 276 next-pose
+The [offline test](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_falcon_clocks.py) checks 276 next-pose
 predictions across the 12 punch, catch and kick pairs. For the four side-B
 searches it checks only the 222 poses where the detection callback can
 activate. A search result gives no attack damage.

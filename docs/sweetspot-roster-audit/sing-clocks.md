@@ -44,4 +44,4 @@ geometry, stage-specific effects (27–40, 71–99) and sleep remain unverified.
 [clock]: zelda-clocks.md#clock-and-evidence
 [report]: public-frame-verification.md#reproduce
 [scale]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/ftaction.c#L324-L405
-[tests]: ../../test_sing_clocks.py
+[tests]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_sing_clocks.py

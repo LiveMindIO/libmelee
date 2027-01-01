@@ -353,7 +353,7 @@ class FrameData:
 
 
     def _phase_range(self, character, action, action_frame, forward, hitbox_id, phase_id, spot):
-        from melee.bot.hitbox_phases import select_hitbox_phases
+        from melee.hitbox_phases import select_hitbox_phases
 
         groups = select_hitbox_phases(character, action, hitbox_id=hitbox_id, phase_id=phase_id, spot=spot)
         extents = [frame.x + frame.radius if forward else frame.radius - frame.x
@@ -407,7 +407,7 @@ class FrameData:
     def _predict_contact(self, attacker, defender, stage, hitbox_id, phase_id, spot, *, legacy) -> ContactPrediction:
         selected = None
         if any(v is not None for v in (hitbox_id, phase_id, spot)):
-            from melee.bot.hitbox_phases import select_hitbox_phases
+            from melee.hitbox_phases import select_hitbox_phases
 
             groups = select_hitbox_phases(attacker.character, attacker.action,
                                          hitbox_id=hitbox_id, phase_id=phase_id, spot=spot)

@@ -167,4 +167,4 @@ That difference is internal to the single-sphere prediction model.
 [audit]: ../../scripts/audit-disc-frame-origins.py#L48-L94
 [old]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/912e34b155cf3f03c7109299fc83c4b29e4b1bef/melee/framedata.csv#L27827-L27864
 [zero]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/062ed4f6cbbbb66a33150636794d11b4551229a9
-[test]: ../../test_plumber_clocks.py
+[test]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_plumber_clocks.py

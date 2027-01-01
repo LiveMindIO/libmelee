@@ -203,7 +203,7 @@ known counters before recording. The exact capture configuration is unknown.
   movement leaves all slots inactive. Its static pose is already past the
   future search at public 1; an artificial counter 0 cannot establish a live hit.
 
-[test]: ../../test_zelda_clocks.py
+[test]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_zelda_clocks.py
 [setup]: public-frame-verification.md#reproduce
 [native]: https://github.com/doldecomp/melee/tree/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft
 [aobj]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/sysdolphin/baselib/aobj.c#L91-L166

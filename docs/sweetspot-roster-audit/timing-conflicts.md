@@ -279,7 +279,7 @@ Yoshi damage 14 `(3, 6, 4)` and damage 10 `(7, 33, 27)`.
   raw 3/4/8/9. Expected public boundaries are 5 and 10. Any proposed migration
   must preserve old signatures or version the compatibility contract explicitly.
 - **Yoshi:** the later [fixture](../../test_artifacts/aerial_passes.jsonl)
-  and [regression](../../test_collision_witnesses.py) cover collision passes
+  and [regression](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_collision_witnesses.py) cover collision passes
   1–38 for `air1`. They do not establish accepted damage or hitlag paths.
 - During the original November investigation no live game, DAP session, replay capture, whole-engine callback audit or
   collision-priority experiment was performed. The isolated native timer

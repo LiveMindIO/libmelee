@@ -437,7 +437,7 @@ Checking the **public** keys separately gives four disjoint reasons:
   activation was at public 6, then 7 on resumption. Do not count a
   positive on the wrong key or shift every traversal to fit the first.
 
-The [recount](../../scripts/audit-prediction-coverage.py) runs the named
+The [recount](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/scripts/audit-prediction-coverage.py) runs the named
 prediction tests and records phase-selected next-key results, excluding
 the copied Nana motions. It compares the packaged CSV and catalog
 activity directly, using the final CSV row per key. The table gives motion IDs
@@ -618,7 +618,7 @@ misfired. The same inputs gave ordinary launches in the recording and
 in a second trace. Only that second trace matches the recording. Keep
 the misfire evidence separate. None of these whiffs proves contact,
 resolves the six inactive release recordings or adds a prediction pair.
-The [launch tests](../../test_launch_witnesses.py) check 466 release,
+The [launch tests](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_launch_witnesses.py) check 466 release,
 flight and Thunder attack samples, 338 with an enabled slot. To regenerate
 the fixture from `side-probes/` and `side-post/` in the private archive:
 
@@ -730,7 +730,7 @@ The [fixture](../../test_artifacts/wavedash_clocks.jsonl) has 24 rows
 `[fighter, port, jump frame, L frame, offset, requested X, requested Y,
 samples]` and 888 samples `[frame, motion, raw, X, Y, airborne, jumps,
 physical buttons]`. Stick requests precede analog correction. The
-[offline tests](../../test_wavedash_clocks.py) check each public counter
+[offline tests](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_wavedash_clocks.py) check each public counter
 and compare the real montage's pending inputs against all six on-time
 trials through the first standing frame. The old wheel fails the twelve
 Peach/Zelda special landings but matches the input schedule. These are
@@ -780,7 +780,7 @@ The [fixture](../../test_artifacts/reflector_inputs.jsonl) has 4,068
 samples. Rows identify fighter, trial (fresh, held, release, late),
 port, startup, B release and return to standing. Each sample preserves
 PRE motion, physical buttons, POST motion, raw and archived public
-counter. [Tests](../../test_reflector_inputs.py) compare 48 matching
+counter. [Tests](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_reflector_inputs.py) compare 48 matching
 held-B handoffs through the jump request with `WavedashMontage`, plus
 four separate `MultishineMontage` prefixes. They do not simulate a
 whole wavedash from shine. The previous wheel failed all 48 handoffs.
@@ -1038,7 +1038,7 @@ The [numeric fixture](../../test_artifacts/knockdown_clocks.jsonl) covers
 stores `[first frame, motion, raw, parsed by f5dac67, state counter,
 hitlag, flags, airborne, hurtbox, length]`. During hitlag the animation
 and state counters freeze. Otherwise the animation advances by one;
-the launch and wait timers count down to zero. The [Console tests](../../test_knockdown_clocks.py)
+the launch and wait timers count down to zero. The [Console tests](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_knockdown_clocks.py)
 compare each expanded key. Compared with `f5dac67`, 260 bounce samples
 gain one and 440 Falco wait samples lose one. No packaged row changes:
 Samus 191 reaches public 26 but has no CSV key 26. The old wheel
@@ -1247,7 +1247,8 @@ PYTHONPATH="$PWD" python scripts/audit-frame-origins.py \
   --replay test_artifacts/test_game_2.slp > origins.json
 python scripts/action_dispositions.py origins.json | cmp - docs/sweetspot-roster-audit/action-dispositions.md
 python -m unittest test_action_dispositions
-PYTHONPATH="$PWD" python scripts/audit-prediction-coverage.py
+# From the botmelee checkout, with both libraries installed:
+python tests/audit-prediction-coverage.py
 python -m unittest test_hitbox_phases test_collision_witnesses test_grab_witnesses
 python -m unittest test_hand_slap_witnesses test_game_watch_clocks test_plumber_clocks test_sword_special_clocks
 python -m unittest test_recorder_origins test_pikachu_witnesses test_space_animal_clocks test_zelda_clocks

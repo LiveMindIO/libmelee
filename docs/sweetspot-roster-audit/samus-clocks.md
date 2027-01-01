@@ -34,7 +34,7 @@ and `lb/lbcollision.c:1952–1988`. Phase count cannot establish hit count.
 
 ## Offline checks
 
-[`python -B -m unittest test_samus_clocks`](../../test_samus_clocks.py)
+[`python -B -m unittest test_samus_clocks`](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_samus_clocks.py)
 checks all 96 counters and CSV rows. All 188 static poses match recorded
 XY and radius within 0.000005 in slot order. Repeated poses alone cannot
 date the pulses. No IASA or projectile flags appear; summary IASA falls

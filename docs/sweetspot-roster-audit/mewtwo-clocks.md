@@ -162,4 +162,4 @@ Output SHA-256: `e5bc7aef89c33dcae586b966c8752fe289b9c88e3b9c4266b6a5e13ed4cd1bc
 [side-switch]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft/chara/ftMewtwo/ftMt_SpecialS.c#L211-L247
 [recorder]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/c981b48022796b058cb1ca495f057aa20f33c7f6/melee/framedata.py#L705-L722
 [dedup]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/c981b48022796b058cb1ca495f057aa20f33c7f6/melee/framedata.py#L817-L837
-[coverage]: ../../scripts/audit-prediction-coverage.py
+[coverage]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/scripts/audit-prediction-coverage.py

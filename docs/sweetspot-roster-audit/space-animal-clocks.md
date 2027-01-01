@@ -155,7 +155,7 @@ The paired replays have no other entry evidence for the audited motions.
   and four entry-only pairs separately. Synthetic counters, historical coordinates
   and static poses cannot verify live sampling, blending or accepted damage.
 
-[test]: ../../test_space_animal_clocks.py
+[test]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_space_animal_clocks.py
 [native]: https://github.com/doldecomp/melee/tree/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/ft
 [aobj]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/sysdolphin/baselib/aobj.c#L91-L166
 [waits]: https://github.com/doldecomp/melee/blob/d15c9cffe939611627b3a7a77a446705d2998f5f/src/melee/lb/lbcommand.c#L19-L82

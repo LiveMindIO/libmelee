@@ -116,7 +116,7 @@ also show a restart after 50 frames. Neither counter measures invulnerability.
 
 ### Reproduction
 
-From the libmelee root, run the [tests](../../test_launch_witnesses.py).
+From the libmelee root, run the [tests](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_launch_witnesses.py).
 For regeneration, set `TRACE_ROOT` to the private archive containing
 `side-probes/` and `side-post/`. See [paired recordings](pikachu-witnesses.md#paired-recordings)
 for the shared checks, schema and teardown status.
@@ -179,4 +179,4 @@ cannot verify live sampling, blending, switch reachability or accepted hits.
 [zero]: https://git.jacoby6000.com/LiveMindIO/libmelee/commit/062ed4f6cbbbb66a33150636794d11b4551229a9
 [setup]: public-frame-verification.md#reproduce
 [audit]: ../../scripts/audit-disc-frame-origins.py#L48-L94
-[test]: ../../test_luigi_clocks.py
+[test]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_luigi_clocks.py

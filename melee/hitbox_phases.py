@@ -74,6 +74,8 @@ def _phase_labels() -> dict[_PhaseSignature, tuple[Spot, str]]:
 
 @dataclass(frozen=True)
 class HitboxCombat:
+    """Combat parameters shared by all samples in a phase."""
+
     damage: int
     angle: int
     knockback_growth: int
@@ -88,6 +90,8 @@ class HitboxCombat:
 
 @dataclass(frozen=True)
 class HitboxFrame:
+    """One pose sample, not a swept collision volume."""
+
     frame: int
     x: float
     y: float
@@ -97,6 +101,8 @@ class HitboxFrame:
 
 @dataclass(frozen=True)
 class HitboxPhase:
+    """An inclusive interval. A missing spot label means unclassified."""
+
     phase_id: str
     start_frame: int
     end_frame: int
@@ -108,6 +114,8 @@ class HitboxPhase:
 
 @dataclass(frozen=True)
 class ActionHitbox:
+    """A physical hitbox and its phases, independent of CSV slot order."""
+
     action_id: int
     hitbox_id: int
     bone_id: int
@@ -210,49 +218,3 @@ def select_hitbox_phases(
     if not groups and any(v is not None for v in (hitbox_id, phase_id, spot)):
         raise HitboxPhaseError(f"no verified phases match {character.name} action {action.value}")
     return tuple(groups)
-
-
-def get_hitbox_phases(
-    character_query: str | int,
-    action_query: str | int,
-    *,
-    hitbox_id: int | None = None,
-    phase_id: str | None = None,
-    spot: Spot | None = None,
-) -> tuple[ActionHitbox, ...]:
-    """Resolve the same query aliases as get_framedata and return combat phases."""
-    from melee.bot.framedata_query import resolve_actions, resolve_character
-
-    character = resolve_character(character_query)
-    actions = resolve_actions(character, action_query, require_csv=False)
-    groups = tuple(
-        group
-        for entry in actions
-        for group in select_hitbox_phases(character, entry.action)
-        if hitbox_id is None or group.hitbox_id == hitbox_id
-    )
-    if spot not in (None, "sweet", "sour"):
-        raise HitboxPhaseError("spot must be sweet or sour")
-    result = tuple(
-        ActionHitbox(
-            g.action_id,
-            g.hitbox_id,
-            g.bone_id,
-            tuple(
-                p for p in g.phases if (phase_id is None or p.phase_id == phase_id) and (spot is None or p.spot == spot)
-            ),
-        )
-        for g in groups
-    )
-    result = tuple(g for g in result if g.phases)
-    if not result and any(v is not None for v in (hitbox_id, phase_id, spot)):
-        raise HitboxPhaseError("no verified hitbox phases match this query")
-    return result
-
-
-def get_sweetspots(character_query: str | int, action_query: str | int) -> tuple[ActionHitbox, ...]:
-    return get_hitbox_phases(character_query, action_query, spot="sweet")
-
-
-def get_sourspots(character_query: str | int, action_query: str | int) -> tuple[ActionHitbox, ...]:
-    return get_hitbox_phases(character_query, action_query, spot="sour")

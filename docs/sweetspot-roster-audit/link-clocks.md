@@ -163,4 +163,4 @@ collision acceptance or hitlag timing.
 [ground]: collision-witnesses.md
 [setup]: public-frame-verification.md#reproduce
 [audit]: ../../scripts/audit-disc-frame-origins.py#L48-L94
-[test]: ../../test_link_clocks.py
+[test]: https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_link_clocks.py

@@ -73,7 +73,7 @@ the next pre-tick snapshot retained motion, animation, position, air flag,
 percent and hitlag. These comparisons align separate runs. Slippi does not
 report the native slot state.
 
-The [tests](../../test_launch_witnesses.py) compare synthetic `Console.step()`
+The [tests](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_launch_witnesses.py) compare synthetic `Console.step()`
 results to the archived parser values throughout those windows. All **466**
 target samples (release and flight, or Thunder attack) parsed as raw + 1;
 **338** had an active slot. `alignment` lists pre-tick count, late count
@@ -172,7 +172,7 @@ retains three inactive CSV rows; each flight lacks a local create and
 catalog phase. Keep poses with their source motion. Other charge levels
 remain unverified.
 
-The [tests](../../test_pikachu_witnesses.py) feed synthetic counters through
+The [tests](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/test_pikachu_witnesses.py) feed synthetic counters through
 `Console.step()`. With a stationary Fox at the selected pose plus recorded
 movement, `in_range` predicts startup 13, travel 14 and Thunder 3–9.
 Travel from 13 is a synthetic lookup: no travel collision pass showed 13.

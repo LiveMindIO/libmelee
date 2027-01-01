@@ -8,7 +8,7 @@ with the unmodified extractor at
 branch or its uncommitted ISO/runtime migration.
 
 ```python
-from melee.bot.framedata_query import get_hitbox_phases, get_sweetspots
+from botmelee.framedata_query import get_hitbox_phases, get_sweetspots
 
 knee = get_hitbox_phases("captain_falcon", "FAIR")
 sweet = get_sweetspots("captain_falcon", "FAIR")
@@ -892,7 +892,7 @@ tag includes estimates. Check `timing.iasa_source`: `recorded_flag` carries
 `no_recorded_attack` means no attack in the CSV; `unavailable` means no timed
 samples. Fox and Pichu up tilt both return 23, but only Fox has the flag.
 Neither a fallback nor a historical flag certifies a live punish window.
-`melee.bot.framedata_query.get_timing_evidence(Character, Action)` also accepts
+`botmelee.framedata_query.get_timing_evidence(Character, Action)` also accepts
 identities without rows; structured and raw queries retain their missing-row errors.
 
 ## Prediction limitations

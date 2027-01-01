@@ -61,7 +61,7 @@ those two create records, scale 1 and facing right gives `(x,y,z,radius)`:
 - ID 1, bone 51: `(−0.08991118, 18.44669787, −3.63172330, 6.24959993)`.
 
 Both XY/radius triples match the recording within 0.00001. The [ordinary
-phase query](../../melee/bot/hitbox_phases.py#L122-L165) cannot supply
+phase query](https://git.jacoby6000.com/LiveMindIO/libmelee/src/commit/eaeb49efc1f01880fd40b75c4f07d50c6168add4/melee/bot/hitbox_phases.py#L122-L165) cannot supply
 these samples. On Final Destination, right-facing airborne DK at `(0,20)`
 on 382:1, zero velocity, airborne Fox at `(18,22)`: `in_range` returns
 **2** unfiltered and **0** separately for phases `0:29:1` and `1:51:1`.
