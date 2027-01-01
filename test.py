@@ -1,7 +1,6 @@
 #!/usr/bin/python3
 import copy
 import dataclasses
-import math
 import pickle
 import unittest
 import warnings
@@ -13,14 +12,6 @@ import numpy as np
 
 import melee
 from frame_witness import CounterStream
-from melee.enums import NanaMode
-from melee.ice_climbers import (
-    NANA_BELAY_RADIUS,
-    NANA_FOLLOW_DISTANCE,
-    NANA_FOLLOW_MAX_RELATIVE_SPEED,
-    NANA_SQUALL_HAMMER_RADIUS,
-    derive_ice_climbers_state,
-)
 from melee.slippstream import EventType
 from melee.utils.listener import Listener, Listeners, SimpleListener
 
@@ -364,7 +355,7 @@ class PostFrameParsingTests(unittest.TestCase):
         self.assertEqual(nana.cpu_level, 1)
         self.assertEqual(nana.team_id, 0)
 
-    def test_nana_state_is_derived_after_both_post_frames(self) -> None:
+    def test_both_climbers_parse_in_either_post_frame_order(self) -> None:
         for nana_first in (False, True):
             with self.subTest(nana_first=nana_first):
                 game_state = melee.GameState(frame=0)
@@ -378,14 +369,8 @@ class PostFrameParsingTests(unittest.TestCase):
                 for payload in payloads:
                     self.parse_post_frame(game_state, payload)
 
-                self.assertIsNone(game_state.players[1].nana_mode)
-                derive_ice_climbers_state(game_state, melee.GameState(frame=-1))
-                self.assertIs(
-                    game_state.players[1].nana_mode,
-                    NanaMode.CPU_RETURNING,
-                )
-                self.assertTrue(game_state.players[1].nana_belay_eligible)
-                self.assertTrue(game_state.players[1].nana_squall_hammer_eligible)
+                self.assertIs(game_state.players[1].character, melee.Character.POPO)
+                self.assertIs(game_state.players[1].nana.character, melee.Character.NANA)
 
     def test_defender_hitlag_flag_sets_and_clears_on_reused_player(self):
         game_state = melee.GameState(frame=0)
@@ -906,194 +891,28 @@ class PostFrameParsingTests(unittest.TestCase):
                 self.assertEqual(data.last_hitbox_frame(character, player.action), last_public)
 
 
-class IceClimbersStateDerivationTests(unittest.TestCase):
-    def pair(
-        self,
-        frame: int,
-        distance: float,
-        *,
-        mode: NanaMode | None = None,
-        nana_action: melee.Action = melee.Action.STANDING,
-        nana_hitlag: int = 0,
-        nana_defender_hitlag: bool = False,
-        nana_hitstun: int = 0,
-        nana_speed_x: float = 0.0,
-    ) -> melee.GameState:
-        return melee.GameState(
-            frame=frame,
-            players={
-                1: melee.PlayerState(
-                    character=melee.Character.POPO,
-                    position=melee.Position(x=0.0, y=0.0),
-                    on_ground=True,
-                    nana_mode=mode,
-                    nana=melee.PlayerState(
-                        character=melee.Character.NANA,
-                        position=melee.Position(x=distance, y=0.0),
-                        action=nana_action,
-                        on_ground=True,
-                        hitlag_left=nana_hitlag,
-                        is_defender_in_hitlag=nana_defender_hitlag,
-                        hitstun_frames_left=nana_hitstun,
-                        speed_ground_x_self=nana_speed_x,
-                    ),
-                )
-            },
-        )
-
-    def test_constants_match_ntsc_102_engine_and_dat_values(self) -> None:
-        self.assertEqual(NANA_FOLLOW_DISTANCE, 25.0)
-        self.assertEqual(NANA_FOLLOW_MAX_RELATIVE_SPEED, 0.47)
-        self.assertEqual(NANA_BELAY_RADIUS, 60.0)
-        self.assertEqual(NANA_SQUALL_HAMMER_RADIUS, 20.0)
-
-    def test_follower_entry_uses_strict_distance_and_relative_speed(self) -> None:
-        entering_distance = NANA_FOLLOW_DISTANCE - 0.01
-        previous = self.pair(
-            9,
-            entering_distance,
-            mode=NanaMode.CPU_RETURNING,
-        )
-        entering = self.pair(10, entering_distance)
-        derive_ice_climbers_state(entering, previous)
-        self.assertIs(entering.players[1].nana_mode, NanaMode.FOLLOWER)
-
-        previous = self.pair(9, NANA_FOLLOW_DISTANCE, mode=NanaMode.CPU_RETURNING)
-        at_boundary = self.pair(10, NANA_FOLLOW_DISTANCE)
-        derive_ice_climbers_state(at_boundary, previous)
-        self.assertIs(at_boundary.players[1].nana_mode, NanaMode.CPU_RETURNING)
-
-        previous = self.pair(
-            9,
-            entering_distance - NANA_FOLLOW_MAX_RELATIVE_SPEED - 0.01,
-            mode=NanaMode.CPU_RETURNING,
-        )
-        too_fast = self.pair(10, entering_distance)
-        derive_ice_climbers_state(too_fast, previous)
-        self.assertIs(too_fast.players[1].nana_mode, NanaMode.CPU_RETURNING)
-
-    def test_follower_entry_uses_position_delta_not_partial_speed_fields(self) -> None:
-        distance = NANA_FOLLOW_DISTANCE - 0.01
-        previous = self.pair(9, distance, mode=NanaMode.CPU_RETURNING)
-        current = self.pair(10, distance, nana_speed_x=10.0)
-
-        derive_ice_climbers_state(current, previous)
-
-        self.assertIs(current.players[1].nana_mode, NanaMode.FOLLOWER)
-
-    def test_follower_exit_preserves_engine_hysteresis_boundary(self) -> None:
-        previous = self.pair(9, 24.0, mode=NanaMode.FOLLOWER)
-        at_boundary = self.pair(10, NANA_FOLLOW_DISTANCE)
-        derive_ice_climbers_state(at_boundary, previous)
-        self.assertIs(at_boundary.players[1].nana_mode, NanaMode.FOLLOWER)
-
-        outside = self.pair(10, NANA_FOLLOW_DISTANCE + 0.01)
-        derive_ice_climbers_state(outside, previous)
-        self.assertIs(outside.players[1].nana_mode, NanaMode.CPU_RETURNING)
-
-        up_b = self.pair(10, 10.0, nana_action=melee.Action(361))
-        derive_ice_climbers_state(up_b, previous)
-        self.assertIs(up_b.players[1].nana_mode, NanaMode.CPU_RETURNING)
-
-    def test_frame_gap_does_not_reuse_stale_follower_mode(self) -> None:
-        previous = self.pair(9, 24.0, mode=NanaMode.FOLLOWER)
-        after_gap = self.pair(11, NANA_FOLLOW_DISTANCE)
-        derive_ice_climbers_state(after_gap, previous)
-        self.assertIs(after_gap.players[1].nana_mode, NanaMode.CPU_RETURNING)
-
-    def test_partner_eligibility_uses_strict_normal_scale_radii(self) -> None:
-        previous = self.pair(9, 100.0, mode=NanaMode.CPU_RETURNING)
-        within_squall = self.pair(10, math.sqrt(399.999))
-        derive_ice_climbers_state(within_squall, previous)
-        self.assertTrue(within_squall.players[1].nana_belay_eligible)
-        self.assertTrue(within_squall.players[1].nana_squall_hammer_eligible)
-
-        at_squall = self.pair(10, NANA_SQUALL_HAMMER_RADIUS)
-        derive_ice_climbers_state(at_squall, previous)
-        self.assertTrue(at_squall.players[1].nana_belay_eligible)
-        self.assertFalse(at_squall.players[1].nana_squall_hammer_eligible)
-
-        at_belay = self.pair(10, NANA_BELAY_RADIUS)
-        derive_ice_climbers_state(at_belay, previous)
-        self.assertFalse(at_belay.players[1].nana_belay_eligible)
-
-    def test_belay_rejects_observable_nana_hitlag(self) -> None:
-        previous = self.pair(9, 100.0, mode=NanaMode.CPU_RETURNING)
-        for current in (
-            self.pair(10, 10.0, nana_hitlag=1),
-            self.pair(10, 10.0, nana_defender_hitlag=True),
-        ):
-            with self.subTest(nana=current.players[1].nana):
-                derive_ice_climbers_state(current, previous)
-                self.assertFalse(current.players[1].nana_belay_eligible)
-                self.assertTrue(current.players[1].nana_squall_hammer_eligible)
-
-    def test_partner_eligibility_does_not_invent_motion_state_gate(self) -> None:
-        previous = self.pair(9, 100.0, mode=NanaMode.CPU_RETURNING)
-        current = self.pair(10, 10.0, nana_action=melee.Action.NEUTRAL_ATTACK_1)
-
-        derive_ice_climbers_state(current, previous)
-
-        self.assertTrue(current.players[1].nana_belay_eligible)
-        self.assertTrue(current.players[1].nana_squall_hammer_eligible)
-
-    def test_console_advances_derivation_only_for_completed_game_frames(self) -> None:
+class CompletedFrameTests(unittest.TestCase):
+    def test_console_advances_previous_snapshot_only_for_completed_game_frames(self) -> None:
         console = object.__new__(melee.Console)
-        previous = self.pair(9, 24.0, mode=NanaMode.FOLLOWER)
-        current = self.pair(10, NANA_FOLLOW_DISTANCE)
+        previous = melee.GameState(frame=9)
+        current = melee.GameState(frame=10)
         console._prev_gamestate = previous
         console._events_this_frame = []
 
         console._Console__accept_completed_frame(current)
 
         self.assertIs(console._prev_gamestate, previous)
-        self.assertIsNone(current.players[1].nana_mode)
 
         console._events_this_frame = [EventType.FRAME_BOOKEND]
         console._Console__accept_completed_frame(current)
 
         self.assertIs(console._prev_gamestate, current)
-        self.assertIs(current.players[1].nana_mode, NanaMode.FOLLOWER)
 
-        manual = self.pair(11, NANA_FOLLOW_DISTANCE)
+        manual = melee.GameState(frame=11)
         console._events_this_frame = []
         console._Console__accept_completed_frame(manual, manual_frame_ended=True)
 
         self.assertIs(console._prev_gamestate, manual)
-        self.assertIs(manual.players[1].nana_mode, NanaMode.FOLLOWER)
-
-    def test_incomplete_follower_frame_leaves_derivation_unavailable(self) -> None:
-        gamestate = melee.GameState(
-            frame=10,
-            players={
-                1: melee.PlayerState(
-                    character=melee.Character.POPO,
-                    nana=melee.PlayerState(),
-                    nana_mode=NanaMode.FOLLOWER,
-                    nana_belay_eligible=True,
-                    nana_squall_hammer_eligible=True,
-                )
-            },
-        )
-
-        derive_ice_climbers_state(gamestate, melee.GameState(frame=9))
-
-        self.assertIsNone(gamestate.players[1].nana_mode)
-        self.assertIsNone(gamestate.players[1].nana_belay_eligible)
-        self.assertIsNone(gamestate.players[1].nana_squall_hammer_eligible)
-
-    def test_non_finite_geometry_leaves_derivation_unavailable(self) -> None:
-        previous = self.pair(9, 24.0, mode=NanaMode.FOLLOWER)
-
-        for distance in (math.nan, math.inf, -math.inf):
-            with self.subTest(distance=distance):
-                current = self.pair(10, distance)
-                derive_ice_climbers_state(current, previous)
-
-                self.assertIsNone(current.players[1].nana_mode)
-                self.assertIsNone(current.players[1].nana_belay_eligible)
-                self.assertIsNone(current.players[1].nana_squall_hammer_eligible)
-
 
 class SLPFile(unittest.TestCase):
     """

@@ -924,37 +924,6 @@ the recorded deltas are facing-relative. Mirrored setups can therefore
 give different predictions even **after** the missing second sample.
 Do not adjust frame keys to compensate. See [#63](https://git.jacoby6000.com/LiveMindIO/libmelee/issues/63).
 
-`FrameData.predict_contact(attacker, defender, stage, *, hitbox_id=None,
-phase_id=None, spot=None)` checks frames strictly after `attacker.action_frame`.
-`ContactPrediction.outcome` is `estimated_contact` (public `frame`),
-`estimated_miss` (including `target_ineligible` and `window_elapsed`), or
-`unknown` (`missing_movement` or `missing_geometry`, with `missing_frame`
-when known). A missing movement sample before a future pose invalidates the
-projection, even if a later sample exists. Pichu `23:347` from 3 lacks movement
-at 4; Popo `10:343` from 11 lacks it at 12. Unselected CSV slots lack target
-flags and projectile geometry. Explicit unmatched selectors still raise
-`HitboxPhaseError`. Reads never extend the shared recording.
-
-`window_elapsed` refers only to the chosen source. From Kirby's down-air
-landing at 1, the last recorded active CSV slot has elapsed, but selecting
-ID 0 reports missing movement at 2. Neither result determines the live
-landing rate. From 5, both Links' aerial tethers report missing geometry
-at the projectile marker at 6. From 7, all six grounded tether grabs report
-the same limitation at 8. Once the marker passes, the estimate considers
-only future recorded slots. Both predictors share the [Samus tether direction
-limitation](#tether-aerials); mirroring travel does not correct slot positions.
-
-For both geometry sources, `predict_contact` applies recorded horizontal travel
-in the action's starting direction. It reverses the observed facing when the
-current sample has `facing_changed`; without a current sample it assumes the
-observed facing was the starting one. Live velocity already uses world coordinates.
-From frame 1, Fox's dash attack against Mario at ±25 estimates contact at 4 in
-both directions. Legacy `in_range` adds recorded X unchanged (right 4, left 0).
-
-Both Challenger and Evolve receive local read-only `get_framedata`,
-`get_hitbox_phases`, and `get_raw_framedata_csv` tools. Raw CSV tools cannot
-filter sweet/sour phases because no reliable slot-to-engine mapping exists.
-
 ## Regeneration
 
 Use an unmodified checkout of the exact extractor commit above on `PYTHONPATH`:
@@ -962,7 +931,7 @@ Use an unmodified checkout of the exact extractor commit above on `PYTHONPATH`:
 ```sh
 PYTHONPATH=/path/to/pinned-extractor python scripts/build-hitbox-catalog.py \
   /path/to/legally-supplied-game.iso melee/framedata.csv melee/hitbox_catalog.json
-python -m unittest test_hitbox_phases
+python test.py
 ```
 
 The generator verifies its extractor checkout, stores disc-build provenance and

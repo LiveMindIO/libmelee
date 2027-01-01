@@ -1,13 +1,6 @@
 Public API
 ----------
 
-Master Hand
-~~~~~~~~~~~
-
-.. automodule:: melee.master_hand
-   :members:
-   :undoc-members:
-
 Slippstream
 ~~~~~~~~~~~
 

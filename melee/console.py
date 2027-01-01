@@ -32,7 +32,6 @@ from melee.gamestate import GameState, Projectile, PlayerState
 from melee.slippstream import SlippstreamClient, EventType
 from melee.slpfilestreamer import SLPFileStreamer
 from melee import stages
-from melee.master_hand import MasterHand
 from melee.extract_menu_info import (
     EXI_TRANSFER_LEN,
     PAYLOAD_KIND_NORMAL,
@@ -47,7 +46,6 @@ from melee.extract_menu_info import (
     WATCH_PAYLOAD_VALUES_OFFSET,
     apply_neutral_b_charge,
 )
-from melee.ice_climbers import derive_ice_climbers_state
 
 
 class SlippiVersionTooLow(Exception):
@@ -512,7 +510,6 @@ class Console:
         # Half-completed gamestate not yet ready to add to the list
         self._temp_gamestate = None
         self._process = None
-        self._master_hand: Optional["MasterHand"] = None
 
         if self.is_dolphin:
             self._slippstream = SlippstreamClient(self.slippi_address, self.slippi_port)
@@ -593,19 +590,6 @@ class Console:
                 for key, value in line.items():
                     line[key] = float(value)
                 self.characterdata[enums.Character(line["CharacterIndex"])] = line
-
-    @property
-    def master_hand(self) -> MasterHand:
-        """Direct lbl_8046B6A0 RAM writes via dolphin-memory-engine.
-
-        Only valid while Dolphin emulation is running. SLP file replay has no RAM
-        backing and cannot use MasterHand.
-        """
-        if not self.is_dolphin:
-            raise RuntimeError("MasterHand requires a live Dolphin console, not SLP replay.")
-        if self._master_hand is None:
-            self._master_hand = MasterHand()
-        return self._master_hand
 
     def connect(self):
         """ Connects to the Slippi server (dolphin or wii).
@@ -1017,7 +1001,6 @@ class Console:
     def __accept_completed_frame(self, gamestate, manual_frame_ended=False):
         if not manual_frame_ended and EventType.FRAME_BOOKEND not in self._events_this_frame:
             return
-        derive_ice_climbers_state(gamestate, self._prev_gamestate)
         self._prev_gamestate = gamestate
 
     def __handle_slippstream_events(self, event_bytes: bytes, gamestate: GameState):

@@ -1,6 +1,9 @@
 # AGENTS.md
 
-Keep gameplay in botmelee. Core owns `melee.hitbox_phases` because `FrameData` uses physical phase geometry without bot move aliases.
+Core owns raw Slippi snapshots, physical hitbox geometry and upstream
+`FrameData.in_range`. Keep new techniques, strict contact prediction and
+partner inference in botmelee. Keep `melee.utils.listener` independent of
+gameplay so hosts and bots share the same callback types.
 
 ## Commands
 
@@ -49,12 +52,8 @@ uv pip install --python .venv/bin/python .
 ## Frame evidence
 
 - Shared `FrameData` reads must not insert missing defaultdict keys.
-  `predict_contact` reports unknown movement/geometry and mirrors recorded X
-  by the action's starting facing. Live velocity stays in world coordinates.
-  Legacy `in_range` adds recorded X unchanged, skips missing samples and has
-  an ambiguous zero. See [prediction limits](docs/hitbox-phases.md#prediction-limitations).
-  `ActionSummary.timing` distinguishes IASA flags from last-key estimates.
-  Neither `frame_count` nor `total_frames` establishes animation duration.
+  `in_range` adds recorded X unchanged, skips missing samples and has an
+  ambiguous zero. See [prediction limits](docs/hitbox-phases.md#prediction-limitations).
 
 - [Normal attack clocks](docs/sweetspot-roster-audit/normal-frame-origins.md)
   use native entry and ordered wait replay, not just matching resource keys.
