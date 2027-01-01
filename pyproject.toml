@@ -40,7 +40,7 @@ Repository = "https://github.com/vladfi1/libmelee"
 include = ["melee*"]
 
 [tool.setuptools.package-data]
-melee = ["*.csv", "*.ini", "hitbox_catalog.json"]
+melee = ["*.csv", "*.ini", "hitbox_catalog.json", "py.typed"]
 
 [tool.setuptools.dynamic]
 version = {attr = "melee.version.__version__"}

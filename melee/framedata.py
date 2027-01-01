@@ -14,7 +14,8 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Literal
 from melee.enums import Action, Character, AttackState
-from melee._frame_origins import CSV_FRAME_OFFSETS, POST_FRAME_ONE_STARTS, POST_FRAME_ZERO_STARTS, csv_public_frame
+from melee._frame_origins import CSV_FRAME_OFFSETS, POST_FRAME_ONE_STARTS, POST_FRAME_ZERO_STARTS
+from melee._frame_origins import csv_public_frame as csv_public_frame
 from melee import stages
 
 
